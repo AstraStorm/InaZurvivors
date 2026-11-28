@@ -232,6 +232,15 @@ export interface AdminDuelMetrics {
 export const adminDuelMetrics = (days = 30) => rpc<AdminDuelMetrics>('admin_duel_metrics', { p_days: days });
 export const duelRanking = (week: boolean) => rpc<{ pos: number; username: string; avatar: string; crest: string; wins: number }[]>('duel_ranking', { p_week: week, p_limit: 50 }, false);
 
+/** Votación del banner (migration banner_vote): 3 footballers per account, the live top for everyone, the ballots for admins */
+export const castBannerVote = (picks: number[]) => rpc<number[]>('cast_banner_vote', { p_picks: picks });
+export const myBannerVote = () => rpc<number[] | null>('my_banner_vote', {});
+export const bannerVoteTop = (limit = 5) => rpc<{ player_id: number; votes: number }[]>('banner_vote_top', { p_limit: limit }, false);
+export interface AdminBannerVotes { closes_at: string; voters: number; players: { id: number; votes: number }[]; ballots: { username: string; picks: number[]; at: string }[] }
+export const adminBannerVotes = () => rpc<AdminBannerVotes>('admin_banner_votes', {});
+/** Bingo Inazuma (migration bingo_prizes): a line or the bingo, paid once on the server so the economy cap lets it through */
+export const bingoClaim = (event: string, kind: 'l1' | 'l2' | 'l3' | 'full') => rpc<{ paid: boolean; tokens: number; coins: number }>('bingo_claim', { p_event: event, p_kind: kind });
+
 export const putCloudSave = (data: unknown, expected: number) => rpc<number>('put_save', { p_data: data, p_expected: expected });
 export interface CloudSave { data: unknown; version: number; updated_at: string }
 export const getCloudSave = async () => (await rpc<CloudSave[]>('get_save', {}))[0] ?? null;

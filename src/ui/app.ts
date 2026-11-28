@@ -83,7 +83,7 @@ import { applyGtsLedger, canLeave, gtsBanned, gtsError, gtsSlots, gtsSpare, type
 import { fmtNum, getLang, LANGS, locale, resolveLang, setLang, tr, type Lang } from '../i18n/i18n';
 import { tEl, tTech } from '../i18n/data';
 import { buzz, HAPTIC, setHaptics } from '../game/haptics';
-import { accountId, adminBugReports, adminDuelMetrics, adminMetrics, adminPlayerStats, adminUpdateBug, amIAdmin, consumeAuthRedirect, deleteAccount, deleteMyBugReports, deleteShot, myBugReports, notifyBug, shotUrl, submitBugReport, uploadShot, getCloudSave, leaderboard, seasonBuyNormalKey, seasonClaimLevels, seasonRunFinish, seasonRunStart, seasonRunTick, seasonState, myPosition, passHolders, sectorSides, profileBanners, profileFrames, sectorClaim, sectorCredit, sectorJoin, sectorStatus, type SectorPrize, type SectorStatus, publicProfile, type PublicProfile, myProfile, onlineConfigured, putCloudSave, reserveUsername, resetMyProgress, signedEmail, signedIn, signInWithGoogle, signOut, submitScore, usernameAvailable, type BoardQuery, type BoardRow, type BugFilter, type BugRow, type CloudSave } from '../online/client';
+import { accountId, adminBannerVotes, adminBugReports, bannerVoteTop, bingoClaim, castBannerVote, myBannerVote, adminDuelMetrics, adminMetrics, adminPlayerStats, adminUpdateBug, amIAdmin, consumeAuthRedirect, deleteAccount, deleteMyBugReports, deleteShot, myBugReports, notifyBug, shotUrl, submitBugReport, uploadShot, getCloudSave, leaderboard, seasonBuyNormalKey, seasonClaimLevels, seasonRunFinish, seasonRunStart, seasonRunTick, seasonState, myPosition, passHolders, sectorSides, profileBanners, profileFrames, sectorClaim, sectorCredit, sectorJoin, sectorStatus, type SectorPrize, type SectorStatus, publicProfile, type PublicProfile, myProfile, onlineConfigured, putCloudSave, reserveUsername, resetMyProgress, signedEmail, signedIn, signInWithGoogle, signOut, submitScore, usernameAvailable, type BoardQuery, type BoardRow, type BugFilter, type BugRow, type CloudSave } from '../online/client';
 import { backup, linkPlan, progressOf, summarize, type SaveSummary } from '../online/cloudSync';
 import { epochOf, freshProgress, resetSummary } from '../systems/resetProgress';
 import { scoreOf, localBoard, mapMult, recordBest } from '../systems/leaderboard';
@@ -98,6 +98,8 @@ import { buyPennant, equipFrame, equippedFrame, equipPennant, equippedPennant, e
 import { MASTERY_BONUS, MASTERY_USES, masteryLevel, recordMastery } from '../systems/mastery';
 import { MAX_TEAM, canStartWith, startingTech, type Card } from '../systems/cards';
 import { AUTO_HEAL_BELOW, autoChoose, autoSettings, moveKind, type AutoKind } from '../systems/autoPick';
+import { SUPPORT_VOTE, giveSupportGift, searchPlayers, voteLeftMs, voteOpen } from '../systems/supportVote';
+import { BINGO, BINGO_PRIZES, bingoActive, bingoDay, bingoOf, bingoUpcoming, calledNumbers, nextDrawMs, recordBingoWin, stamp, stampAll, stampable, todayNumbers, type BingoKind, type BingoPrize } from '../systems/bingo';
 import { AWAKEN_EVENT, awakenEventActive, awakenEventDone, awakenEventLeftMs, awakenEventWins, recordAwakenWin } from '../systems/awakenEvent';
 import { clearSquad, renameSquad, savedSquads, setSquad, SQUAD_SIZE, fillSquad, makeCaptain, placeInSquad, removeFromSquad, squadOf, switchSquad, syncActiveSquad, squadAliusProblem } from '../systems/squad';
 import type { ArenaInit, ArenaScene, HudState, MarkerState, Poi, TrainingSetup } from '../game/ArenaScene';
@@ -284,6 +286,7 @@ export class App {
     if (compensateDrakul153(save)) storeSave(save); // Fix 1.53: 3 copies of Drakul for whoever ascended him
     if (creatorGiftINA483(save)) storeSave(save); // 2.3: INA483 also gives the content creators' banner and frame
     if (giveAwakenGift(save)) storeSave(save); // 2.8: the Moneda de Despertar of the 200 registered players
+    if (giveSupportGift(save)) storeSave(save); // (author) the celebration of the support: another Moneda de Despertar
     // 2.02: Jaden at 3 clears, a copy every 5; 2.3: a copy every 3
     const jadenOwed = compensateJaden202(save, this.byId.get(JADEN_ID)) + compensateJaden3(save, this.byId.get(JADEN_ID));
     this.jadenNotice(jadenOwed);
@@ -1294,6 +1297,8 @@ export class App {
             <span class="m4-duel-go">${this.save.duel?.tutorial ? tr('¡Jugar!') : tr('Tutorial')} ›</span></button>` : ''}
           ${group('g-rew', 'gift', tr('PREMIOS DE HOY'), tile('missions', 'missions', tr('MISIONES'), pending ? tr('¡{n} por recoger!', { n: pending }) : tr('Objetivos con premio'), pending, !!pending)
             + tile('pass', 'ticket', tr('PASE SEMANAL'), pass.available ? tr('¡Recompensa lista!') : tr('Un premio cada día'), pass.available ? 1 : 0, pass.available)
+            + (bingoActive(serverNow()) ? (() => { const n = stampable(bingoOf(this.save), serverNow()).length;
+              return tile('bingo', 'gift', tr('BINGO'), n ? tr('¡{n} números para marcar!', { n }) : tr('Día {d} de {x1}', { d: bingoDay(serverNow()), x1: BINGO.days }), n, !!n, tr('EVENTO')); })() : '')
             + (seasonNow ? (() => { const st = seasonOf(this.save, seasonNow), n = claimable(st, 'normal').length + claimable(st, 'premium').length;
               return tile('season', 'star', tr('TEMPORADA'), n ? tr('¡Premios por reclamar!') : tr('Pase · nivel {levelOf}', { levelOf: levelOf(st.xp) }), n, !!n); })() : ''))}
           ${group('g-club', 'perks', tr('HAZ MÁS FUERTE A TU EQUIPO'), tile('collection', 'cards', tr('COLECCIÓN'), claims ? tr('¡Recompensas!') : tr('Asciende y pon estrellas'), claims, !!claims)
@@ -1317,6 +1322,7 @@ export class App {
           <button class="m4-news" data-go="devlog"><span class="m4-news-head">${tr('{x1}NOTICIAS{x2}', { x1: uiIcon('news'), x2: unseenLog ? '<em>NUEVO</em>' : '' })}</span>
             <b>${esc(news?.title ?? CURRENT_PUBLIC.title)}</b><span>${esc(news?.summary ?? CURRENT_PUBLIC.tagline)}</span><small>${tr('{VERSION_LABEL} · Leer más ›', { VERSION_LABEL: esc(VERSION_LABEL) })}</small></button>
           ${this.menuNext(squad, pending, claims, pass.available, 'm4next')}
+          ${this.voteCardHtml()}
           <div class="m4-card"><h3>${tr('{x1}Desafíos', { x1: uiIcon('target') })}</h3>${challenges.map((d) => { const pc = Math.min(100, Math.round(missionProgress(this.save, d) / d.goal * 100)); return `<div class="m4-chal"><span>${esc(d.label)}</span><em>${pc}%</em><i style="--p:${pc}%"></i></div>`; }).join('') || `<div class="note">${tr('¡Todo completado por hoy!')}</div>`}</div>
           ${this.menuProgress()}
           <div class="m4-card m4-tier" data-go="tierlist"><h3>${tr('{x1}Tierlists de la comunidad', { x1: uiIcon('cards') })}</h3><div id="menutier">${onlineConfigured() ? '<div class="note">Cargando…</div>' : `<div class="note">${tr('Disponible con el servicio online.')}</div>`}</div></div>
@@ -1377,6 +1383,8 @@ export class App {
       if (go === 'thanksev') { this.gachaBanner = 'evento'; this.gacha(); } // 1.75
       if (go === 'collection') this.collection();
       if (go === 'awaken') this.awakenPicker(); // 2.8
+      if (go === 'vote') this.voteModal(); // (author) the community banner
+      if (go === 'bingo') this.bingoScreen(); // Bingo Inazuma
       if (go === 'gts') void this.gts(); // 1.8
       if (go === 'coop') this.coopLobby(); // pre-2.0
       if (go === 'friends') void this.friendsScreen();
@@ -1412,6 +1420,7 @@ export class App {
     document.addEventListener('pointerdown', () => document.querySelector('.audio-hint')?.remove(), { once: true });
     if (onlineConfigured()) void this.fillMenuRank();
     if (onlineConfigured()) void this.fillMenuGts(); // 1.8
+    if (onlineConfigured()) void this.fillMenuVote(); // (author) the community banner's live top
     if (onlineConfigured()) { this.tierFeedCache = null; void this.fillTierFeed('menutier', 1, 24); } // 1.9
     this.wirePromo(promo); // 1.9
     this.goldKeyUnlock(); // 2.1: the Llave dorada's unlock, once
@@ -1427,6 +1436,10 @@ export class App {
     if (this.save.tutorial === 'pendiente' && this.save.onboardingDone) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.tutorial(); }, 400);
     // 2.9 (author: «que avise, próximamente nuevo banner, a la gente que entra»): once per visit while it is still a secret
     else if (sendokaiUpcoming(serverNow()) && this.save.onboardingDone && this.sdTeaserPending()) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.sendokaiTeaser(); }, 700);
+    // (author: «que a cada uno le salga como un anuncio al entrar»): the celebration, its coin and the banner vote, once
+    else if (this.save.supportGift && !this.save.supportSeen && this.save.onboardingDone) this.afterIntros(() => this.supportNotice());
+    // Bingo Inazuma: what it is, once per bingo, when it opens
+    else if (bingoActive(serverNow()) && this.save.bingoSeen !== BINGO.id && this.save.onboardingDone) this.afterIntros(() => this.bingoIntro());
     // 2.8 (author): the Moneda de Despertar of the 200 registered players, explained once
     else if (this.save.awakenGift200 && !this.save.awakenSeen && this.save.onboardingDone) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.awakenNotice(); }, 600);
     // 1.75 (author): the thank-you notice, once, while the Banner de agradecimiento is open
@@ -1444,6 +1457,7 @@ export class App {
     if (seasonN) steps.push({ go: 'season', icon: 'star', text: tr('Reclama {n} niveles del pase de temporada', { n: seasonN }) });
     if (claims) steps.push({ go: 'collection', icon: 'cards', text: tr('Recoge las recompensas de la Colección') });
     if (awakenCoins(this.save) && this.m.roster.some((p) => canAwaken(this.save, p))) steps.push({ go: 'awaken', icon: 'star', text: tr('Usa tu Moneda de Despertar: un HÉROE pasa a Campeón') });
+    if (bingoActive(serverNow()) && stampable(bingoOf(this.save), serverNow()).length) steps.unshift({ go: 'bingo', icon: 'gift', text: tr('Bingo Inazuma: han salido números de tu cartón, ¡márcalos!') });
     if (awakenEventActive(serverNow()) && !awakenEventDone(this.save)) { // 3.0
       steps.unshift({ go: 'play', icon: 'star', text: tr('Desafío del Despertar: gana {x1} partidas en rango A o más ({wins}/{x1}) y llévate una Moneda de Despertar · quedan {x2}', { x1: AWAKEN_EVENT.wins, wins: awakenEventWins(this.save), x2: this.leftText(awakenEventLeftMs(serverNow())) }) });
     }
@@ -4598,6 +4612,7 @@ export class App {
     compensateDrakul153(this.save);
     creatorGiftINA483(this.save); // 2.3
     giveAwakenGift(this.save); // 2.8
+    giveSupportGift(this.save); // (author) the celebration of the support
     this.jadenNotice(compensateJaden202(this.save, this.byId.get(JADEN_ID)) + compensateJaden3(this.save, this.byId.get(JADEN_ID))); // 2.02, 2.3
     if (this.save.auras) sanitizeAuras(this.save, this.byId); // v1.5
     this.trimAllTraining(this.save, this.m.roster);
@@ -4970,13 +4985,14 @@ export class App {
   }
 
   /** Fix 1.41: how many people play (accounts only: guests never reach the server). The server refuses non-admins. */
-  private async adminPlayers(tab: 'players' | 'metrics' | 'duel' | 'replays' = 'players', days = 30) {
-    this.show(`<div class="screen">${this.titlebar(tr('Panel de jugadores'), 'Ajustes')}<div class="panel"><div class="seg" id="aptabs"><button data-t="players" class="${tab === 'players' ? 'on' : ''}">${tr('Jugadores')}</button><button data-t="metrics" class="${tab === 'metrics' ? 'on' : ''}">${tr('Métricas')}</button><button data-t="duel" class="${tab === 'duel' ? 'on' : ''}">Duelo</button><button data-t="replays" class="${tab === 'replays' ? 'on' : ''}">${tr('Repeticiones')}</button></div><div id="aplist" class="note">${tr('Cargando…')}</div></div></div>`);
+  private async adminPlayers(tab: 'players' | 'metrics' | 'duel' | 'replays' | 'votes' = 'players', days = 30) {
+    this.show(`<div class="screen">${this.titlebar(tr('Panel de jugadores'), 'Ajustes')}<div class="panel"><div class="seg" id="aptabs"><button data-t="players" class="${tab === 'players' ? 'on' : ''}">${tr('Jugadores')}</button><button data-t="metrics" class="${tab === 'metrics' ? 'on' : ''}">${tr('Métricas')}</button><button data-t="duel" class="${tab === 'duel' ? 'on' : ''}">Duelo</button><button data-t="replays" class="${tab === 'replays' ? 'on' : ''}">${tr('Repeticiones')}</button><button data-t="votes" class="${tab === 'votes' ? 'on' : ''}">Votación</button></div><div id="aplist" class="note">${tr('Cargando…')}</div></div></div>`);
     this.on('[data-back]', 'click', () => this.options());
-    this.on('#aptabs button', 'click', (_e, el) => { void this.adminPlayers(el.dataset.t as 'players' | 'metrics' | 'duel' | 'replays', days); });
+    this.on('#aptabs button', 'click', (_e, el) => { void this.adminPlayers(el.dataset.t as 'players' | 'metrics' | 'duel' | 'replays' | 'votes', days); });
     if (tab === 'metrics') return this.adminMetricsView(days);
     if (tab === 'duel') return this.adminDuelView(days);
     if (tab === 'replays') return this.adminReplaysView();
+    if (tab === 'votes') return this.adminVotesView();
     const box = document.getElementById('aplist')!;
     const ago = (iso: string | null) => {
       if (!iso) return '—';
@@ -6086,6 +6102,222 @@ export class App {
     box.querySelector('#awkclose')!.addEventListener('click', () => box.remove());
     box.querySelectorAll<HTMLElement>('[data-awk]').forEach((el) => el.addEventListener('click', () => { box.remove(); this.ascension(Number(el.dataset.awk), () => this.mainMenu()); }));
     document.body.appendChild(box);
+  }
+
+  /** a menu notice that waits until the launch intros, other notices and any run are gone (never on top of them) */
+  private afterIntros(show: () => void, tries = 90) {
+    window.setTimeout(() => {
+      if (this.screenKey !== 'menu-mode') return;
+      if ((document.querySelector('.launch20, .l30, .ldu, .tut-modal, .eg-intro, .modal, .gd-layer, #tut, #zabel') || this.game.scene.isActive('Arena')) && tries) { this.afterIntros(show, tries - 1); return; }
+      show();
+    }, tries === 90 ? 700 : 1000);
+  }
+  /** (author) the celebration of the support: a Moneda de Despertar for everyone and the vote of the community banner,
+   *  once per save; whoever closes it can still vote from the menu card (voteModal) */
+  private supportNotice() {
+    if (document.querySelector('.sv-notice')) return;
+    const box = document.createElement('div');
+    box.className = 'tut-modal sv-notice';
+    const open = voteOpen(serverNow());
+    box.innerHTML = `<div class="panel"><div class="sv-hearts"><i>♥</i><i>♥</i><i>♥</i></div><h2>${tr('¡Gracias por el gran apoyo!')}</h2>
+      <p>${tr('Cada día sois más jugando a InaZurvivors. Para celebrarlo, un regalo para ti y un banner que elegís vosotros.')}</p>
+      <div class="sv-gift">${this.awakenIcon(56)}<div><b>${tr('Regalo: 1 Moneda de Despertar')}</b><small>${tr('Convierte a uno de tus HÉROES en Campeón. Ya está en tu cartera.')}</small></div></div>
+      ${open ? `<h3 class="sv-h">${tr('Vota el banner de la comunidad')}</h3>
+      <p class="note">${tr('Elige 3 futbolistas, cualquiera del juego, también los de evento. Los {n} más votados saldrán en un banner promocional. Puedes cambiar tu voto hasta el cierre (quedan {left}).', { n: SUPPORT_VOTE.top, left: this.leftText(voteLeftMs(serverNow())) })}</p>
+      <div id="svform"></div>` : ''}
+      <div class="tut-nav"><button class="btn small blue" id="svclose">${tr('Cerrar')}</button><span class="spacer"></span>${awakenCoins(this.save) && this.m.roster.some((p) => canAwaken(this.save, p)) ? `<button class="btn small" id="svawk">${tr('Usar la moneda')}</button>` : ''}</div></div>`;
+    const done = () => { box.remove(); this.save.supportSeen = true; this.persist(); if (this.screenKey === 'menu-mode') void this.fillMenuVote(); };
+    box.querySelector('#svclose')!.addEventListener('click', done);
+    box.querySelector('#svawk')?.addEventListener('click', () => { done(); this.awakenPicker(); });
+    document.body.appendChild(box);
+    const form = box.querySelector<HTMLElement>('#svform');
+    if (form) this.voteForm(form, () => undefined);
+    sfx('legend');
+  }
+
+  /** the vote: three slots, each a name to type with suggestions from the whole roster (event footballers too) */
+  private voteForm(host: HTMLElement, onSent: () => void) {
+    if (!onlineConfigured()) { host.innerHTML = `<p class="note">${tr('Disponible con el servicio online.')}</p>`; return; }
+    if (!signedIn()) {
+      host.innerHTML = `<p class="note">${tr('Para votar necesitas una cuenta: así cada persona vota una sola vez.')}</p><button class="btn google-btn" id="svgoogle"><span class="g-logo">G</span> ${tr('Entrar con Google')}</button>`;
+      host.querySelector('#svgoogle')!.addEventListener('click', () => { void signInWithGoogle(); });
+      return;
+    }
+    const picks: (number | null)[] = [0, 1, 2].map((i) => this.save.supportVote?.[i] ?? null);
+    const render = (focus = -1) => {
+      host.innerHTML = `<div class="sv-slots">${picks.map((id, i) => {
+        const p = id != null ? this.byId.get(id) : undefined;
+        return p ? `<div class="sv-slot full"><span class="sv-n">${i + 1}</span>${this.mug(p.id, 40)}<b>${esc(p.name)}</b><button class="sv-x" data-x="${i}" title="${tr('Quitar')}">✕</button></div>`
+          : `<div class="sv-slot"><span class="sv-n">${i + 1}</span><input class="sv-in" data-i="${i}" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${tr('Escribe un nombre…')}"><div class="sv-sug" data-s="${i}"></div></div>`;
+      }).join('')}</div>
+      <div class="sv-send"><button class="btn" id="svsend"${picks.every((x) => x != null) ? '' : ' disabled'}>${this.save.supportVote?.length ? tr('Cambiar mi voto') : tr('Enviar voto')}</button><span class="sv-msg" id="svmsg"></span></div>`;
+      host.querySelectorAll<HTMLElement>('[data-x]').forEach((el) => el.addEventListener('click', () => { picks[Number(el.dataset.x)] = null; render(Number(el.dataset.x)); }));
+      host.querySelectorAll<HTMLInputElement>('.sv-in').forEach((inp) => {
+        const i = Number(inp.dataset.i), sug = host.querySelector<HTMLElement>(`[data-s="${i}"]`)!;
+        const choose = (id: number) => { picks[i] = id; render(picks.findIndex((x) => x == null)); };
+        const fill = () => {
+          const found = searchPlayers(this.m.roster, inp.value).filter((p) => !picks.includes(p.id));
+          sug.innerHTML = found.map((p) => `<button class="sv-opt" data-id="${p.id}">${this.mug(p.id, 28)}<b>${esc(p.name)}</b>${this.rar(p)}</button>`).join('')
+            || (inp.value.trim().length >= 2 ? `<span class="note">${tr('Nadie se llama así')}</span>` : '');
+          sug.querySelectorAll<HTMLElement>('[data-id]').forEach((b) => b.addEventListener('mousedown', (e) => { e.preventDefault(); choose(Number(b.dataset.id)); }));
+        };
+        inp.addEventListener('input', fill);
+        // typing must not reach the game's keyboard shortcuts
+        inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { const first = sug.querySelector<HTMLElement>('[data-id]'); if (first) choose(Number(first.dataset.id)); } });
+        inp.addEventListener('keyup', (e) => e.stopPropagation());
+        inp.addEventListener('blur', () => window.setTimeout(() => { if (sug.isConnected) sug.innerHTML = ''; }, 150));
+      });
+      if (focus >= 0) host.querySelector<HTMLInputElement>(`.sv-in[data-i="${focus}"]`)?.focus();
+      host.querySelector('#svsend')!.addEventListener('click', async (e) => {
+        const btn = e.currentTarget as HTMLButtonElement, msg = host.querySelector('#svmsg')!;
+        btn.disabled = true;
+        try {
+          this.save.supportVote = await castBannerVote(picks as number[]);
+          this.persist();
+          sfx('legend');
+          render();
+          host.querySelector('#svmsg')!.textContent = tr('¡Voto guardado! Gracias por elegir el banner.');
+          onSent();
+        } catch (err) {
+          msg.textContent = /vote_closed/.test((err as Error).message) ? tr('La votación ya ha cerrado.') : tr('No se pudo enviar: {x1}', { x1: (err as Error).message });
+          btn.disabled = false;
+        }
+      });
+    };
+    render();
+    // the vote kept on the server wins (it may have been sent from another device)
+    if (!this.save.supportVote) void myBannerVote().then((v) => { if (v?.length === 3 && host.isConnected && !picks.some((x) => x != null)) { this.save.supportVote = v; v.forEach((id, i) => { picks[i] = id; }); render(); } }).catch(() => undefined);
+  }
+
+  /** the menu card: the live top of the most voted footballers (the final one once it closed, for a week) */
+  private voteCardHtml() {
+    if (!onlineConfigured() || +serverNow() > Date.parse(SUPPORT_VOTE.to) + 7 * 86_400_000) return '';
+    const open = voteOpen(serverNow());
+    return `<div class="m4-card sv-card" data-go="vote"><h3>${tr('{x1}Banner de la comunidad', { x1: uiIcon('crown') })}${open ? `<em class="sv-tag">${tr('VOTA')}</em>` : ''}</h3>
+      <div id="menuvote"><div class="note">${tr('Cargando…')}</div></div>
+      <small class="sv-foot">${open ? (this.save.supportVote?.length ? tr('Ya has votado · cambiar ›') : tr('Elige a 3 futbolistas ›')) : tr('Votación cerrada: el banner llegará pronto')}</small></div>`;
+  }
+  private async fillMenuVote() {
+    const box = document.getElementById('menuvote');
+    if (!box) return;
+    try {
+      const rows = await bannerVoteTop(SUPPORT_VOTE.top);
+      if (!box.isConnected) return;
+      const max = Math.max(1, ...rows.map((r) => r.votes));
+      box.innerHTML = rows.length ? `<ol class="sv-top">${rows.map((r, i) => { const p = this.byId.get(r.player_id);
+        return `<li><span class="sv-pos">${i + 1}</span>${p ? this.mug(p.id, 28) : ''}<b>${esc(p?.name ?? `#${r.player_id}`)}</b><i style="--p:${Math.round((r.votes / max) * 100)}%"></i><em>${r.votes}</em></li>`; }).join('')}</ol>`
+        : `<div class="note">${tr('Aún no hay votos: ¡sé el primero!')}</div>`;
+    } catch { box.innerHTML = `<div class="note">${tr('No se pudo cargar.')}</div>`; }
+  }
+  private voteModal() {
+    document.querySelector('.sv-modal')?.remove();
+    const open = voteOpen(serverNow());
+    const box = document.createElement('div');
+    box.className = 'tut-modal sv-modal';
+    box.innerHTML = `<div class="panel"><h2>${tr('{x1}Banner de la comunidad', { x1: uiIcon('crown') })}</h2>
+      <p class="note">${open ? tr('Los {n} futbolistas más votados saldrán en un banner promocional. Cierra en {left}.', { n: SUPPORT_VOTE.top, left: this.leftText(voteLeftMs(serverNow())) }) : tr('La votación ha cerrado. Estos son los {n} del banner:', { n: SUPPORT_VOTE.top })}</p>
+      <div class="sv-live" id="menuvote"><div class="note">${tr('Cargando…')}</div></div>
+      ${open ? `<h3 class="sv-h">${tr('Tu voto')}</h3><div id="svform"></div>` : ''}
+      <div class="tut-nav"><button class="btn small blue" id="svclose">${tr('Cerrar')}</button></div></div>`;
+    box.querySelector('#svclose')!.addEventListener('click', () => { box.remove(); if (this.screenKey === 'menu-mode') this.mainMenu(); });
+    document.body.appendChild(box);
+    void this.fillMenuVote();
+    const form = box.querySelector<HTMLElement>('#svform');
+    if (form) this.voteForm(form, () => void this.fillMenuVote());
+  }
+
+  /** Bingo Inazuma (bingo.ts): the author's card with this save's numbers, today's balls, the Comodines and the prizes */
+  private bingoScreen(jokerMode = false) {
+    const now = serverNow();
+    if (!bingoActive(now)) { this.toast(bingoUpcoming(now) ? tr('El Bingo Inazuma empieza el {x1}.', { x1: new Date(BINGO.from).toLocaleString(locale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }) : tr('El Bingo Inazuma ha terminado.')); return; }
+    const b = bingoOf(this.save);
+    this.persist();
+    const today = todayNumbers(now), ready = new Set(stampable(b, now)), called = calledNumbers(now);
+    const d = bingoDay(now);
+    jokerMode = jokerMode && b.jokers > 0;
+    const cells = b.card.map((n, i) => {
+      if (!n) return '<span class="bg-c empty"></span>';
+      const st = b.marked.includes(i) ? 'done' : ready.has(i) ? 'ready' : jokerMode ? 'joker' : '';
+      return `<button class="bg-c ${st}" data-c="${i}"${st === 'ready' || st === 'joker' ? '' : ' disabled'}><b>${n}</b>${st === 'done' ? '<i class="bg-stamp"></i>' : ''}</button>`;
+    }).join('');
+    const prizeText = (k: BingoKind) => {
+      const pr = BINGO_PRIZES[k], parts = [tr('{n} monedas', { n: pr.coins.toLocaleString(locale()) }), tr('{n} fichas', { n: pr.tokens }), tr('{n} Fichas EG', { n: pr.eg })];
+      for (const r of pr.players ?? []) parts.push(r === 'leyenda' ? tr('un Leyenda') : tr('un Mítico'));
+      if (pr.awaken) parts.push(tr('una Moneda de Despertar'));
+      return parts.join(' · ');
+    };
+    const lines = b.lines.length;
+    const prize = (title: string, k: BingoKind, got: boolean) => `<li class="${got ? 'got' : ''}${k === 'full' ? ' big' : ''}"><b>${got ? '✓ ' : ''}${title}</b><small>${prizeText(k)}</small></li>`;
+    this.show(`<div class="screen bingo-screen">${this.titlebar(tr('Bingo Inazuma'), 'Menú')}
+      <div class="panel bg-head"><div class="bg-day"><b>${tr('Día {d} de {n}', { d, n: BINGO.days })}</b><small>${d < BINGO.days ? tr('Próximas bolas en {x1}', { x1: this.leftText(nextDrawMs(now)) }) : tr('Último día · termina en {x1}', { x1: this.leftText(nextDrawMs(now)) })}</small></div>
+        <div class="bg-today"><small>${tr('Bolas de hoy')}</small>${today.map((n, i) => `<span class="bg-ball${b.card.includes(n) ? ' mine' : ''}" style="--d:${i * 180}ms">${n}</span>`).join('')}</div>
+        <div class="bg-acts"><button class="btn small${jokerMode ? ' on' : ''}" id="bgjoker"${b.jokers ? '' : ' disabled'}>${tr('Comodín ×{n}', { n: b.jokers })}</button><button class="btn small blue" id="bgall"${ready.size ? '' : ' disabled'}>${tr('Marcar todo ({n})', { n: ready.size })}</button></div></div>
+      ${jokerMode ? `<p class="bg-hint">${tr('Toca el número que quieres marcar con el Comodín.')}</p>` : ready.size ? `<p class="bg-hint">${tr('¡Tienes {n} números para marcar! Tócalos en el cartón.', { n: ready.size })}</p>` : ''}
+      <div class="bg-wrap"><div class="bg-card"><img src="art/ui/bingo-carton.webp" alt="" draggable="false"><div class="bg-grid">${cells}</div></div></div>
+      <div class="bg-info"><div class="panel"><h3>${tr('Premios')}</h3><ul class="bg-prizes">
+        ${prize(tr('1.ª línea'), 'l1', lines >= 1)}${prize(tr('2.ª línea'), 'l2', lines >= 2)}${prize(tr('3.ª línea'), 'l3', lines >= 3)}${prize(tr('¡BINGO! (las 15)'), 'full', !!b.full)}</ul></div>
+        <div class="panel"><h3>${tr('Cómo se juega')}</h3><p class="note">${tr('Cada día a las 12:00 salen {n} bolas, las mismas para todo el mundo. Si están en tu cartón, tócalas para marcarlas. Una fila completa es línea; las 15, ¡bingo!', { n: BINGO.perDay })}</p>
+        <p class="note">${tr('Gana {w} partidas en rango {r} o más en un día y te llevas un Comodín (uno al día, {m} en todo el evento): marca el número que quieras.', { w: BINGO.winsPerJoker, r: BINGO.minRank, m: BINGO.maxJokers })}</p>
+        <p class="note">${tr('Comodines ganados: {x1}/{x2} · Hoy: {x3}/{x4} victorias', { x1: b.jokerDays ?? 0, x2: BINGO.maxJokers, x3: b.day === dayKey(new Date(+now)) ? b.dayWins ?? 0 : 0, x4: BINGO.winsPerJoker })}</p>
+        <p class="note bg-called">${tr('Bolas cantadas ({n}): {x1}', { n: called.length, x1: [...called].sort((x, y) => x - y).join(' · ') })}</p></div></div></div>`, 'bingo-mode');
+    this.on('[data-back]', 'click', () => this.mainMenu());
+    this.on('.bg-c.ready, .bg-c.joker', 'click', (_e, el) => this.bingoPaid(stamp(this.save, this.m.roster, Number(el.dataset.c), serverNow(), el.classList.contains('joker'))));
+    document.getElementById('bgall')?.addEventListener('click', () => this.bingoPaid(stampAll(this.save, this.m.roster, serverNow())));
+    document.getElementById('bgjoker')?.addEventListener('click', () => this.bingoScreen(!jokerMode));
+  }
+  /** after a stamp: the server is told about each line first (so the cloud save keeps the coins), then the save is kept */
+  private async bingoPaid(got: BingoPrize | null) {
+    if (got?.kinds.length && onlineConfigured() && signedIn()) {
+      for (const k of got.kinds) await bingoClaim(BINGO.id, k).catch(() => undefined);
+    }
+    this.persist();
+    if (got?.kinds.length) {
+      sfx('legend');
+      const title = got.full ? tr('¡BINGO!') : got.lines.length > 1 ? tr('¡{n} LÍNEAS!', { n: got.lines.length }) : tr('¡LÍNEA!');
+      const parts = [tr('+{n} monedas', { n: got.coins.toLocaleString(locale()) }), tr('+{n} fichas', { n: got.tokens }), tr('+{n} Fichas EG', { n: got.eg })];
+      if (got.awaken) parts.push(tr('+1 Moneda de Despertar'));
+      const el = document.createElement('div');
+      el.className = 'bg-shout' + (got.full ? ' full' : '');
+      el.innerHTML = `<b>${esc(title)}</b><small>${esc(parts.join(' · '))}</small>${got.players.length ? `<div class="bg-shout-pl">${got.players.map((p) => `<span>${this.mug(p.id, 64)}<em>${esc(p.name)}</em>${this.rar(p)}</span>`).join('')}</div>` : ''}<button class="btn small">${tr('¡Genial!')}</button>`;
+      el.querySelector('button')!.addEventListener('click', () => el.remove());
+      document.body.appendChild(el);
+    } else if (got) sfx('click');
+    this.bingoScreen(false);
+  }
+  /** the first time the bingo is open: what it is, once per bingo */
+  private bingoIntro() {
+    if (document.querySelector('.bg-intro')) return;
+    const box = document.createElement('div');
+    box.className = 'tut-modal bg-intro';
+    box.innerHTML = `<div class="panel"><img class="bg-intro-art" src="art/ui/bingo-carton.webp" alt=""><h2>${tr('¡Empieza el Bingo Inazuma!')}</h2>
+      <p>${tr('Un bingo para todo el mundo a la vez: cada día a las 12:00 salen {n} bolas, las mismas para todos, durante {d} días.', { n: BINGO.perDay, d: BINGO.days })}</p>
+      <p>${tr('Cada línea da monedas, fichas y Fichas EG, y la segunda, un Mítico. Quien complete el cartón se lleva {c} monedas, un Mítico, un Leyenda, {e} Fichas EG y una Moneda de Despertar.', { c: BINGO_PRIZES.full.coins.toLocaleString(locale()), e: BINGO_PRIZES.full.eg })}</p>
+      <p class="note">${tr('Gana partidas en rango {r} o más para conseguir Comodines.', { r: BINGO.minRank })}</p>
+      <div class="tut-nav"><button class="btn small blue" id="bgiclose">${tr('Cerrar')}</button><span class="spacer"></span><button class="btn" id="bgigo">${tr('Ver mi cartón')}</button></div></div>`;
+    const done = () => { box.remove(); this.save.bingoSeen = BINGO.id; this.persist(); };
+    box.querySelector('#bgiclose')!.addEventListener('click', done);
+    box.querySelector('#bgigo')!.addEventListener('click', () => { done(); this.bingoScreen(); });
+    document.body.appendChild(box);
+    sfx('legend');
+  }
+
+  /** admin: every footballer voted and every ballot (author: «yo recibo la información en algún lado») */
+  private async adminVotesView() {
+    const box = document.getElementById('aplist')!;
+    try {
+      const v = await adminBannerVotes();
+      if (!document.getElementById('aplist')) return;
+      const name = (id: number) => this.byId.get(id)?.name ?? `#${id}`;
+      const max = Math.max(1, ...v.players.map((x) => x.votes));
+      box.className = '';
+      box.innerHTML = `<div class="ap-tiles"><div class="ap-tile"><b>${v.voters}</b><span>personas han votado</span></div><div class="ap-tile"><b>${v.players.length}</b><span>futbolistas distintos</span></div><div class="ap-tile"><b>${new Date(v.closes_at).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b><span>cierre</span></div></div>
+        <h4>Ranking (los ${SUPPORT_VOTE.top} primeros van al banner)</h4>
+        <div class="mt-rows">${v.players.map((x, i) => `<div class="mt-row${i < SUPPORT_VOTE.top ? ' sv-in-banner' : ''}"><span>${i + 1}. ${this.mug(x.id, 24)} ${esc(name(x.id))} <small>#${x.id}</small></span><div><i style="width:${(x.votes / max) * 100}%"></i></div><b>${x.votes}</b></div>`).join('') || '<p class="note">Sin votos todavía.</p>'}</div>
+        <h4>Votos</h4>
+        <div class="sv-ballots">${v.ballots.map((b) => `<div><b>${esc(b.username)}</b><span>${b.picks.map((id) => esc(name(id))).join(' · ')}</span><small>${new Date(b.at).toLocaleString(locale())}</small></div>`).join('')}</div>
+        <p><button class="btn small" id="svcsv">Copiar ranking</button></p>`;
+      document.getElementById('svcsv')!.addEventListener('click', () => { void navigator.clipboard.writeText(v.players.map((x, i) => `${i + 1}\t${name(x.id)}\t${x.id}\t${x.votes}`).join('\n')).then(() => this.toast('Copiado')); });
+    } catch (e) { box.textContent = /forbidden/.test((e as Error).message) ? tr('No tienes permiso para ver este panel.') : tr('No se pudo cargar: {x1}', { x1: (e as Error).message }); }
   }
 
   private thanksNotice() {
@@ -9183,6 +9415,10 @@ export class App {
     // 3.0: Desafío del Despertar, 5 arenas won on rank A+ in the first week give a Moneda de Despertar
     if (r.victory && !this.lastRunTraining && !this.clanMatch && recordAwakenWin(this.save, (r.rank ?? 'C') as Rank, serverNow())) {
       window.setTimeout(() => { sfx('legend'); this.toast(tr('¡Desafío del Despertar completado! +1 Moneda de Despertar: un HÉROE puede pasar a Campeón.'), 6000); }, 1800);
+    }
+    // Bingo Inazuma: two arenas won on rank A+ in a day give a Comodín
+    if (r.victory && !this.lastRunTraining && !this.clanMatch && recordBingoWin(this.save, (r.rank ?? 'C') as Rank, serverNow(), dayKey(new Date(serverNow())))) {
+      window.setTimeout(() => { sfx('legend'); this.toast(tr('¡Comodín del Bingo conseguido! Úsalo para marcar el número que quieras.'), 6000); }, 2400);
     }
     // 3.0: Piedras Alius for a won arena (by rank, a daily cap; never in the Juegos del Clan or training)
     const aliusGot = this.clanMatch || this.lastRunTraining || !aliusOpen(serverNow()) ? 0 : awardAliusStones(this.save, r, dayKey(new Date(serverNow())));

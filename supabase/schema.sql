@@ -5754,3 +5754,186 @@ revoke execute on function private.admin_duel_metrics(integer), public.admin_due
 grant execute on function private.admin_duel_metrics(integer), public.admin_duel_metrics(integer) to authenticated;
 
 notify pgrst, 'reload schema';
+
+-- ===== 20261128000000_banner_vote.sql
+-- Votación del banner (author: «cada uno pueda enviar 3 jugadores, esos jugadores irán en un banner promocional, y pueden
+-- ser cualquiera, hasta de evento ... este banner saldrá con los 5 más votados. En el menú que se vean los que más votan»).
+--   · Each signed-in account votes 3 different footballers (roster ids) and can change its vote while the vote is open
+--     (28-11 → 5-12 12:00, Madrid; the server's clock decides). Admins can vote any time (to test it).
+--   · banner_vote_top(limit): the live ranking, open to everyone (also guests), at most 20 rows.
+--   · admin_banner_votes(): every footballer with its votes and every voter with its picks (admins only).
+-- The server doesn't know the roster: it only checks the ids are plausible integers; the client names them.
+
+create table if not exists private.banner_votes (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  picks integer[] not null check (array_length(picks, 1) = 3),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create or replace function private.banner_vote_closes_at() returns timestamptz language sql immutable set search_path = '' as $$
+  select timestamptz '2026-12-05 12:00:00+01' $$;
+
+create or replace function private.cast_banner_vote(p_picks jsonb) returns integer[]
+language plpgsql volatile security definer set search_path = '' as $$
+declare uid uuid := private.real_user(); ids integer[];
+begin
+  if now() >= private.banner_vote_closes_at() and not private.is_admin() then raise exception 'vote_closed' using errcode = 'P0001'; end if;
+  if jsonb_typeof(p_picks) <> 'array' or jsonb_array_length(p_picks) <> 3
+    or exists (select 1 from jsonb_array_elements(p_picks) e where jsonb_typeof(e) <> 'number' or (e #>> '{}')::numeric not between 1 and 99999999
+      or (e #>> '{}')::numeric <> floor((e #>> '{}')::numeric))
+  then raise exception 'bad_picks' using errcode = '22023'; end if;
+  select array_agg((e #>> '{}')::numeric::integer order by o) into ids from jsonb_array_elements(p_picks) with ordinality as t(e, o);
+  if (select count(distinct x) from unnest(ids) x) <> 3 then raise exception 'repeated_pick' using errcode = '22023'; end if;
+  insert into private.banner_votes (user_id, picks) values (uid, ids)
+    on conflict (user_id) do update set picks = excluded.picks, updated_at = now();
+  return ids;
+end $$;
+
+create or replace function private.my_banner_vote() returns integer[]
+language sql stable security definer set search_path = '' as $$
+  select v.picks from private.banner_votes v where v.user_id = auth.uid() $$;
+
+create or replace function private.banner_vote_top(p_limit integer default 5) returns table (player_id integer, votes integer)
+language sql stable security definer set search_path = '' as $$
+  select p, count(*)::integer from private.banner_votes v, unnest(v.picks) p
+  group by p order by count(*) desc, min(v.created_at), p limit least(20, greatest(1, coalesce(p_limit, 5))) $$;
+
+create or replace function private.admin_banner_votes() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not private.is_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  return jsonb_build_object(
+    'closes_at', private.banner_vote_closes_at(),
+    'voters', (select count(*) from private.banner_votes),
+    'players', coalesce((select jsonb_agg(jsonb_build_object('id', p, 'votes', n) order by n desc, p)
+      from (select p, count(*) n from private.banner_votes v, unnest(v.picks) p group by p) t), '[]'::jsonb),
+    'ballots', coalesce((select jsonb_agg(jsonb_build_object('username', coalesce(pr.username::text, '?'), 'picks', v.picks, 'at', v.updated_at) order by v.updated_at desc)
+      from private.banner_votes v left join public.profiles pr on pr.id = v.user_id), '[]'::jsonb));
+end $$;
+
+-- the API sees invoker wrappers; the bodies (security definer) stay in private, out of the Data API
+create or replace function public.cast_banner_vote(p_picks jsonb) returns integer[] language sql volatile security invoker set search_path = '' as $$
+  select private.cast_banner_vote(p_picks) $$;
+create or replace function public.my_banner_vote() returns integer[] language sql stable security invoker set search_path = '' as $$
+  select private.my_banner_vote() $$;
+create or replace function public.banner_vote_top(p_limit integer default 5) returns table (player_id integer, votes integer)
+language sql stable security invoker set search_path = '' as $$ select * from private.banner_vote_top(p_limit) $$;
+create or replace function public.admin_banner_votes() returns jsonb language sql stable security invoker set search_path = '' as $$
+  select private.admin_banner_votes() $$;
+
+revoke execute on function private.cast_banner_vote(jsonb), public.cast_banner_vote(jsonb), private.my_banner_vote(), public.my_banner_vote(),
+  private.admin_banner_votes(), public.admin_banner_votes(), private.banner_vote_top(integer), public.banner_vote_top(integer) from public, anon, authenticated;
+grant execute on function private.cast_banner_vote(jsonb), public.cast_banner_vote(jsonb), private.my_banner_vote(), public.my_banner_vote(),
+  private.admin_banner_votes(), public.admin_banner_votes() to authenticated;
+grant execute on function private.banner_vote_top(integer), public.banner_vote_top(integer) to anon, authenticated;
+
+-- ===== 20261128000100_bingo_prizes.sql
+-- Bingo Inazuma (src/systems/bingo.ts; author: «el que gane se lleva recompensas muy buenas ... muchas monedas, jugadores
+-- míticos, leyendas, fichas EG»). The big coin and fichas prizes would be cut by the cloud save's economy cap, so each
+-- line (l1, l2, l3, in the order they are made) and the bingo (full) are claimed here once per account and bingo, and
+-- economy_cap_base credits what was claimed. The amounts are the server's (same numbers as BINGO_PRIZES in the client);
+-- Fichas EG, players and the Moneda de Despertar are not capped and stay in the client. Claims are accepted from the
+-- start of the bingo until a day after its end.
+
+create table if not exists private.bingo_claims (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  event text not null,
+  kind text not null check (kind in ('l1', 'l2', 'l3', 'full')),
+  tokens integer not null,
+  coins integer not null,
+  claimed_at timestamptz not null default now(),
+  primary key (user_id, event, kind)
+);
+
+create or replace function private.bingo_window(p_event text) returns tstzrange language sql immutable set search_path = '' as $$
+  select case p_event when 'bingo-2026-12' then tstzrange('2026-12-02 12:00:00+01', '2026-12-24 12:00:00+01') end $$;
+
+create or replace function private.bingo_prize(p_kind text, out tokens integer, out coins integer) language sql immutable set search_path = '' as $$
+  select case when p_kind = 'full' then 1000 else 200 end, case when p_kind = 'full' then 500000 else 50000 end $$;
+
+create or replace function private.bingo_claim(p_event text, p_kind text) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare uid uuid := private.real_user(); w tstzrange := private.bingo_window(p_event); pr record; n integer;
+begin
+  if w is null or not (now() <@ w) then raise exception 'bingo_closed' using errcode = 'P0001'; end if;
+  if p_kind not in ('l1', 'l2', 'l3', 'full') then raise exception 'bad_kind' using errcode = '22023'; end if;
+  select * into pr from private.bingo_prize(p_kind);
+  insert into private.bingo_claims (user_id, event, kind, tokens, coins) values (uid, p_event, p_kind, pr.tokens, pr.coins)
+    on conflict do nothing;
+  get diagnostics n = row_count;
+  return jsonb_build_object('paid', n > 0, 'tokens', case when n > 0 then pr.tokens else 0 end, 'coins', case when n > 0 then pr.coins else 0 end);
+end $$;
+create or replace function public.bingo_claim(p_event text, p_kind text) returns jsonb language sql volatile security invoker set search_path = '' as $$
+  select private.bingo_claim(p_event, p_kind) $$;
+revoke execute on function private.bingo_claim(text, text), public.bingo_claim(text, text) from public, anon, authenticated;
+grant execute on function private.bingo_claim(text, text), public.bingo_claim(text, text) to authenticated;
+
+-- economy_cap_base as in duel_rewards, now also crediting the bingo
+create or replace function private.economy_cap_base(p_new jsonb, p_old jsonb, p_since timestamptz, p_uid uuid) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  hours numeric := greatest(0, extract(epoch from (now() - coalesce(p_since, now()))) / 3600);
+  promo_t numeric := 0; promo_c numeric := 0; bug_t numeric := 0; clan_t numeric := 0; clan_c numeric := 0; sea_t numeric := 0; sea_c numeric := 0;
+  sec_t numeric := 0; sec_c numeric := 0; pass_t numeric := 0; pass_c numeric := 0; key_c numeric := 0; duel_c numeric := 0; bingo_t numeric := 0; bingo_c numeric := 0;
+  cur text := private.current_season(); seen integer := 0; claimed integer := 0; pass_n integer := 0;
+  old_t numeric; old_c numeric; new_t numeric; new_c numeric; max_t numeric; max_c numeric;
+  out jsonb := p_new;
+begin
+  if to_regclass('private.promo_redemptions') is not null then
+    execute 'select coalesce(sum((r.result ->> ''tokens'')::numeric), 0), coalesce(sum((r.result ->> ''coins'')::numeric), 0)
+      from private.promo_redemptions r where r.user_id = $1 and r.created_at > coalesce($2, ''-infinity''::timestamptz)'
+      into promo_t, promo_c using p_uid, p_since;
+  end if;
+  select coalesce(sum(b.tokens), 0) into bug_t from private.bug_rewards b
+    where b.user_id = p_uid and b.claimed_at is not null and b.claimed_at > coalesce(p_since, '-infinity'::timestamptz);
+  select coalesce(sum(c.tokens), 0), coalesce(sum(c.coins), 0) into clan_t, clan_c from public.clan_rewards c
+    where c.user_id = p_uid and c.claimed_at > coalesce(p_since, '-infinity'::timestamptz);
+  select coalesce(sum(r.tokens), 0), coalesce(sum(r.coins), 0) into sea_t, sea_c from private.season_results r
+    where r.user_id = p_uid and r.claimed_at is not null and r.claimed_at > coalesce(p_since, '-infinity'::timestamptz);
+  select coalesce(sum(s.tokens), 0), coalesce(sum(s.coins), 0) into sec_t, sec_c from private.sector_claims s
+    where s.user_id = p_uid and s.claimed_at > coalesce(p_since, '-infinity'::timestamptz);
+  -- Modo Duelo: the CPU wins the server paid since the last write
+  select coalesce(sum(d.coins), 0) into duel_c from private.duel_runs d
+    where d.user_id = p_uid and d.paid_at is not null and d.paid_at > coalesce(p_since, '-infinity'::timestamptz);
+  -- Bingo Inazuma: the lines and the bingo the server paid since the last write
+  select coalesce(sum(g.tokens), 0), coalesce(sum(g.coins), 0) into bingo_t, bingo_c from private.bingo_claims g
+    where g.user_id = p_uid and g.claimed_at > coalesce(p_since, '-infinity'::timestamptz);
+  if private.pass_server_on() then
+    -- 3.0: the pass levels claimed on the server since the last write, and the Llave normal bought in that time
+    select coalesce(sum(c.tokens), 0), coalesce(sum(c.coins), 0) into pass_t, pass_c from private.season_pass_claims c
+      where c.user_id = p_uid and c.claimed_at > coalesce(p_since, '-infinity'::timestamptz);
+    select 15000 * count(*) into key_c from private.season_pass k
+      where k.user_id = p_uid and k.normal_at > coalesce(p_since, '-infinity'::timestamptz);
+  elsif cur is not null and p_uid is not null and p_new -> 'season' ->> 'id' = cur then
+    -- before 3.0, as in pass_125: each newly claimed level of the save allows what one level can pay
+    claimed := least(250,
+      (case when jsonb_typeof(p_new -> 'season' -> 'claimedNormal') = 'array' then jsonb_array_length(p_new -> 'season' -> 'claimedNormal') else 0 end)
+      + (case when jsonb_typeof(p_new -> 'season' -> 'claimedPremium') = 'array' then jsonb_array_length(p_new -> 'season' -> 'claimedPremium') else 0 end));
+    select n into seen from private.season_claims where user_id = p_uid and season = cur;
+    pass_n := greatest(0, claimed - coalesce(seen, 0));
+    if pass_n > 0 then
+      insert into private.season_claims (user_id, season, n) values (p_uid, cur, claimed)
+      on conflict (user_id, season) do update set n = greatest(private.season_claims.n, excluded.n);
+    end if;
+    pass_t := pass_n * 120;
+    pass_c := pass_n * 6000;
+  end if;
+  promo_t := promo_t + bug_t + clan_t + sea_t + sec_t + pass_t + bingo_t;
+  promo_c := promo_c + clan_c + sea_c + sec_c + pass_c + duel_c + bingo_c - key_c;
+  new_t := case when jsonb_typeof(p_new -> 'tokens') = 'number' then (p_new ->> 'tokens')::numeric else 0 end;
+  new_c := case when jsonb_typeof(p_new -> 'coins') = 'number' then (p_new ->> 'coins')::numeric else 0 end;
+  if p_old is null then
+    max_t := 5000 + promo_t; max_c := 120000 + promo_c;
+  else
+    old_t := case when jsonb_typeof(p_old -> 'tokens') = 'number' then greatest(0, (p_old ->> 'tokens')::numeric) else 0 end;
+    old_c := case when jsonb_typeof(p_old -> 'coins') = 'number' then greatest(0, (p_old ->> 'coins')::numeric) else 0 end;
+    max_t := old_t + 2000 + 1000 * hours + promo_t;
+    max_c := old_c + 16000 + 16000 * hours + promo_c;
+  end if;
+  max_c := greatest(0, max_c);
+  if new_t > max_t then out := jsonb_set(out, '{tokens}', to_jsonb(floor(max_t)::bigint)); end if;
+  if new_c > max_c then out := jsonb_set(out, '{coins}', to_jsonb(floor(max_c)::bigint)); end if;
+  return out;
+end $$;
+revoke all on function private.economy_cap_base(jsonb, jsonb, timestamptz, uuid) from public, anon, authenticated;

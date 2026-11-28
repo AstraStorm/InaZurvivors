@@ -1226,3 +1226,78 @@ describe('Modo Duelo online: queue, pairing and the turns relayed in order', () 
     await expect(api('', 'select public.duel_pvp_poll()')).rejects.toThrow();
   });
 });
+
+describe('Votación del banner (database)', () => {
+  const users = ['vote_a', 'vote_b', 'vote_c'];
+  const vote = (u: string, picks: unknown) => api(u, 'select public.cast_banner_vote($1::jsonb) as r', [JSON.stringify(picks)]);
+  const closesIn = (iv: string) => db.exec(`create or replace function private.banner_vote_closes_at() returns timestamptz language sql immutable set search_path = '' as $$ select now() + ${iv} $$`);
+  const top = async (n = 5) => (await api('', 'select * from public.banner_vote_top($1)', [n])).rows as { player_id: number; votes: number }[];
+  beforeAll(async () => {
+    for (const [i, u] of users.entries()) {
+      ids[u] = `00000000-0000-0000-0000-0000000071${i}0`;
+      await db.query('insert into auth.users (id, email) values ($1, $2)', [ids[u], `${u}@example.test`]);
+    }
+    await closesIn("interval '1 day'"); // open whatever today's date is
+  });
+
+  it('three different footballers per account; voting again replaces the vote; guests cannot vote', async () => {
+    await expect(vote('', [1, 2, 3])).rejects.toThrow();
+    await expect(vote('vote_a', [1, 2])).rejects.toThrow(/bad_picks/);
+    await expect(vote('vote_a', [1, 1, 2])).rejects.toThrow(/repeated_pick/);
+    await expect(vote('vote_a', [1, 2, 2.5])).rejects.toThrow(/bad_picks/);
+    await vote('vote_a', [10, 20, 30]);
+    await vote('vote_a', [10, 20, 40]);
+    await vote('vote_b', [10, 40, 900600]);
+    await vote('vote_c', [10, 40, 1532]);
+    expect(((await api('vote_a', 'select public.my_banner_vote() as r')).rows[0] as { r: number[] }).r).toEqual([10, 20, 40]);
+    expect(await top(3)).toEqual([{ player_id: 10, votes: 3 }, { player_id: 40, votes: 3 }, { player_id: 20, votes: 1 }]);
+    expect((await top(99)).length).toBe(5);
+  });
+
+  it('the ballots are for admins only; after the close only admins can vote', async () => {
+    await expect(api('vote_b', 'select public.admin_banner_votes()')).rejects.toThrow(/forbidden/);
+    await expect(api('', 'select * from private.banner_votes')).rejects.toThrow();
+    await db.query('insert into private.admins (user_id) values ($1) on conflict do nothing', [ids.vote_c]);
+    const r = ((await api('vote_c', 'select public.admin_banner_votes() as r')).rows[0] as { r: { voters: number; players: { id: number; votes: number }[]; ballots: unknown[] } }).r;
+    expect(r.voters).toBe(3);
+    expect(r.players[0]).toEqual({ id: 10, votes: 3 });
+    expect(r.ballots.length).toBe(3);
+    await closesIn("interval '-1 minute'");
+    try {
+      await expect(vote('vote_a', [1, 2, 3])).rejects.toThrow(/vote_closed/);
+      await vote('vote_c', [1, 2, 3]);
+    } finally {
+      await closesIn("interval '1 day'");
+    }
+  });
+});
+
+describe('Bingo Inazuma prizes (database)', () => {
+  const claim = async (u: string, kind: string, ev = 'bingo-2026-12') => ((await api(u, 'select public.bingo_claim($1, $2) as r', [ev, kind])).rows[0] as { r: { paid: boolean; tokens: number; coins: number } }).r;
+  const open = (yes: boolean) => db.exec(`create or replace function private.bingo_window(p_event text) returns tstzrange language sql immutable set search_path = '' as $$
+    select case p_event when 'bingo-2026-12' then tstzrange(now() - interval '${yes ? '1 day' : '3 days'}', now() + interval '${yes ? '1 day' : '-2 days'}') end $$`);
+  beforeAll(async () => {
+    ids.bingo_a = '00000000-0000-0000-0000-000000007210';
+    await db.query('insert into auth.users (id, email) values ($1, $2)', [ids.bingo_a, 'bingo_a@example.test']);
+  });
+
+  it('each line and the bingo pay once per account, only while the bingo is open, and the economy cap lets them through', async () => {
+    await open(false);
+    await expect(claim('bingo_a', 'l1')).rejects.toThrow(/bingo_closed/);
+    await open(true);
+    try {
+      await expect(claim('', 'l1')).rejects.toThrow();
+      await expect(claim('bingo_a', 'l9')).rejects.toThrow(/bad_kind/);
+      await expect(claim('bingo_a', 'l1', 'other')).rejects.toThrow(/bingo_closed/);
+      await api('bingo_a', 'select public.put_save($1::jsonb, 0)', [JSON.stringify({ tokens: 0, coins: 0 })]);
+      await db.query(`update public.saves set updated_at = now() - interval '1 minute' where user_id = $1`, [ids.bingo_a]);
+      expect(await claim('bingo_a', 'full')).toEqual({ paid: true, tokens: 1000, coins: 500000 });
+      expect(await claim('bingo_a', 'full')).toEqual({ paid: false, tokens: 0, coins: 0 });
+      expect(await claim('bingo_a', 'l1')).toMatchObject({ paid: true, coins: 50000 });
+      const v = (await db.query('select version from public.saves where user_id = $1', [ids.bingo_a])).rows[0] as { version: number };
+      await api('bingo_a', 'select public.put_save($1::jsonb, $2)', [JSON.stringify({ tokens: 1200, coins: 550000 }), v.version]);
+      const saved = ((await as('bingo_a', 'select data from public.get_save()')).rows[0] as { data: { tokens: number; coins: number } }).data;
+      expect(saved).toMatchObject({ tokens: 1200, coins: 550000 });
+    } finally { await open(true); }
+  });
+});

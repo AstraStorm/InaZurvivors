@@ -29,6 +29,7 @@ import './styleUiSaga.css'; // 2.11: the saga's digits and badges
 import './styleSector.css'; // 2.2 Sector Quinto
 import './styleTeam21.css'; // 16.7 Mi Equipo
 import './styleAwaken.css'; // 2.8 Moneda de Despertar, co-op endless notice
+import './styleCommunity.css'; // (author) celebration notice, banner vote and Bingo Inazuma
 import './styleAlius.css'; // 3.0 Altar de la Piedra Alius
 import type { Manifest } from './data/manifest';
 import { applyRosterFixes } from './data/rosterFixes';

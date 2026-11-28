@@ -1,3 +1,4 @@
+import { sanitizeBingo, type BingoSave } from './bingo';
 import { RARITY_ORDER, type Rarity } from '../data/manifest';
 import { PENNANT_BY_ID } from '../data/pennants';
 import type { AutoPick } from './autoPick';
@@ -81,6 +82,13 @@ export interface SaveData {
   /** 3.0: the Desafío del Despertar (awakenEvent.ts): arenas won on rank A+ while it is open, and whether its coin was paid */
   awakenEv30?: { wins: number; done?: boolean };
   awakenSeen?: boolean;
+  /** supportVote.ts: the celebration's Moneda de Despertar was given, its notice seen, and the 3 footballers voted */
+  supportGift?: boolean;
+  supportSeen?: boolean;
+  supportVote?: number[];
+  /** bingo.ts: this bingo's card, stamped cells, Comodines and paid lines */
+  bingo?: BingoSave;
+  bingoSeen?: string;
   /** 3.0: Piedras Alius, the transformations unlocked at the Altar and the stones earned today (aliusSave.ts) */
   alius?: AliusSave;
   /** (author) Fichas de evento: they only pay the Banner de agradecimiento (thanksEvent.ts) */
@@ -412,6 +420,12 @@ export function validate(s: SaveData): SaveData {
     s.awakenEv30 = { wins: Math.max(0, Math.floor(num(s.awakenEv30.wins, 0))), ...(s.awakenEv30.done === true ? { done: true } : {}) };
   } else delete s.awakenEv30;
   if (s.awakenSeen !== true) delete s.awakenSeen;
+  if (s.supportGift !== true) delete s.supportGift;
+  if (s.supportSeen !== true) delete s.supportSeen;
+  if (Array.isArray(s.supportVote)) s.supportVote = s.supportVote.map((n) => Math.floor(num(n, 0))).filter((n) => n > 0).slice(0, 3);
+  if (!s.supportVote?.length) delete s.supportVote;
+  if (s.bingo !== undefined) { const b = sanitizeBingo(s.bingo); if (b) s.bingo = b; else delete s.bingo; }
+  if (typeof s.bingoSeen !== 'string') delete s.bingoSeen;
   const owned: Record<string, OwnedPlayer> = {};
   for (const [k, v] of Object.entries(obj(s.owned) ?? {})) {
     const o = obj(v);
