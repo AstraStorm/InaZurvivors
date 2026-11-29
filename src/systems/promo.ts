@@ -10,11 +10,13 @@ import { grantCopy } from './gacha';
 import { givePennant, hasPennant } from './pennants';
 import { addCopy } from './gacha';
 import { giveGoldKey } from './seasonPass';
+import { aliusState } from './aliusSave';
 import type { SaveData } from './save';
 import { tr } from '../i18n/i18n';
 
 export interface CodeReward { tokens: number; coins: number; player: number | null; eventTokens?: number; /** author: Fichas EG (EGU3RR3R0) */ egTokens?: number; /** 1.81: banners/frames given (hidden to everyone else) */ pennants?: string[];
-  /** 2.3: footballers given for sure, one copy each (INA303) */ players?: number[]; /** 2.3: the Llave dorada of the season open now */ goldKey?: boolean }
+  /** 2.3: footballers given for sure, one copy each (INA303) */ players?: number[]; /** 2.3: the Llave dorada of the season open now */ goldKey?: boolean;
+  /** 3.0: Piedras Alius (ALIUS10) */ aliusStones?: number }
 export type RedeemStatus = 'ok' | 'used' | 'invalid' | 'error';
 
 /** 1.81: INA483's guaranteed footballer (the server migration 20261106000200_ina483.sql uses the same odds) */
@@ -32,7 +34,7 @@ export function creatorGiftINA483(s: SaveData): boolean {
 /** Codes a guest can redeem without a connection (the same reward the server gives). */
 export const LOCAL_CODES: Record<string, { tokens: number; coins: number; legendary: boolean; label: string; eventTokens?: number; egTokens?: number;
   /** 1.81: chance of each rarity (percent) for the guaranteed footballer; without it, a Legendario */ odds?: Partial<Record<Rarity, number>>;
-  pennants?: string[]; players?: number[]; goldKey?: boolean }> = {
+  pennants?: string[]; players?: number[]; goldKey?: boolean; aliusStones?: number }> = {
   // (author) 1.75: thanks to the 50+ people playing: a free ×10 of the Banner de agradecimiento and 10.000 coins
   GRACIAS: { tokens: 0, coins: 10000, eventTokens: 150, legendary: false, label: tr('Gracias por jugar: un ×10 gratis del Banner de agradecimiento y 10.000 monedas') },
   // (author) 1.81: 5 ×10 of the Banner de agradecimiento (750 fichas de evento), 20.000 coins, a Legendario or higher
@@ -49,6 +51,8 @@ export const LOCAL_CODES: Record<string, { tokens: number; coins: number; legend
     label: tr('Creadores de contenido: banner y marco propios, 1.500 fichas de colaboración, 3.000 fichas, la Llave dorada, los 7 del Banner de agradecimiento, 300.000 monedas y 9 Fichas EG') },
   // (author) 2.0: 3 Fichas EG, once (typed EGu3rr3r0; codes are case-insensitive)
   EGU3RR3R0: { tokens: 0, coins: 0, egTokens: 3, legendary: false, label: tr('3 Fichas EG para despertar tu primer Espíritu Guerrero') },
+  // (author) 3.0: 10 Piedras Alius, once (the server credits them to the cloud save's Alius cap)
+  ALIUS10: { tokens: 0, coins: 0, aliusStones: 10, legendary: false, label: tr('10 Piedras Alius para el Altar') },
 };
 
 /** the footballer a code guarantees: rarity by `odds` (Legendario when absent), never an event-only one */
@@ -76,6 +80,7 @@ export function applyReward(s: SaveData, code: string, r: CodeReward, roster?: M
   for (const id of r.pennants ?? []) givePennant(s, id);
   for (const id of r.players ?? []) addCopy(s, { id, rarity: roster?.get(id)?.rarity ?? 'legendario' });
   if (r.goldKey) giveGoldKey(s, now);
+  if (r.aliusStones) aliusState(s).stones += r.aliusStones;
   (s.redeemedCodes ??= []).push(normalizeCode(code));
 }
 
@@ -87,7 +92,7 @@ export function redeemLocal(s: SaveData, code: string, roster: RosterEntry[], rn
   const pool = roster.filter((p) => p.rarity === 'legendario');
   const player = !def.legendary ? null : def.odds ? codePlayer(roster, def.odds, rng) : pool.length ? pool[Math.floor(rng() * pool.length)].id : null;
   const reward: CodeReward = { tokens: def.tokens, coins: def.coins, player, ...(def.eventTokens ? { eventTokens: def.eventTokens } : {}), ...(def.egTokens ? { egTokens: def.egTokens } : {}), ...(def.pennants ? { pennants: def.pennants } : {}),
-    ...(def.players ? { players: def.players } : {}), ...(def.goldKey ? { goldKey: true } : {}) };
+    ...(def.players ? { players: def.players } : {}), ...(def.goldKey ? { goldKey: true } : {}), ...(def.aliusStones ? { aliusStones: def.aliusStones } : {}) };
   applyReward(s, c, reward, new Map(roster.map((p) => [p.id, p])));
   (s.guestCodes ??= []).push(c);
   return { status: 'ok', reward };

@@ -5041,4 +5041,15 @@ export const CA: Record<string, string> = {
   "Gana partidas en rango {r} o más para conseguir Comodines.": "Guanya partides en rang {r} o més per aconseguir Comodins.",
   "Ver mi cartón": "Veure el meu cartó",
   "¡Comodín del Bingo conseguido! Úsalo para marcar el número que quieras.": "Comodí del Bingo aconseguit! Fes-lo servir per marcar el número que vulguis.",
+  // 3.0 ALIUS10 y Reto de la Piedra Alius
+  "10 Piedras Alius para el Altar": "10 Pedres Alius per a l'Altar",
+  "{n} Piedras Alius": "{n} Pedres Alius",
+  "¡Reto de la Piedra Alius completado! +{n} Piedras Alius para el Altar.": "Repte de la Pedra Alius completat! +{n} Pedres Alius per a l'Altar.",
+  "Reto de la Piedra Alius: gana {x1} partidas en rango A o más ({wins}/{x1}) y llévate {n} Piedras Alius · quedan {x2}": "Repte de la Pedra Alius: guanya {x1} partides en rang A o més ({wins}/{x1}) i emporta't {n} Pedres Alius · queden {x2}",
+  "Piedras Alius gratis: código ALIUS10 y Reto de la Piedra Alius": "Pedres Alius gratis: codi ALIUS10 i Repte de la Pedra Alius",
+  "Canjea ALIUS10 para 10 Piedras Alius y gana otras 10 en el Reto de la Piedra Alius (1-8 de diciembre). El Bingo Inazuma empieza el 1 de diciembre.": "Bescanvia ALIUS10 per 10 Pedres Alius i guanya'n 10 més al Repte de la Pedra Alius (1-8 de desembre). El Bingo Inazuma comença l'1 de desembre.",
+  "Canjea el código **ALIUS10** en **✉ Canjear código** y llévate **10 Piedras Alius**: una transformación entera en el Altar.": "Bescanvia el codi **ALIUS10** a **✉ Bescanvia un codi** i emporta't **10 Pedres Alius**: una transformació sencera a l'Altar.",
+  "Reto de la Piedra Alius": "Repte de la Pedra Alius",
+  "Del **1 de diciembre a las 12:00** al **8 de diciembre a las 12:00**: gana **5 partidas en rango A o más** y te llevas **otras 10 Piedras Alius**.": "De l'**1 de desembre a les 12:00** al **8 de desembre a les 12:00**: guanya **5 partides en rang A o més** i t'emportes **10 Pedres Alius més**.",
+  "El **Bingo Inazuma** se adelanta: empieza el **1 de diciembre a las 12:00**.": "El **Bingo Inazuma** s'avança: comença l'**1 de desembre a les 12:00**.",
 };

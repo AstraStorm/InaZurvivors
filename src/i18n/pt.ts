@@ -5041,4 +5041,15 @@ export const PT: Record<string, string> = {
   "Gana partidas en rango {r} o más para conseguir Comodines.": "Vença partidas no rank {r} ou maior para ganhar Coringas.",
   "Ver mi cartón": "Ver minha cartela",
   "¡Comodín del Bingo conseguido! Úsalo para marcar el número que quieras.": "Coringa do Bingo conseguido! Use-o para marcar o número que quiser.",
+  // 3.0 ALIUS10 y Reto de la Piedra Alius
+  "10 Piedras Alius para el Altar": "10 Pedras Alius para o Altar",
+  "{n} Piedras Alius": "{n} Pedras Alius",
+  "¡Reto de la Piedra Alius completado! +{n} Piedras Alius para el Altar.": "Desafio da Pedra Alius concluído! +{n} Pedras Alius para o Altar.",
+  "Reto de la Piedra Alius: gana {x1} partidas en rango A o más ({wins}/{x1}) y llévate {n} Piedras Alius · quedan {x2}": "Desafio da Pedra Alius: vença {x1} partidas no rank A ou maior ({wins}/{x1}) e ganhe {n} Pedras Alius · faltam {x2}",
+  "Piedras Alius gratis: código ALIUS10 y Reto de la Piedra Alius": "Pedras Alius grátis: código ALIUS10 e Desafio da Pedra Alius",
+  "Canjea ALIUS10 para 10 Piedras Alius y gana otras 10 en el Reto de la Piedra Alius (1-8 de diciembre). El Bingo Inazuma empieza el 1 de diciembre.": "Resgate ALIUS10 para 10 Pedras Alius e ganhe mais 10 no Desafio da Pedra Alius (1-8 de dezembro). O Bingo Inazuma começa em 1º de dezembro.",
+  "Canjea el código **ALIUS10** en **✉ Canjear código** y llévate **10 Piedras Alius**: una transformación entera en el Altar.": "Resgate o código **ALIUS10** em **✉ Resgatar código** e ganhe **10 Pedras Alius**: uma transformação inteira no Altar.",
+  "Reto de la Piedra Alius": "Desafio da Pedra Alius",
+  "Del **1 de diciembre a las 12:00** al **8 de diciembre a las 12:00**: gana **5 partidas en rango A o más** y te llevas **otras 10 Piedras Alius**.": "De **1º de dezembro às 12:00** a **8 de dezembro às 12:00**: vença **5 partidas no rank A ou maior** e ganhe **mais 10 Pedras Alius**.",
+  "El **Bingo Inazuma** se adelanta: empieza el **1 de diciembre a las 12:00**.": "O **Bingo Inazuma** foi antecipado: começa em **1º de dezembro às 12:00**.",
 };

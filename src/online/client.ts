@@ -239,6 +239,8 @@ export const bannerVoteTop = (limit = 5) => rpc<{ player_id: number; votes: numb
 export interface AdminBannerVotes { closes_at: string; voters: number; players: { id: number; votes: number }[]; ballots: { username: string; picks: number[]; at: string }[] }
 export const adminBannerVotes = () => rpc<AdminBannerVotes>('admin_banner_votes', {});
 /** Bingo Inazuma (migration bingo_prizes): a line or the bingo, paid once on the server so the economy cap lets it through */
+/** 3.0: the Reto de la Piedra Alius, once per account while it is open (migration alius_gifts) */
+export const aliusEventClaim = (event: string) => rpc<{ paid: boolean; stones: number }>('alius_event_claim', { p_event: event });
 export const bingoClaim = (event: string, kind: 'l1' | 'l2' | 'l3' | 'full') => rpc<{ paid: boolean; tokens: number; coins: number }>('bingo_claim', { p_event: event, p_kind: kind });
 
 export const putCloudSave = (data: unknown, expected: number) => rpc<number>('put_save', { p_data: data, p_expected: expected });
@@ -279,7 +281,7 @@ export const deleteMyBugReports = () => rpc<(string | null)[]>('delete_my_bug_re
 export const amIAdmin = () => rpc<boolean>('am_i_admin', {});
 /** Fix 1.12: promotional codes (one per account, decided on the server) */
 export const redeemCode = (code: string, alreadyApplied = false) =>
-  rpc<{ status: 'ok' | 'used' | 'invalid' | 'linked'; reward?: { tokens: number; coins: number; player: number | null; eventTokens?: number; egTokens?: number; pennants?: string[]; players?: number[]; goldKey?: boolean } }>('redeem_code', { p_code: code, p_already_applied: alreadyApplied });
+  rpc<{ status: 'ok' | 'used' | 'invalid' | 'linked'; reward?: { tokens: number; coins: number; player: number | null; eventTokens?: number; egTokens?: number; pennants?: string[]; players?: number[]; goldKey?: boolean; aliusStones?: number } }>('redeem_code', { p_code: code, p_already_applied: alreadyApplied });
 /** 1.85: bug bounty — rewards for the player's reports the admin marked «corregido», taken once (server marks them claimed) */
 /** 1.88: replies to the player's reports, and reports fixed or discarded, not yet shown (taken once) */
 /** 1.88: recommendations (migration 20261106000600_suggestions.sql) */

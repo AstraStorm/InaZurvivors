@@ -397,7 +397,7 @@ describe('economy guard of the cloud save (Fix 1.23)', () => {
   });
   it('the cap is not callable from the API', async () => {
     await expect(api('astra', `select private.economy_cap('{}'::jsonb, null, null, null)`)).rejects.toThrow();
-    await expect(api('astra', `select private.alius_cap('{}'::jsonb, null, null)`)).rejects.toThrow();
+    await expect(api('astra', `select private.alius_cap('{}'::jsonb, null, null, 0)`)).rejects.toThrow();
   });
   it('3.0 Piedras Alius: forged stones are cut, every new transformation must be paid, old ones stay', async () => {
     const cap = async (nw: string, old: string | null, ago: string) => ((await db.query(`select private.alius_cap($1::jsonb, $2::jsonb, now() - $3::interval) as c`, [nw, old, ago])).rows[0] as { c: { alius: { stones: number; unlocked: string[] } } }).c.alius;
@@ -1299,5 +1299,40 @@ describe('Bingo Inazuma prizes (database)', () => {
       const saved = ((await as('bingo_a', 'select data from public.get_save()')).rows[0] as { data: { tokens: number; coins: number } }).data;
       expect(saved).toMatchObject({ tokens: 1200, coins: 550000 });
     } finally { await open(true); }
+  });
+});
+
+describe('ALIUS10 and the Reto de la Piedra Alius (database)', () => {
+  const claim = async (u: string, ev = 'alius-reto-2026-12') => ((await api(u, 'select public.alius_event_claim($1) as r', [ev])).rows[0] as { r: { paid: boolean; stones: number } }).r;
+  const open = (yes: boolean) => db.exec(`create or replace function private.alius_event(p_event text, out during tstzrange, out stones integer) language sql immutable set search_path = '' as $$
+    select case p_event when 'alius-reto-2026-12' then tstzrange(now() - interval '${yes ? '1 day' : '3 days'}', now() + interval '${yes ? '1 day' : '-2 days'}') end,
+      case p_event when 'alius-reto-2026-12' then 10 end $$`);
+  const stones = async (u: string) => ((await as(u, `select data->'alius' as a, version from public.get_save()`)).rows[0] as { a: { stones: number }; version: number });
+  beforeAll(async () => {
+    ids.alius_a = '00000000-0000-0000-0000-000000007310';
+    await db.query('insert into auth.users (id, email) values ($1, $2)', [ids.alius_a, 'alius_a@example.test']);
+  });
+
+  it('the code and the challenge give 10 stones each, once per account, and the Alius cap lets them through', async () => {
+    await api('alius_a', 'select public.put_save($1::jsonb, 0)', [JSON.stringify({ alius: { stones: 0, unlocked: [] } })]);
+    await db.query(`update public.saves set updated_at = now() - interval '1 minute' where user_id = $1`, [ids.alius_a]);
+    const r = ((await api('alius_a', `select public.redeem_code('alius10') as r`)).rows[0] as { r: { status: string; reward: { aliusStones: number } } }).r;
+    expect(r).toMatchObject({ status: 'ok', reward: { aliusStones: 10 } });
+    expect(((await api('alius_a', `select public.redeem_code('ALIUS10') as r`)).rows[0] as { r: { status: string } }).r.status).toBe('used');
+    await open(false);
+    await expect(claim('alius_a')).rejects.toThrow(/alius_event_closed/);
+    await open(true);
+    await expect(claim('alius_a', 'other')).rejects.toThrow(/alius_event_closed/);
+    expect(await claim('alius_a')).toEqual({ paid: true, stones: 10 });
+    expect(await claim('alius_a')).toEqual({ paid: false, stones: 0 });
+    // 20 granted + the 6 a minute allows: 26 pass, more is cut
+    await api('alius_a', 'select public.put_save($1::jsonb, $2)', [JSON.stringify({ alius: { stones: 30, unlocked: [] } }), (await stones('alius_a')).version]);
+    expect((await stones('alius_a')).a.stones).toBe(26);
+    // the grant counts once: the next write is back to the normal ceiling (the clock is moved back for the grants too)
+    await db.query(`update private.alius_event_claims set claimed_at = now() - interval '2 minutes' where user_id = $1`, [ids.alius_a]);
+    await db.query(`update private.promo_redemptions set created_at = now() - interval '2 minutes' where user_id = $1`, [ids.alius_a]);
+    await db.query(`update public.saves set updated_at = now() - interval '1 minute' where user_id = $1`, [ids.alius_a]);
+    await api('alius_a', 'select public.put_save($1::jsonb, $2)', [JSON.stringify({ alius: { stones: 60, unlocked: [] } }), (await stones('alius_a')).version]);
+    expect((await stones('alius_a')).a.stones).toBe(32);
   });
 });

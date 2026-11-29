@@ -12,7 +12,7 @@ const ROSTER = [{ id: 1, rarity: 'mitico' }, { id: 2, rarity: 'leyenda' }, { id:
 describe('Bingo Inazuma', () => {
   it('the same 90 balls in the same order for everyone, BINGO.perDay more each day at 12:00', () => {
     expect([...drawOrder()].sort((a, b) => a - b)).toEqual(Array.from({ length: 90 }, (_, i) => i + 1));
-    expect(bingoActive(at('2026-12-02T11:59:00+01:00'))).toBe(false);
+    expect(bingoActive(at('2026-12-01T11:59:00+01:00'))).toBe(false);
     expect(bingoDay(day(1, 12))).toBe(1);
     expect(calledNumbers(day(1))).toHaveLength(BINGO.perDay);
     expect(calledNumbers(day(3))).toHaveLength(3 * BINGO.perDay);

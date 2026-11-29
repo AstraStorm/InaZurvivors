@@ -81,6 +81,8 @@ export interface SaveData {
   awakenGift200?: boolean;
   /** 3.0: the Desafío del Despertar (awakenEvent.ts): arenas won on rank A+ while it is open, and whether its coin was paid */
   awakenEv30?: { wins: number; done?: boolean };
+  /** 3.0: the Reto de la Piedra Alius (aliusEvent.ts): arenas won on rank A+ while it is open, and whether its stones were paid */
+  aliusEv?: { id: string; wins: number; done?: boolean };
   awakenSeen?: boolean;
   /** supportVote.ts: the celebration's Moneda de Despertar was given, its notice seen, and the 3 footballers voted */
   supportGift?: boolean;
@@ -419,6 +421,9 @@ export function validate(s: SaveData): SaveData {
   if (s.awakenEv30 && typeof s.awakenEv30 === 'object') {
     s.awakenEv30 = { wins: Math.max(0, Math.floor(num(s.awakenEv30.wins, 0))), ...(s.awakenEv30.done === true ? { done: true } : {}) };
   } else delete s.awakenEv30;
+  if (s.aliusEv && typeof s.aliusEv === 'object' && typeof s.aliusEv.id === 'string') {
+    s.aliusEv = { id: s.aliusEv.id, wins: Math.max(0, Math.floor(num(s.aliusEv.wins, 0))), ...(s.aliusEv.done === true ? { done: true } : {}) };
+  } else delete s.aliusEv;
   if (s.awakenSeen !== true) delete s.awakenSeen;
   if (s.supportGift !== true) delete s.supportGift;
   if (s.supportSeen !== true) delete s.supportSeen;

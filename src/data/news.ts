@@ -31,6 +31,19 @@ export interface NewsItem { id: string; kind: NewsKind; date: string; title: str
 export const NEWS_KIND_LABEL: Record<NewsKind, string> = { novedad: tr('NOVEDAD'), aviso: tr('AVISO'), actualizacion: tr('ACTUALIZACIÓN'), fix: tr('FIX'), evento: tr('EVENTO') };
 
 export const AUTHOR_NEWS: NewsItem[] = [
+  // 3.0 (author: «añade un codigo para conseguir 10 piedra alius ... y un mini evento que otorgue otras 10»): ALIUS10, the
+  // Reto de la Piedra Alius (aliusEvent.ts) and the bingo a day earlier
+  {
+    id: 'piedras-alius-diciembre', kind: 'evento', date: '2026-11-30', icon: '☄️', pinned: true, from: '2026-11-30T00:00:00+01:00',
+    title: tr('Piedras Alius gratis: código ALIUS10 y Reto de la Piedra Alius'),
+    summary: tr('Canjea ALIUS10 para 10 Piedras Alius y gana otras 10 en el Reto de la Piedra Alius (1-8 de diciembre). El Bingo Inazuma empieza el 1 de diciembre.'),
+    blocks: [
+      { callout: 'nuevo', text: tr('Canjea el código **ALIUS10** en **✉ Canjear código** y llévate **10 Piedras Alius**: una transformación entera en el Altar.') },
+      { h: tr('Reto de la Piedra Alius'), icon: '💠' },
+      { p: tr('Del **1 de diciembre a las 12:00** al **8 de diciembre a las 12:00**: gana **5 partidas en rango A o más** y te llevas **otras 10 Piedras Alius**.') },
+      { callout: 'info', text: tr('El **Bingo Inazuma** se adelanta: empieza el **1 de diciembre a las 12:00**.') },
+    ],
+  },
   // 3.0 (author: «haz una entrada para la 3.0»): the announcement, pinned, with the date; its button replays the presentation
   {
     id: 'llega-3-0', kind: 'novedad', date: '2026-11-17', icon: '☄️', pinned: true, from: '2026-11-17T12:00:00+01:00',

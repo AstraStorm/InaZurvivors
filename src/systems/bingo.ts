@@ -16,7 +16,7 @@ import { addCopy } from './gacha';
 import { RANK_ORDER } from './difficulty';
 import type { Rank, SaveData } from './save';
 
-export const BINGO = { id: 'bingo-2026-12', from: '2026-12-02T12:00:00+01:00', days: 21, perDay: 3, max: 90, winsPerJoker: 2, maxJokers: 6, minRank: 'A' as Rank };
+export const BINGO = { id: 'bingo-2026-12', from: '2026-12-01T12:00:00+01:00', days: 21, perDay: 3, max: 90, winsPerJoker: 2, maxJokers: 6, minRank: 'A' as Rank };
 export type BingoKind = 'l1' | 'l2' | 'l3' | 'full';
 /** the same coins and fichas as private.bingo_prize on the server; players are random ones of that rarity (unowned first) */
 export const BINGO_PRIZES: Record<BingoKind, { tokens: number; coins: number; eg: number; awaken?: number; players?: Rarity[] }> = {

@@ -83,7 +83,7 @@ import { applyGtsLedger, canLeave, gtsBanned, gtsError, gtsSlots, gtsSpare, type
 import { fmtNum, getLang, LANGS, locale, resolveLang, setLang, tr, type Lang } from '../i18n/i18n';
 import { tEl, tTech } from '../i18n/data';
 import { buzz, HAPTIC, setHaptics } from '../game/haptics';
-import { accountId, adminBannerVotes, adminBugReports, bannerVoteTop, bingoClaim, castBannerVote, myBannerVote, adminDuelMetrics, adminMetrics, adminPlayerStats, adminUpdateBug, amIAdmin, consumeAuthRedirect, deleteAccount, deleteMyBugReports, deleteShot, myBugReports, notifyBug, shotUrl, submitBugReport, uploadShot, getCloudSave, leaderboard, seasonBuyNormalKey, seasonClaimLevels, seasonRunFinish, seasonRunStart, seasonRunTick, seasonState, myPosition, passHolders, sectorSides, profileBanners, profileFrames, sectorClaim, sectorCredit, sectorJoin, sectorStatus, type SectorPrize, type SectorStatus, publicProfile, type PublicProfile, myProfile, onlineConfigured, putCloudSave, reserveUsername, resetMyProgress, signedEmail, signedIn, signInWithGoogle, signOut, submitScore, usernameAvailable, type BoardQuery, type BoardRow, type BugFilter, type BugRow, type CloudSave } from '../online/client';
+import { accountId, adminBannerVotes, adminBugReports, aliusEventClaim, bannerVoteTop, bingoClaim, castBannerVote, myBannerVote, adminDuelMetrics, adminMetrics, adminPlayerStats, adminUpdateBug, amIAdmin, consumeAuthRedirect, deleteAccount, deleteMyBugReports, deleteShot, myBugReports, notifyBug, shotUrl, submitBugReport, uploadShot, getCloudSave, leaderboard, seasonBuyNormalKey, seasonClaimLevels, seasonRunFinish, seasonRunStart, seasonRunTick, seasonState, myPosition, passHolders, sectorSides, profileBanners, profileFrames, sectorClaim, sectorCredit, sectorJoin, sectorStatus, type SectorPrize, type SectorStatus, publicProfile, type PublicProfile, myProfile, onlineConfigured, putCloudSave, reserveUsername, resetMyProgress, signedEmail, signedIn, signInWithGoogle, signOut, submitScore, usernameAvailable, type BoardQuery, type BoardRow, type BugFilter, type BugRow, type CloudSave } from '../online/client';
 import { backup, linkPlan, progressOf, summarize, type SaveSummary } from '../online/cloudSync';
 import { epochOf, freshProgress, resetSummary } from '../systems/resetProgress';
 import { scoreOf, localBoard, mapMult, recordBest } from '../systems/leaderboard';
@@ -101,6 +101,7 @@ import { AUTO_HEAL_BELOW, autoChoose, autoSettings, moveKind, type AutoKind } fr
 import { SUPPORT_VOTE, giveSupportGift, searchPlayers, voteLeftMs, voteOpen } from '../systems/supportVote';
 import { BINGO, BINGO_PRIZES, bingoActive, bingoDay, bingoOf, bingoUpcoming, calledNumbers, nextDrawMs, recordBingoWin, stamp, stampAll, stampable, todayNumbers, type BingoKind, type BingoPrize } from '../systems/bingo';
 import { AWAKEN_EVENT, awakenEventActive, awakenEventDone, awakenEventLeftMs, awakenEventWins, recordAwakenWin } from '../systems/awakenEvent';
+import { ALIUS_EVENT, aliusEventActive, aliusEventDone, aliusEventLeftMs, aliusEventWins, recordAliusEventWin } from '../systems/aliusEvent';
 import { clearSquad, renameSquad, savedSquads, setSquad, SQUAD_SIZE, fillSquad, makeCaptain, placeInSquad, removeFromSquad, squadOf, switchSquad, syncActiveSquad, squadAliusProblem } from '../systems/squad';
 import type { ArenaInit, ArenaScene, HudState, MarkerState, Poi, TrainingSetup } from '../game/ArenaScene';
 import type { LobbyInit, LobbyPlayer } from '../game/LobbyScene';
@@ -573,7 +574,7 @@ export class App {
       if (status !== 'ok' || !reward) { sfx('error'); return say(tr('Error de conexión. Inténtalo de nuevo.')); }
       this.persist();
       const gifts = (reward.pennants ?? []).map((id) => PENNANT_BY_ID.get(id)).filter((d): d is PennantDef => !!d).map((d) => `${isFrame(d) ? tr('el marco') : tr('el banner')} «${d.name}»`);
-      say(tr('¡Código válido! Recibes {x1}{x2}.', { x1: [reward.tokens ? tr('{tokens} fichas', { tokens: reward.tokens }) : '', reward.eventTokens ? tr('{eventTokens} fichas de evento', { eventTokens: reward.eventTokens }) : '', reward.egTokens ? tr('{egTokens} Fichas EG', { egTokens: reward.egTokens }) : '', reward.coins ? tr('{x1} monedas', { x1: reward.coins.toLocaleString(locale()) }) : '', reward.goldKey ? tr('la Llave dorada del pase') : '', reward.players?.length ? tr('{n} futbolistas', { n: reward.players.length }) : '', ...gifts].filter(Boolean).join(', '), x2: reward.player !== null ? tr(' y un futbolista {x1}', { x1: RARITY_LABEL[this.byId.get(reward.player)?.rarity ?? 'legendario'] }) : '' }), true);
+      say(tr('¡Código válido! Recibes {x1}{x2}.', { x1: [reward.tokens ? tr('{tokens} fichas', { tokens: reward.tokens }) : '', reward.eventTokens ? tr('{eventTokens} fichas de evento', { eventTokens: reward.eventTokens }) : '', reward.egTokens ? tr('{egTokens} Fichas EG', { egTokens: reward.egTokens }) : '', reward.coins ? tr('{x1} monedas', { x1: reward.coins.toLocaleString(locale()) }) : '', reward.goldKey ? tr('la Llave dorada del pase') : '', reward.aliusStones ? tr('{n} Piedras Alius', { n: reward.aliusStones }) : '', reward.players?.length ? tr('{n} futbolistas', { n: reward.players.length }) : '', ...gifts].filter(Boolean).join(', '), x2: reward.player !== null ? tr(' y un futbolista {x1}', { x1: RARITY_LABEL[this.byId.get(reward.player)?.rarity ?? 'legendario'] }) : '' }), true);
       sfx('legend');
       // 2.3: INA303 gives several footballers at once (reward.players), shown together
       const got = [reward.player, ...(reward.players ?? [])].map((id) => id !== null ? this.byId.get(id) : undefined).filter((x): x is RosterEntry => !!x);
@@ -1458,6 +1459,9 @@ export class App {
     if (claims) steps.push({ go: 'collection', icon: 'cards', text: tr('Recoge las recompensas de la Colección') });
     if (awakenCoins(this.save) && this.m.roster.some((p) => canAwaken(this.save, p))) steps.push({ go: 'awaken', icon: 'star', text: tr('Usa tu Moneda de Despertar: un HÉROE pasa a Campeón') });
     if (bingoActive(serverNow()) && stampable(bingoOf(this.save), serverNow()).length) steps.unshift({ go: 'bingo', icon: 'gift', text: tr('Bingo Inazuma: han salido números de tu cartón, ¡márcalos!') });
+    if (aliusEventActive(serverNow()) && !aliusEventDone(this.save)) { // 3.0
+      steps.unshift({ go: 'play', icon: 'star', text: tr('Reto de la Piedra Alius: gana {x1} partidas en rango A o más ({wins}/{x1}) y llévate {n} Piedras Alius · quedan {x2}', { x1: ALIUS_EVENT.wins, wins: aliusEventWins(this.save), n: ALIUS_EVENT.stones, x2: this.leftText(aliusEventLeftMs(serverNow())) }) });
+    }
     if (awakenEventActive(serverNow()) && !awakenEventDone(this.save)) { // 3.0
       steps.unshift({ go: 'play', icon: 'star', text: tr('Desafío del Despertar: gana {x1} partidas en rango A o más ({wins}/{x1}) y llévate una Moneda de Despertar · quedan {x2}', { x1: AWAKEN_EVENT.wins, wins: awakenEventWins(this.save), x2: this.leftText(awakenEventLeftMs(serverNow())) }) });
     }
@@ -9415,6 +9419,11 @@ export class App {
     // 3.0: Desafío del Despertar, 5 arenas won on rank A+ in the first week give a Moneda de Despertar
     if (r.victory && !this.lastRunTraining && !this.clanMatch && recordAwakenWin(this.save, (r.rank ?? 'C') as Rank, serverNow())) {
       window.setTimeout(() => { sfx('legend'); this.toast(tr('¡Desafío del Despertar completado! +1 Moneda de Despertar: un HÉROE puede pasar a Campeón.'), 6000); }, 1800);
+    }
+    // 3.0: Reto de la Piedra Alius, 5 arenas won on rank A+ from 1-12 to 8-12 give 10 Piedras Alius (claimed on the server too)
+    if (r.victory && !this.lastRunTraining && !this.clanMatch && recordAliusEventWin(this.save, (r.rank ?? 'C') as Rank, serverNow())) {
+      if (onlineConfigured() && signedIn()) void aliusEventClaim(ALIUS_EVENT.id).catch(() => undefined).finally(() => this.persist());
+      window.setTimeout(() => { sfx('legend'); this.toast(tr('¡Reto de la Piedra Alius completado! +{n} Piedras Alius para el Altar.', { n: ALIUS_EVENT.stones }), 6000); }, 2100);
     }
     // Bingo Inazuma: two arenas won on rank A+ in a day give a Comodín
     if (r.victory && !this.lastRunTraining && !this.clanMatch && recordBingoWin(this.save, (r.rank ?? 'C') as Rank, serverNow(), dayKey(new Date(serverNow())))) {

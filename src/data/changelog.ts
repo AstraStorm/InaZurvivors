@@ -15,6 +15,15 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.18', date: '2026-11-30', title: 'Código ALIUS10, Reto de la Piedra Alius y Bingo adelantado al 1-12',
+    features: ['Código ALIUS10 (autor): 10 Piedras Alius una vez por cuenta (promo.ts LOCAL_CODES + promo_codes.rewards.alius_stones).',
+      'Reto de la Piedra Alius (autor: «un mini evento que otorgue otras 10 piedras alius»): systems/aliusEvent.ts, 1-12 12:00 → 8-12 12:00, 5 victorias en rango A+ = 10 Piedras Alius; también se reclama en el servidor (alius_event_claim).',
+      'Migración alius_gifts: alius_cap suma al presupuesto de piedras lo que el servidor dio desde la última escritura (alius_credit: códigos y retos).',
+      'Bingo Inazuma adelantado al 1-12 12:00 (autor: «sube mañana lo del bingo»): BINGO.from y private.bingo_window.',
+      'Noticia «Piedras Alius gratis» en los 7 idiomas.'],
+    fixes: [], visuals: [], balance: [],
+  },
+  {
     version: '17.14', date: '2026-11-19', title: 'Parche de rendimiento en móvil; iconos de Recompensas',
     features: ['Iconos pixel art del autor en Recompensas (pestañas, misiones, logros, fichas EG/ENT/DUP), el aviso de logro y el evento: tools/gpt_ui.py misiones -> public/art/ui/misiones-iconos.png.',
       'Modo Duelo en desarrollo (oculto a los jugadores: duel/open.ts DUEL_PUBLIC); sus misiones solo salen con el modo abierto.'],

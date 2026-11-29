@@ -5040,4 +5040,15 @@ export const EN: Record<string, string> = {
   "Gana partidas en rango {r} o más para conseguir Comodines.": "Win matches on rank {r} or higher to get Wildcards.",
   "Ver mi cartón": "See my card",
   "¡Comodín del Bingo conseguido! Úsalo para marcar el número que quieras.": "Bingo Wildcard earned! Use it to mark any number you like.",
+  // 3.0 ALIUS10 y Reto de la Piedra Alius
+  "10 Piedras Alius para el Altar": "10 Alius Stones for the Altar",
+  "{n} Piedras Alius": "{n} Alius Stones",
+  "¡Reto de la Piedra Alius completado! +{n} Piedras Alius para el Altar.": "Alius Stone Challenge complete! +{n} Alius Stones for the Altar.",
+  "Reto de la Piedra Alius: gana {x1} partidas en rango A o más ({wins}/{x1}) y llévate {n} Piedras Alius · quedan {x2}": "Alius Stone Challenge: win {x1} matches on rank A or higher ({wins}/{x1}) and get {n} Alius Stones · {x2} left",
+  "Piedras Alius gratis: código ALIUS10 y Reto de la Piedra Alius": "Free Alius Stones: code ALIUS10 and the Alius Stone Challenge",
+  "Canjea ALIUS10 para 10 Piedras Alius y gana otras 10 en el Reto de la Piedra Alius (1-8 de diciembre). El Bingo Inazuma empieza el 1 de diciembre.": "Redeem ALIUS10 for 10 Alius Stones and win 10 more in the Alius Stone Challenge (December 1-8). The Inazuma Bingo starts on December 1.",
+  "Canjea el código **ALIUS10** en **✉ Canjear código** y llévate **10 Piedras Alius**: una transformación entera en el Altar.": "Redeem the code **ALIUS10** in **✉ Redeem code** and get **10 Alius Stones**: a whole transformation at the Altar.",
+  "Reto de la Piedra Alius": "Alius Stone Challenge",
+  "Del **1 de diciembre a las 12:00** al **8 de diciembre a las 12:00**: gana **5 partidas en rango A o más** y te llevas **otras 10 Piedras Alius**.": "From **December 1 at 12:00** to **December 8 at 12:00**: win **5 matches on rank A or higher** and get **another 10 Alius Stones**.",
+  "El **Bingo Inazuma** se adelanta: empieza el **1 de diciembre a las 12:00**.": "The **Inazuma Bingo** comes early: it starts on **December 1 at 12:00**.",
 };
