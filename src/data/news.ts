@@ -31,6 +31,21 @@ export interface NewsItem { id: string; kind: NewsKind; date: string; title: str
 export const NEWS_KIND_LABEL: Record<NewsKind, string> = { novedad: tr('NOVEDAD'), aviso: tr('AVISO'), actualizacion: tr('ACTUALIZACIÓN'), fix: tr('FIX'), evento: tr('EVENTO') };
 
 export const AUTHOR_NEWS: NewsItem[] = [
+  // (author: «prepáralo para que salga el anuncio»): the 3.1 announcement, pinned, until it is out
+  {
+    id: 'llega-3-1', kind: 'novedad', date: '2026-12-07', icon: '🌴', pinned: true, from: '2026-12-07T00:00:00+01:00',
+    title: tr('12 de diciembre: InaZurvivors x GTA VI y la Temporada 2 del pase'),
+    summary: tr('El 12 de diciembre a las 15:00, cuando acaba la Temporada 1, llegan Jason y Lucia y la Temporada 2 navideña del pase.'),
+    blocks: [
+      { callout: 'nuevo', text: tr('La **3.1** sale el **12 de diciembre a las 15:00**, justo cuando termina la **Temporada 1** del pase.') },
+      { h: tr('InaZurvivors x GTA VI'), icon: '🌴' },
+      { p: tr('**Jason** y **Lucia**, **Míticos**, en su propio banner durante **una semana**. Se paga con **fichas de evento**: ve guardándolas, se ganan en Rango S o X.') },
+      { list: [tr('**Golpe en Leonida**: gana **5 partidas en Rango A o más** con los dos en tu equipo y llévate el **Marco Vice City** y **150 fichas de evento**.'), tr('**Banner** de la colaboración por ganar 3 partidas mientras esté abierta y **Marco GTA VI** por tener a los dos.')] },
+      { h: tr('Temporada 2 del pase: Navidad'), icon: '🎄' },
+      { p: tr('**Clear Mamá Noel** en la fila gratuita y **Gazelle, Shadow, Scotty, Kevin** y **Shawn Reno** (Leyenda) en la premium, cada uno con **dos supertécnicas nuevas** y su talento.') },
+      { list: [tr('**Hillman Santa Claus**, entrenador, para quien reúna a los seis.'), tr('Banners y marcos de Navidad: **Caga Tió**, **Nochebuena**, **Campanas de oro** y **Estrella de invierno**.')] },
+    ],
+  },
   // 3.0 (author: «añade un codigo para conseguir 10 piedra alius ... y un mini evento que otorgue otras 10»): ALIUS10, the
   // Reto de la Piedra Alius (aliusEvent.ts) and the bingo a day earlier
   {

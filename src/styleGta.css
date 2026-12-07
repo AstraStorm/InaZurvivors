@@ -1,0 +1,38 @@
+/* InaZurvivors x GTA VI (app.ts collabLogo/gtaRewards/gtaPresentation, carousel .m5-gta): neon pink and sunset orange, as
+   the author's ribbon and frames */
+.gta-logo img { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 10px #ff4fb4); }
+.gta-logo img.sd-iz { filter: drop-shadow(0 3px 0 #000a); }
+.m5-gta .m5-who { filter: drop-shadow(0 0 10px var(--aura, #ff4fb4)); }
+
+.gta-pres .panel { max-width: 640px; text-align: center; border: 2px solid #ff4fb4; overflow: hidden;
+  background: linear-gradient(180deg, #2a0a4aee 0%, #6a1a6aee 38%, #ff6a5aee 74%, #ffb04aee 100%); box-shadow: 0 0 48px #ff4fb488, inset 0 0 60px #1a062888; }
+.gta-pres .gta-kick { letter-spacing: 3px; color: #ffd6f0; font-size: 10px; }
+.gta-logo-big { display: flex; justify-content: center; margin: 8px 0 4px; animation: gtaIn .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.gta-logo-big .bl-logo { display: flex; align-items: center; gap: 12px; }
+.gta-logo-big img { height: clamp(60px, 11vw, 104px); width: auto; }
+.gta-logo-big .bl-x { font-size: 28px; color: #fff; text-shadow: 3px 3px 0 #000; font-style: normal; }
+.gta-duo { display: flex; justify-content: center; gap: 26px; margin: 4px 0 6px; }
+.gta-who { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1; animation: gtaIn .7s .12s cubic-bezier(.2, 1.4, .4, 1) both; }
+.gta-who:nth-child(2) { animation-delay: .22s; }
+.gta-who .mug { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 16px var(--aura)); }
+.gta-who b { color: #fff; font-size: 13px; text-shadow: 2px 2px 0 #000; }
+.gta-who em { font-style: normal; font-size: 8px; color: #1a0628; background: linear-gradient(90deg, #ff4fb4, #ffb04a); padding: 3px 8px; border-radius: 999px; }
+.gta-when { font-size: 11px; line-height: 1.7; color: #fff; text-shadow: 1px 1px 0 #000; }
+.gta-left { border-color: #fff; color: #fff; }
+.gta-list { text-align: left; font-size: 9px; line-height: 1.7; color: #fff; margin: 10px 0; padding: 10px 12px 10px 26px; background: #1a0628aa; border-radius: 10px; }
+.gta-list b { color: #ffd6f0; }
+.gta-next { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-radius: 10px; border: 1px dashed #ffffffaa; background: #0d2a4acc; }
+.gta-next small { letter-spacing: 2px; font-size: 8px; color: #bfeaff; }
+.gta-next b { color: #fff; font-size: 12px; text-shadow: 2px 2px 0 #000; }
+.gta-next em { font-style: normal; font-size: 9px; line-height: 1.6; color: #dff6ff; }
+.gta-xmas { display: flex; justify-content: center; gap: 2px; flex-wrap: wrap; }
+.gta-xmas .mug { filter: drop-shadow(0 0 6px #bfeaff); }
+@keyframes gtaIn { from { transform: translateY(30px) scale(.9); opacity: 0; } }
+@media (max-width: 640px) {
+  .gta-who .mug { zoom: .7; }
+  .gta-xmas .mug { zoom: .6; }
+  .gta-list { font-size: 8px; }
+}
+.m5-gta .bl-logo img { height: 44px; width: auto; }
+.m5-gta .bl-logo .bl-x { font-size: 18px; }
+@media (max-width: 640px) { .m5-gta .bl-logo { display: none; } }

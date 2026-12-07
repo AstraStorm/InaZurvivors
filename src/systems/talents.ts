@@ -6,6 +6,7 @@
 import type { RosterEntry, TechType } from '../data/manifest';
 import { tr } from '../i18n/i18n';
 import { tEl } from '../i18n/data';
+import { XMAS_TALENTS } from './navidad';
 
 export interface TalentFx {
   speed: number; regen: number; crit: number; luck: number; xp: number; cooldown: number; shield: number; elemental: number;
@@ -22,7 +23,15 @@ export interface TalentFx {
 export const emptyFx = (): TalentFx => ({ speed: 0, regen: 0, crit: 0, luck: 0, xp: 0, cooldown: 0, shield: 0, elemental: 0, type: {}, element: {}, team: 0, lastStand: 0, revive: 0, taken: 0,
   critDamage: 0, keeper: 0, vsMale: 0, vsFemale: 0, stun: 0, curse: 0, idleRegen: 0, elementalPower: 0 });
 
-type Effect = { name: string; text: string; apply(f: TalentFx, k: number): void };
+/** Temporada 2: besides their own effect in the arena, every Christmas talent is a small passive like the others (it grows
+ *  with the level and shows in the level-up cards): Shawn shots, Gazelle Wind, Clear regeneration, Shadow curses, Scotty
+ *  stuns, Kevin Fire */
+const XMAS_FX: Record<number, (f: TalentFx, k: number) => void> = {
+  990121: (f, k) => addType(f, 'tiro', 0.04 * k), 990122: (f, k) => addElem(f, 'Aire', 0.04 * k), 990123: (f, k) => { f.regen += 0.001 * k; },
+  990124: (f, k) => { f.curse += 0.04 * k; }, 990125: (f, k) => { f.stun += 0.04 * k; }, 990126: (f, k) => addElem(f, 'Fuego', 0.04 * k),
+};
+/** `custom`: a talent whose effect lives in the arena (Temporada 2, game/navidadEngine.ts), described by its own text */
+type Effect = { name: string; text: string; apply(f: TalentFx, k: number): void; custom?: (k: number) => string };
 const addType = (f: TalentFx, t: TechType, v: number) => { f.type[t] = (f.type[t] ?? 0) + v; };
 const addElem = (f: TalentFx, e: string, v: number) => { f.element[e] = (f.element[e] ?? 0) + v; };
 
@@ -65,6 +74,8 @@ export const TALENTS: Record<number, Effect> = {
   79: { name: '¡Como el bosque!', text: tr('+12% daño de técnicas de Bosque'), apply: (f, k) => addElem(f, 'Bosque', 0.12 * k) },
   80: { name: '¡Como el fuego!', text: tr('+12% daño de técnicas de Fuego'), apply: (f, k) => addElem(f, 'Fuego', 0.12 * k) },
   81: { name: '¡Como la montaña!', text: tr('+12% daño de técnicas de Montaña'), apply: (f, k) => addElem(f, 'Montaña', 0.12 * k) },
+  // Temporada 2: the Christmas footballers' talents (systems/navidad.ts), effects in the arena
+  ...Object.fromEntries(Object.entries(XMAS_TALENTS).map(([id, t]) => [id, { name: t.name, text: t.text(1), apply: XMAS_FX[Number(id)], custom: t.text }])),
 };
 
 /** Technique level adds a quarter of the base effect per level. */
@@ -157,7 +168,7 @@ export function talentChanges(id: number, level: number): { label: string; from:
 export function talentText(id: number, level = 1): string {
   const def = TALENTS[id];
   if (!def) return '';
-  const at = (lv: number) => { const f = emptyFx(); def.apply(f, talentScale(lv)); return describeFx(f); };
+  const at = (lv: number) => { const f = emptyFx(); def.apply(f, talentScale(lv)); return def.custom ? `${def.custom(talentScale(lv))}; ${describeFx(f)}` : describeFx(f); };
   return level >= TALENT_MAX_LEVEL ? at(TALENT_MAX_LEVEL) : `Nv ${level}: ${at(level)} · Nv ${TALENT_MAX_LEVEL}: ${at(TALENT_MAX_LEVEL)}`;
 }
 export const passiveText = (pa: Passive) => { const f = emptyFx(); pa.apply(f); return describeFx(f); };

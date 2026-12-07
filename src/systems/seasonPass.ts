@@ -97,9 +97,43 @@ function season1(): Pick<SeasonDef, 'normal' | 'premium'> {
   return { normal, premium };
 }
 
+/** Temporada 2 (author: «marcos y banners en el pase: épico, legendario y leyenda; el épico va en el gratis», «el Cagatió,
+ *  raro, ponlo en el pase»): the drawn Christmas pieces (tools/navidad_pennants.py) on the levels where T1 had its own —
+ *  raro and épico on the free row, legendario and leyenda on the premium one */
+export const SEASON2_PENNANTS = {
+  normal: { 20: { kind: 'banner', id: 'pase-cagatio' }, 40: { kind: 'banner', id: 'pase-nochebuena' }, 50: { kind: 'marco', id: 'marco-cagatio' }, 60: { kind: 'marco', id: 'marco-nochebuena' } },
+  premium: { 25: { kind: 'banner', id: 'pase-campanas' }, 50: { kind: 'banner', id: 'pase-estrella' }, 75: { kind: 'marco', id: 'marco-campanas' }, 90: { kind: 'marco', id: 'marco-estrella' } },
+} satisfies Record<SeasonTrack, Record<number, SeasonReward>>;
+/** Temporada 2 (author: «Clear la única en gratis, los otros van en el premium»): Clear Mamá Noel on the free row (level 1
+ *  and four copies on its fichas levels); on the premium row Gazelle at level 1 and Shawn Reno (Leyenda) at 100 with a copy
+ *  every 5 levels after it, like Super Zanark; Shadow, Scotty, Kevin and Gazelle take turns on its 3.000-coin levels (the
+ *  even ones off the multiples of 5), like Zanark in T1. Ids: systems/navidad.ts NAVIDAD_PLAYERS */
+export const SEASON2_FREE = 900702;
+export const SEASON2_FREE_COPY_LEVELS = [35, 65, 85, 115];
+export const SEASON2_FIRST = 900701;
+export const SEASON2_STAR = 900700;
+export const SEASON2_TURNS = [900703, 900704, 900705, 900701];
+export function season2Draft(): Pick<SeasonDef, 'normal' | 'premium' | 'stars'> {
+  const normal: SeasonReward[] = [], premium: SeasonReward[] = [];
+  const n: Record<number, SeasonReward> = { ...SEASON2_PENNANTS.normal, 100: { kind: 'eg', n: 2 }, 125: { kind: 'eg', n: 3 },
+    1: { kind: 'jugador', id: SEASON2_FREE }, ...Object.fromEntries(SEASON2_FREE_COPY_LEVELS.map((lv) => [lv, { kind: 'jugador', id: SEASON2_FREE } as SeasonReward])) };
+  const turns = Array.from({ length: 99 }, (_, k) => k + 1).filter((lv) => lv % 2 === 0 && lv % 5 !== 0);
+  const pr: Record<number, SeasonReward> = { ...SEASON2_PENNANTS.premium, 1: { kind: 'jugador', id: SEASON2_FIRST }, 100: { kind: 'jugador', id: SEASON2_STAR },
+    ...Object.fromEntries([105, 110, 115, 120, 125].map((lv) => [lv, { kind: 'jugador', id: SEASON2_STAR } as SeasonReward])),
+    ...Object.fromEntries(turns.map((lv, k) => [lv, { kind: 'jugador', id: SEASON2_TURNS[k % SEASON2_TURNS.length] } as SeasonReward])) };
+  for (let lv = 1; lv <= LEVELS; lv++) { // the same filler as T1
+    normal.push(n[lv] ?? (lv % 20 === 10 ? { kind: 'multi' } : lv % 5 === 0 ? { kind: 'fichas', n: 30 } : { kind: 'monedas', n: 1000 }));
+    premium.push(pr[lv] ?? (lv % 10 === 0 ? { kind: 'eg', n: 1 } : lv % 5 === 0 ? { kind: 'multi' } : lv % 2 ? { kind: 'fichas', n: 20 } : { kind: 'monedas', n: 3000 }));
+  }
+  return { normal, premium, stars: [SEASON2_FIRST, SEASON2_STAR] };
+}
+
 export const SEASONS: SeasonDef[] = [
   { id: 'T1', name: tr('Temporada 1'), subtitle: tr('Soy todopoderoso'), start: '2026-11-12T12:00:00+01:00', end: '2026-12-12T15:00:00+01:00',
     ...season1(), stars: [CRONUS_ID, SUPER_ZANARK_ID] },
+  // Temporada 2 (author: «prepáralo para que salga el anuncio y así el 12 se activa»): from the end of T1, a month;
+  // the server has the same dates and rewards (migration 20261207000000_season_t2)
+  { id: 'T2', name: tr('Temporada 2'), subtitle: tr('Navidad'), start: '2026-12-12T15:00:00+01:00', end: '2027-01-12T15:00:00+01:00', ...season2Draft() },
 ];
 
 export const seasonStart = (d: SeasonDef) => Date.parse(d.start);

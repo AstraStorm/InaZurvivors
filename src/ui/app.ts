@@ -65,6 +65,7 @@ import { ALTAR_COLOR, ALTAR_ICON, ALTAR_INFO, ALTAR_LABEL, ALTAR_MODE, ALTAR_REW
 import { adaptedPassive, passiveText, talentChanges, talentText } from '../systems/talents';
 import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, mySuggestions, redeemCode, submitSuggestion, type SuggestionRow } from '../online/client';
 import { THANKS_EVENT, addThanksTokens, thanksActive, thanksLeftMs, thanksTokens } from '../systems/thanksEvent';
+import { GTA_EVENT, GTA_HEIST, GTA_WINS_FOR_BANNER, gtaActive, gtaDaysToStart, gtaDuo, gtaLeftMs, gtaOwned, gtaUpcoming, recordGtaWin } from '../systems/collabEvent';
 import { BLUELOCK_EVENT, BLUELOCK_WINS_FOR_BANNER, SENDOKAI_EVENT, bluelockActive, bluelockDaysToStart, bluelockLeftMs, bluelockUpcoming, recordBluelockWin, sendokaiActive, sendokaiDaysToStart, sendokaiLeftMs, sendokaiLineup, sendokaiOwned, sendokaiUpcoming, recordSendokaiWin, SENDOKAI_WINS_FOR_BANNER } from '../systems/collabEvent';
 import { gtsDeposit, gtsFeed, gtsMine, gtsSearch, gtsTake, gtsWithdraw, type GtsOffer } from '../online/client';
 import { submitTierlist, tierlistFeed, type TierlistRow } from '../online/client';
@@ -78,6 +79,7 @@ import { ALIUS, ALIUS_BY_ID, ALIUS_BY_KEY, ALIUS_CONFIG, ALIUS_EXCLUSIVE, ALIUS_
 import { aliusRun, aliusStatus, originalOk, resonanceState, unlockedCount, type AliusStatus } from '../systems/alius';
 import { aliusStones, aliusTier, aliusTierUp, awardAliusStones, originalSpares, tierCost, unlockAlius, undoUnlock } from '../systems/aliusSave';
 import { applyCoachPerks, COACH_BY_ID, COACH_PULL_CHANCE, COACHES, coachesOfMachine, rewardCoachesDue, coachRun, PASSIVE_ICON, passiveText as coachPassiveText, type CoachDef } from '../data/coaches';
+import { NAVIDAD_EXCLUSIVE, NAVIDAD_PLAYERS, navidadHidden } from '../systems/navidad';
 import { clashWith } from '../systems/identity';
 import { applyGtsLedger, canLeave, gtsBanned, gtsError, gtsSlots, gtsSpare, type GtsRow } from '../systems/gts';
 import { fmtNum, getLang, LANGS, locale, resolveLang, setLang, tr, type Lang } from '../i18n/i18n';
@@ -259,12 +261,16 @@ export class App {
     if (bluelockUpcoming(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== 'bluelock' || !!save.owned[String(p.id)]);
     // 2.9 (author: «cuando lo subamos ha de estar en oculto»): the Sendokai five don't exist until their banner opens
     if (sendokaiUpcoming(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== 'sendokai' || !!save.owned[String(p.id)]);
+    // InaZurvivors x GTA VI: shown before it opens (the presentation), but nobody can sign them until then
+    if (gtaUpcoming(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== 'gta' || !!save.owned[String(p.id)]);
     // 3.0 (author: «la fecha es para el 25 de noviembre»): the Alius don't exist until the Altar opens
     if (!aliusOpen(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== ALIUS_EXCLUSIVE || !!save.owned[String(p.id)]);
     // 2.02 (author): «próximamente» footballers are a secret: nowhere in the game until they are owned
     m.roster = m.roster.filter((p) => p.exclusive !== 'proximamente' || !!save.owned[String(p.id)]);
     // 2.1: the season pass footballers are a surprise until the season opens (the teaser shows them in silhouette)
     if (passPlayersHidden(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== 'pase' || !!save.owned[String(p.id)]);
+    // Temporada 2: the Christmas footballers are a surprise until the second season opens (systems/navidad.ts)
+    if (navidadHidden(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== NAVIDAD_EXCLUSIVE || !!save.owned[String(p.id)]);
     this.byId = new Map(m.roster.map((p) => [p.id, p]));
     setElementArt(m.elements); // author: the original element icons, in every menu from the start
     // the loading screen's runners: their sprites in the cache before the first run (ui/runLoader.ts)
@@ -1437,6 +1443,8 @@ export class App {
     if (this.save.tutorial === 'pendiente' && this.save.onboardingDone) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.tutorial(); }, 400);
     // 2.9 (author: «que avise, próximamente nuevo banner, a la gente que entra»): once per visit while it is still a secret
     else if (sendokaiUpcoming(serverNow()) && this.save.onboardingDone && this.sdTeaserPending()) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.sendokaiTeaser(); }, 700);
+    // (author: «una presentación de que la colabo sale el 12 con el pase»): once per browser until it opens
+    else if (gtaUpcoming(serverNow()) && this.save.onboardingDone && this.gtaPresentationPending()) this.afterIntros(() => this.gtaPresentation());
     // (author: «que a cada uno le salga como un anuncio al entrar»): the celebration, its coin and the banner vote, once
     else if (this.save.supportGift && !this.save.supportSeen && this.save.onboardingDone) this.afterIntros(() => this.supportNotice());
     // Bingo Inazuma: what it is, once per bingo, when it opens
@@ -1520,15 +1528,24 @@ export class App {
       slides.unshift({ kicker: tr('PRÓXIMAMENTE'), title: tr('Nueva colaboración'), text: d > 1 ? tr('Faltan {d} días. ¿Quiénes serán?', { d }) : tr('¡Mañana! ¿Quiénes serán?'), cta: `${d > 1 ? tr('{d} días', { d }) : 'Mañana'}`, color: '#ff7a1a', tag: d > 1 ? tr('{d} DÍAS', { d }) : tr('MAÑANA'),
         art: `<span class="m5-soon m5-soon5"><span class="m5-sil">${sdArt()}</span><b class="m5-q">?</b></span>`, act: () => this.toast(d > 1 ? tr('La nueva colaboración llega en {d} días', { d }) : tr('La nueva colaboración llega mañana')) });
     }
+    // (author) InaZurvivors x GTA VI: its slide once open; before, the logo, both of them and the date (no silhouettes)
+    const gtaArt = () => `<span class="m5-bl m5-gta">${this.collabLogo('gta')}<span class="m5-bl-who">${GTA_EVENT.players.map((id, i) => `<span class="m5-who" style="--i:${i};--aura:${GTA_EVENT.aura[id]}">${this.mug(id, 128 as 64)}</span>`).join('')}</span></span>`;
+    if (gtaActive(now)) slides.unshift({ kicker: tr('COLABORACIÓN · LIMITADO'), title: tr('InaZurvivors x GTA VI'), text: tr('Jason y Lucia, Míticos, solo en su banner. Golpe en Leonida: gana con los dos en tu equipo. Termina en {x1}.', { x1: this.leftText(gtaLeftMs(now)) }), cta: tr('¡Fichar ahora!'), color: BANNERS.gta.color, tag: tr('NUEVO'),
+      art: gtaArt(), act: () => { this.gachaBanner = 'gta'; this.gacha(); } });
+    else if (gtaUpcoming(now)) {
+      const d = gtaDaysToStart(now);
+      slides.unshift({ kicker: tr('PRÓXIMA COLABORACIÓN'), title: tr('InaZurvivors x GTA VI'), text: tr('Jason y Lucia llegan el {when} con la Temporada 2 del pase.', { when: this.gtaWhen() }), cta: tr('Ver la presentación'), color: BANNERS.gta.color, tag: d > 1 ? tr('{d} DÍAS', { d }) : tr('MAÑANA'),
+        art: gtaArt(), act: () => this.gtaPresentation() });
+    }
     // 2.1 (author): the season pass — once open, its slide; before, «Próximo pase» with its date and the two stars in silhouette
     const sOpen = activeSeason(now), sNext = upcomingSeason(now);
-    if (sOpen) slides.unshift({ kicker: tr('{x1} · PASE', { x1: sOpen.name.toUpperCase() }), title: sOpen.subtitle, text: tr('{LEVELS} niveles jugando partidas. Llave normal en la tienda, llave dorada en los rivales: Cronus al instante y Super Zanark en el nivel 100. Termina en {x1}.', { LEVELS, x1: this.leftText(seasonEnd(sOpen) - +now) }),
+    if (sOpen) slides.unshift({ kicker: tr('{x1} · PASE', { x1: sOpen.name.toUpperCase() }), title: sOpen.subtitle, text: tr('{LEVELS} niveles jugando partidas. Llave normal en la tienda, llave dorada en los rivales: {x2} al instante y {x3} en el nivel 100. Termina en {x1}.', { LEVELS, x1: this.leftText(seasonEnd(sOpen) - +now), x2: this.byId.get(sOpen.stars[0])?.name ?? '?', x3: this.byId.get(sOpen.stars[1])?.name ?? '?' }),
       cta: tr('Ver el pase'), color: '#ffcc2a', tag: tr('NUEVO'), art: `<span class="m5-sp">${this.m.pase ? `<img class="m5-key" src="${this.m.pase.dorada}" alt="">` : ''}${art(sOpen.stars)}</span>`, act: () => this.seasonScreen() });
     else if (sNext) {
       const d = daysTo(seasonStart(sNext), now), when = new Date(seasonStart(sNext)).toLocaleString(locale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' });
       slides.unshift({ kicker: tr('PRÓXIMO PASE'), title: `${sNext.name}: ${sNext.subtitle}`, text: tr('Llega el {when}: {LEVELS} niveles, una llave normal y una dorada, y dos futbolistas nuevos. ¿Quiénes serán?', { when, LEVELS }),
         cta: d > 1 ? tr('{d} días', { d }) : 'Mañana', color: '#ffcc2a', tag: d > 1 ? tr('{d} DÍAS', { d }) : tr('MAÑANA'),
-        art: `<span class="m5-soon"><span class="m5-sil">${art(sNext.stars)}</span><b class="m5-q">?</b></span>`, act: () => this.devlog('pase-temporada-1') });
+        art: `<span class="m5-soon"><span class="m5-sil">${art(sNext.stars)}</span><b class="m5-q">?</b></span>`, act: () => (sNext.id === 'T2' ? this.gtaPresentation() : this.devlog('pase-temporada-1')) });
     }
     // (author) Rango Z: the Tuesday update at 12:00; before it, the days left, then a week of «Nuevo»
     if (!rankZOpen(now)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · MARTES 12:00'), title: tr('Rango Z'), text: tr('Más allá del X: más difícil que nada, más puntos en el ranking y las mejores recompensas. {rankZCountdown}.', { rankZCountdown: this.rankZCountdown(true) }),
@@ -1581,6 +1598,9 @@ export class App {
       cta: tr('Ir al Altar'), color: '#9a4dff', tag: '3.0', art: stoneArt, act: () => this.aliusAltar() });
     else slides.unshift({ kicker: tr('PRÓXIMAMENTE · 25 NOV 12:00'), title: tr('InaZurvivors 3.0 · La Piedra Alius'), text: tr('Algo ha caído del cielo y algunos futbolistas ya no son los mismos. Faltan {x1}.', { x1: this.leftText(aliusLeftMs(now)) }),
       cta: tr('Ver el avance'), color: '#9a4dff', tag: '3.0', art: stoneArt.replace('m5-al"', 'm5-al m5-al-soon"'), act: () => this.launch30(true) });
+    // (author) InaZurvivors x GTA VI goes first, before and while it is open
+    const gi = slides.findIndex((x) => x.art.includes('m5-gta'));
+    if (gi > 0) slides.unshift(...slides.splice(gi, 1));
     return slides;
   }
   private promoHtml(slides: ReturnType<App['promoSlides']>) {
@@ -2794,10 +2814,24 @@ export class App {
   }
 
   /** 2.9: «InaZurvivors x <collab>» with that collab's logo (generated/collab) */
-  private collabLogo(id: 'bluelock' | 'sendokai') {
+  private collabLogo(id: 'bluelock' | 'sendokai' | 'gta') {
     if (id === 'bluelock') return this.blLogo();
-    const logo = this.m.collab?.[id];
-    return `<span class="bl-logo sd-logo"><img class="sd-iz" src="art/logo/logo.png" alt="InaZurvivors"><i class="bl-x">×</i>${logo ? `<img src="${logo}" alt="${tr('Desafío Sendokai')}">` : `<b>${tr('Desafío Sendokai')}</b>`}</span>`;
+    const logo = this.m.collab?.[id], name = id === 'gta' ? 'GTA VI' : tr('Desafío Sendokai');
+    return `<span class="bl-logo sd-logo${id === 'gta' ? ' gta-logo' : ''}"><img class="sd-iz" src="art/logo/logo.png" alt="InaZurvivors"><i class="bl-x">×</i>${logo ? `<img src="${logo}" alt="${name}">` : `<b>${name}</b>`}</span>`;
+  }
+  /** InaZurvivors x GTA VI: the opening, in the player's language and Madrid's hour */
+  private gtaWhen() { return new Date(Date.parse(GTA_EVENT.start)).toLocaleString(locale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }); }
+  /** InaZurvivors x GTA VI: the banner's rewards (its banner, the «VI» frame) and the mini event Golpe en Leonida */
+  private gtaRewards() {
+    const n = gtaOwned(this.save), wins = Math.min(this.save.gtaWins ?? 0, GTA_WINS_FOR_BANNER), heist = this.save.gtaHeist?.wins ?? 0;
+    const item = (art: string, label: string, got: boolean, prog: string) =>
+      `<span class="bl-rw${got ? ' done' : ''}"><span class="bl-rw-art">${art}</span><span><b>${label}</b><em>${got ? tr('¡Conseguido! Póntelo en tu Perfil') : prog}</em></span></span>`;
+    return `<div class="bl-rewards gta-rewards"><small>${tr('RECOMPENSAS DE LA COLABORACIÓN')}</small><div>`
+      + item(pennantSvg('colab-gta', 30), tr('Banner InaZurvivors x GTA VI'), hasPennant(this.save, 'colab-gta'), tr('Gana {x1} partidas · {wins}/{x1}', { x1: GTA_WINS_FOR_BANNER, wins }))
+      + item(`<span class="bl-rw-fr">${frameSvg('marco-gta')}</span>`, tr('Marco GTA VI'), hasPennant(this.save, 'marco-gta'), tr('Ficha a Jason y a Lucia · {n}/{x1}', { n, x1: GTA_EVENT.players.length }))
+      + item(`<span class="bl-rw-fr">${frameSvg('marco-gta-vice')}</span>`, tr('Golpe en Leonida: Marco Vice City y {x1} fichas de evento', { x1: GTA_HEIST.tokens }), !!this.save.gtaHeist?.done,
+        tr('Gana {x1} partidas en Rango A o más con Jason y Lucia en tu equipo · {x2}/{x1}', { x1: GTA_HEIST.wins, x2: heist }) + (gtaDuo(this.save) ? '' : tr(' (ahora no están los dos)')))
+      + '</div></div>';
   }
   /** 2.9: the Sendokai banner's reward: Tampo the coach for owning the five */
   private sdRewards() {
@@ -6050,6 +6084,40 @@ export class App {
     const src = this.awakenSrc || this.cap('coin_rojo');
     return src ? `<img class="awk-ic${this.awakenSrc ? '' : ' raw'}" src="${src}" alt="${tr('Moneda de Despertar')}" style="width:${size}px;height:${size}px">` : '<b class="awk-ic">✦</b>';
   }
+  /** InaZurvivors x GTA VI (author: «una presentación de que la colabo sale el 12 con el pase de batalla; que se vea la
+   *  siguiente actu y que sale cuando acabe el otro pase»): the logo, Jason and Lucia, the date and a live countdown, and
+   *  below what else the update brings — the second season of the pass with the Christmas footballers — which starts when
+   *  the first one ends (the same moment). Once per browser by itself; the carousel opens it again */
+  private gtaPresentationPending() {
+    try { return localStorage.getItem('iz-presentacion-gta') !== '1'; } catch { return false; }
+  }
+  private gtaPresentation() {
+    if (document.querySelector('.gta-pres')) return;
+    try { localStorage.setItem('iz-presentacion-gta', '1'); } catch { /* private window: it may show again */ }
+    const start = Date.parse(GTA_EVENT.start), t1 = SEASONS[0];
+    const box = document.createElement('div');
+    box.className = 'tut-modal gta-pres';
+    box.innerHTML = `<div class="panel"><small class="gta-kick">${tr('PRÓXIMA ACTUALIZACIÓN')}</small>
+      <div class="gta-logo-big">${this.collabLogo('gta')}</div>
+      <div class="gta-duo">${GTA_EVENT.players.map((id) => `<span class="gta-who" style="--aura:${GTA_EVENT.aura[id]}">${this.mug(id, 128 as 64)}<b>${id === 900800 ? 'Jason' : 'Lucia'}</b><em>${tr('MÍTICO')}</em></span>`).join('')}</div>
+      <p class="gta-when">${tr('Llega el <b>{when}</b>, con la Temporada 2 del pase de batalla.', { when: this.gtaWhen() })}</p>
+      <div class="sd-t-left gta-left">${uiIcon('clock')}<b id="gtaleft">${this.leftText(Math.max(0, start - serverNow().getTime()))}</b></div>
+      <ul class="gta-list"><li>${tr('<b>Banner InaZurvivors x GTA VI</b>: Jason y Lucia, Míticos, durante una semana. Se paga con fichas de evento.')}</li>
+        <li>${tr('<b>Golpe en Leonida</b>: gana {x1} partidas en Rango A o más con los dos en tu equipo y te llevas el Marco Vice City y {x2} fichas de evento.', { x1: GTA_HEIST.wins, x2: GTA_HEIST.tokens })}</li>
+        <li>${tr('<b>Banner y marcos de la colaboración</b> para tu perfil.')}</li></ul>
+      <div class="gta-next"><small>${tr('Y EN LA MISMA ACTUALIZACIÓN')}</small><b>${tr('Temporada 2 del pase: Navidad')}</b>
+        <span class="gta-xmas">${NAVIDAD_PLAYERS.map((id) => this.mug(id, 64)).join('')}</span>
+        <em>${tr('Seis navideños, Hillman Santa Claus de entrenador y los banners y marcos de Navidad. Empieza cuando termina la {x1}.', { x1: t1.name })}</em></div>
+      <div class="tut-nav"><span class="spacer"></span><button class="btn" id="gtaok">${tr('¡Qué ganas!')}</button><span class="spacer"></span></div></div>`;
+    document.body.appendChild(box);
+    const tick = window.setInterval(() => {
+      const el = document.getElementById('gtaleft');
+      if (!el) { window.clearInterval(tick); return; }
+      el.textContent = this.leftText(Math.max(0, start - serverNow().getTime()));
+    }, 1000);
+    box.querySelector('#gtaok')!.addEventListener('click', () => { window.clearInterval(tick); box.remove(); });
+    sfx('legend');
+  }
   /** 2.9: «Próximamente, nuevo banner»: the five as silhouettes (Zak in the middle), the live countdown, never a name */
   private sdTeaserPending() { // author: «sigue saltando el pop up de sendokai una vez lo quité»: once per browser, not per visit
     try { return localStorage.getItem('iz-teaser-sendokai') !== '1'; } catch { return false; }
@@ -7332,7 +7400,7 @@ export class App {
     const reps = Array.from({ length: Math.max(4, d.techniques.length) }, (_, i) => d.techniques[i]); // GO players can know more than 4
     return `<div class="panel detail r-${d.rarity}${isHero(this.save, d.id) ? ' is-hero' : ''}" style="--rc:${RARITY_COLOR[d.rarity]}"><div class="art">${this.mug(d.id, 128)}${charCanvas(d.id, 3, 12)}</div><div>
       <h3>${esc(d.name)}${d.nickname && d.nickname !== d.name ? ` “${esc(d.nickname)}”` : ""} ${this.rar(d)} ${this.elem(d)}</h3>
-      <div class="note">${POS_LABEL[d.position]} · ${esc(d.teams.filter((t) => (this.m.mainTeams ?? []).includes(t)).slice(0, 5).map(teamLabel).join(', ') || (d.exclusive === 'bluelock' ? tr('Colaboración InaZurvivors x BlueLock') : d.exclusive === 'sendokai' ? tr('Colaboración InaZurvivors x Desafío Sendokai') : d.exclusive === 'evento' ? tr('Colaboración · Banner de agradecimiento') : tr('Jugador de Fichatrón / Ojeador')))}${(() => { const sg = [...new Set(d.teams.map(sagaOf).filter(Boolean))]; return sg.length ? ` · Saga: ${esc(sg.join(', '))}` : ''; })()}</div>
+      <div class="note">${POS_LABEL[d.position]} · ${esc(d.teams.filter((t) => (this.m.mainTeams ?? []).includes(t)).slice(0, 5).map(teamLabel).join(', ') || (d.exclusive === 'bluelock' ? tr('Colaboración InaZurvivors x BlueLock') : d.exclusive === 'sendokai' ? tr('Colaboración InaZurvivors x Desafío Sendokai') : d.exclusive === 'gta' ? tr('Colaboración InaZurvivors x GTA VI') : d.exclusive === 'evento' ? tr('Colaboración · Banner de agradecimiento') : tr('Jugador de Fichatrón / Ojeador')))}${(() => { const sg = [...new Set(d.teams.map(sagaOf).filter(Boolean))]; return sg.length ? ` · Saga: ${esc(sg.join(', '))}` : ''; })()}</div>
       ${o ? `<p><button class="btn small blue" data-compare="${d.id}">${this.compareWith === d.id ? tr('Elige otro futbolista para comparar…') : tr('⇄ Comparar con otro')}</button></p>` : ''}
       ${o ? this.starPanel(d) : ''}
       ${o && (nextStep(this.save, d) || isHero(this.save, d.id) || championOf(this.save, d.id)) ? `<p><button class="btn ${nextStep(this.save, d) ? 'big' : 'blue'}" data-ascend="${d.id}">${!nextStep(this.save, d) ? (championOf(this.save, d.id) ? tr('★ Ver {x1}', { x1: CHAMPION_LABEL[championOf(this.save, d.id)] }) : tr('★ Ver HÉROE')) : nextStep(this.save, d)!.step === 'campeon' ? `♛ ${CHAMPION_LABEL[championOf(this.save, d.id) + 1]} (${sparesOf(this.save, d.id)}/${nextStep(this.save, d)!.cost})` : nextStep(this.save, d)!.step === 'estrella' ? tr('★ Estrella de héroe ({sparesOf}/{x1})', { sparesOf: sparesOf(this.save, d.id), x1: nextStep(this.save, d)!.cost }) : tr('▲ Ascensión ({sparesOf}/{x1})', { sparesOf: sparesOf(this.save, d.id), x1: nextStep(this.save, d)!.cost })}</button></p>` : ''}
@@ -7589,12 +7657,13 @@ export class App {
   /** 1.88: a pull is only in progress while its knob turns or its capsule is on screen; a lost one frees the machine */
   private pullBusy() { return this.pulling && (performance.now() - this.pullAt < 5000 || !!this.root.querySelector('.reveal')); }
   gacha() {
-    const thanksOpen = thanksActive(serverNow()), blOpen = bluelockActive(serverNow()), sdOpen = sendokaiActive(serverNow());
+    const thanksOpen = thanksActive(serverNow()), blOpen = bluelockActive(serverNow()), sdOpen = sendokaiActive(serverNow()), gtOpen = gtaActive(serverNow());
     if (this.gachaBanner === 'evento' && !thanksOpen) this.gachaBanner = blOpen ? 'bluelock' : 'ff'; // 1.75: only while the event is open
     if (this.gachaBanner === 'bluelock' && !blOpen) this.gachaBanner = 'ff'; // author: InaZurvivors x BlueLock, only while it is open
     if (this.gachaBanner === 'sendokai' && !sdOpen) this.gachaBanner = 'ff'; // 2.9: InaZurvivors x Desafío Sendokai, the same
+    if (this.gachaBanner === 'gta' && !gtOpen) this.gachaBanner = 'ff'; // InaZurvivors x GTA VI, the same
     const banner = BANNERS[this.gachaBanner];
-    const collab = banner.id === 'bluelock' || banner.id === 'sendokai' ? banner.id : null;
+    const collab = banner.id === 'bluelock' || banner.id === 'sendokai' || banner.id === 'gta' ? banner.id : null;
     const ev = banner.id === 'evento' || !!collab, wallet = ev ? this.save.eventTokens ?? 0 : this.save.tokens, unit = ev ? tr('fichas de evento') : 'fichas';
     const teams = teamChoices(this.m.roster, this.m.mainTeams ?? []);
     if (banner.id === 'equipo' && !teams.some((t) => t.team === this.gachaTeam)) this.gachaTeam = (teams.find((t) => t.team === this.save.favoriteTeam) ?? teams[0])?.team ?? '';
@@ -7604,7 +7673,7 @@ export class App {
     const each = perPlayerOdds(pool, banner.id, hot);
     const price = bannerPrice(pool, banner.id); // Fix 1.31: by how many Míticos the machine holds
     const PULL_COST = price.cost, MULTI_COST = price.multiCost, HUNDRED_COST = MULTI_COST * 10; // 2.01: ×100 = ten ×10
-    const tabs = BANNER_ORDER.filter((b) => (b !== 'evento' || thanksOpen) && (b !== 'bluelock' || blOpen) && (b !== 'sendokai' || sdOpen)).map((b) => {
+    const tabs = BANNER_ORDER.filter((b) => (b !== 'evento' || thanksOpen) && (b !== 'bluelock' || blOpen) && (b !== 'sendokai' || sdOpen) && (b !== 'gta' || gtOpen)).map((b) => {
       const bp = bannerPool(this.m.roster, b, this.gachaTeam);
       const pr = b === 'equipo' ? { cost: BANNERS.equipo.cost } : bannerPrice(bp, b);
       const star = featured(bp, 1)[0]; // v1.4: each machine shows its best player
@@ -7630,14 +7699,15 @@ export class App {
     this.show(`<div class="screen gacha-screen">${this.titlebar(tr('Máquina de fichajes'), 'Menú')}
       ${thanksOpen && !ev ? `<button class="pn-eventcta thanks-cta" id="thanksev"><span class="th-faces">${bannerPool(this.m.roster, 'evento').filter((p) => p.exclusive).slice(0, 5).map((p) => this.mug(p.id, 40)).join('')}</span><span><small>${tr('EVENTO · TERMINA EN {x1}', { x1: this.leftText(thanksLeftMs(serverNow())) })}</small><b>${tr('Banner de agradecimiento')}</b><em>${tr('Ataque a los Titanes, Los Siete Pecados Capitales y Axel Encapuchado · {cost} fichas de evento la tirada', { cost: THANKS_EVENT.cost })}</em></span></button>` : ''}
       ${blOpen && banner.id !== 'bluelock' ? `<button class="pn-eventcta bl-cta" id="blev"><span class="th-faces">${BLUELOCK_EVENT.players.map((id) => this.mug(id, 40)).join('')}</span><span><small>${tr('COLABORACIÓN · TERMINA EN {x1}', { x1: this.leftText(bluelockLeftMs(serverNow())) })}</small><b>${tr('InaZurvivors x BlueLock')}</b><em>${tr('Nagi e Isagi · {cost} fichas de evento la tirada', { cost: BLUELOCK_EVENT.cost })}</em></span></button>` : ''}
+      ${gtOpen && banner.id !== 'gta' ? `<button class="pn-eventcta bl-cta gta-cta" id="gtev"><span class="th-faces">${GTA_EVENT.players.map((id) => this.mug(id, 40)).join('')}</span><span><small>${tr('COLABORACIÓN · TERMINA EN {x1}', { x1: this.leftText(gtaLeftMs(serverNow())) })}</small><b>${tr('InaZurvivors x GTA VI')}</b><em>${tr('Jason y Lucia, Míticos · {cost} fichas de evento la tirada', { cost: GTA_EVENT.cost })}</em></span></button>` : ''}
       ${sdOpen && banner.id !== 'sendokai' ? `<button class="pn-eventcta bl-cta sd-cta" id="sdev"><span class="th-faces">${SENDOKAI_EVENT.players.map((id) => this.mug(id, 40)).join('')}</span><span><small>${tr('COLABORACIÓN · TERMINA EN {x1}', { x1: this.leftText(sendokaiLeftMs(serverNow())) })}</small><b>${tr('InaZurvivors x Desafío Sendokai')}</b><em>${tr('Los cinco Sen-Kuns y Tampo de entrenador · {cost} fichas de evento la tirada', { cost: SENDOKAI_EVENT.cost })}</em></span></button>` : ''}
       ${eventActive(serverNow()) ? `<button class="pn-eventcta" id="pnevent"><span class="pn-cta-art">${pennantSvg('supernova', 44)}</span><span><small>${tr('EVENTO · TERMINA EN {x1}', { x1: this.eventLeftText(serverNow()) })}</small><b>${tr('Banners de leyenda')}</b><em>${tr('Se paga con monedas · Mítico al 3%')}</em></span></button>` : ''}
       ${this.m.vrTeaser?.length ? `<button class="pn-eventcta vr-cta" id="vrsoon"><span class="th-faces">${this.m.vrTeaser.slice(0, 5).map((p) => this.vrMug(p, 40)).join('')}</span><span><small>${tr('PRÓXIMAMENTE')}</small><b>Victory Road</b><em>${tr('{n} futbolistas · todavía no se pueden fichar', { n: this.m.vrTeaser.length })}</em></span></button>` : ''}
       <div class="banner-tabs">${tabs}${this.m.vrTeaser?.length ? `<button class="banner-tab bt4 bt-soon" data-vrsoon style="--bc:#19c3b4"><i class="bt-hot">${tr('MUY PRONTO')}</i><span class="bt-art">${this.vrMug(this.m.vrTeaser[0], 64)}</span>
         <span class="bt-tx"><b>Victory Road</b><small>${esc(this.m.vrTeaser.filter((p) => p.rarity === 'leyenda').map((p) => p.nickname).join(', '))}…</small></span><em class="bt-price">${uiIcon('lock')}</em></button>` : ''}</div>
       <div class="banner-head bh4${collab ? ' bh-bl' : ''}${collab === 'sendokai' ? ' bh-sd' : ''}" style="--bc:${banner.color}"><div class="bh-tx"><small>${collab ? tr('COLABORACIÓN') : tr('MÁQUINA')}</small>${collab ? this.collabLogo(collab) : `<b>${esc(banner.label)}</b>`}<span>${tr('{tagline} · {poolLength} futbolistas', { tagline: esc(banner.tagline), poolLength: pool.length })}</span> ${teamSel}
-          <div class="bh-chips"><span>${uiIcon('capsule')}×1 · <b>${PULL_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×10 · <b>${MULTI_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×100 · <b>${HUNDRED_COST}</b>${ev ? tr(' de evento') : ''}</span>${ev ? `<span>${tr('Termina en')} <b>${this.leftText(banner.id === 'bluelock' ? bluelockLeftMs(serverNow()) : banner.id === 'sendokai' ? sendokaiLeftMs(serverNow()) : thanksLeftMs(serverNow()))}</b></span>` : ''}<span class="ok">${tr('×10: Épico o mejor asegurado')}</span>${hot ? `<span class="hot">${tr('★ Destacada hoy: Épico ×{x1} · Legendario, Mítico y Leyenda ×{x2}', { x1: String(FEATURED_BOOST.epico).replace('.', ','), x2: String(FEATURED_BOOST.legendario).replace('.', ',') })}</span>` : ''}</div>
-          <details class="rk-how"><summary>${tr('{x1}Precio y reglas', { x1: uiIcon('help') })}</summary><div>${ev ? tr('Los futbolistas especiales solo salen aquí, con {x1} Comunes, Raros y Épicos de relleno. Se paga con fichas de evento: cada partida en Rango S o X te da tantas como fichas normales mientras dura el evento.', { x1: pool.filter((p) => !p.exclusive).length }) : banner.id === 'equipo' ? tr('Solo futbolistas del equipo elegido; las rarezas altas tienen un tope por jugador.') : tr('Cada futbolista sale en una sola máquina: la de la primera saga en la que aparece. Precio según sus Míticos ({mythics}): sin estrellas 5 · sin Míticos 10 · de 1 a 5 Míticos 15 · 6 o más 20.', { mythics: price.mythics })}</div></details>${banner.id === 'bluelock' ? this.blRewards() : banner.id === 'sendokai' ? this.sdRewards() : ''}</div>
+          <div class="bh-chips"><span>${uiIcon('capsule')}×1 · <b>${PULL_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×10 · <b>${MULTI_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×100 · <b>${HUNDRED_COST}</b>${ev ? tr(' de evento') : ''}</span>${ev ? `<span>${tr('Termina en')} <b>${this.leftText(banner.id === 'bluelock' ? bluelockLeftMs(serverNow()) : banner.id === 'sendokai' ? sendokaiLeftMs(serverNow()) : banner.id === 'gta' ? gtaLeftMs(serverNow()) : thanksLeftMs(serverNow()))}</b></span>` : ''}<span class="ok">${tr('×10: Épico o mejor asegurado')}</span>${hot ? `<span class="hot">${tr('★ Destacada hoy: Épico ×{x1} · Legendario, Mítico y Leyenda ×{x2}', { x1: String(FEATURED_BOOST.epico).replace('.', ','), x2: String(FEATURED_BOOST.legendario).replace('.', ',') })}</span>` : ''}</div>
+          <details class="rk-how"><summary>${tr('{x1}Precio y reglas', { x1: uiIcon('help') })}</summary><div>${ev ? tr('Los futbolistas especiales solo salen aquí, con {x1} Comunes, Raros y Épicos de relleno. Se paga con fichas de evento: cada partida en Rango S o X te da tantas como fichas normales mientras dura el evento.', { x1: pool.filter((p) => !p.exclusive).length }) : banner.id === 'equipo' ? tr('Solo futbolistas del equipo elegido; las rarezas altas tienen un tope por jugador.') : tr('Cada futbolista sale en una sola máquina: la de la primera saga en la que aparece. Precio según sus Míticos ({mythics}): sin estrellas 5 · sin Míticos 10 · de 1 a 5 Míticos 15 · 6 o más 20.', { mythics: price.mythics })}</div></details>${banner.id === 'bluelock' ? this.blRewards() : banner.id === 'sendokai' ? this.sdRewards() : banner.id === 'gta' ? this.gtaRewards() : ''}</div>
         <div class="feat-row"><small>${tr('DESTACADOS')}</small><div>${feat}</div></div>${this.machineCoaches(banner.id)}</div>
       <div class="ie3-machine">${has ? `<div class="ds-top"><img id="globe" src="${this.cap('globe0')}" alt=""></div>
         <div class="ds-bottom" style="background-image:url(${this.cap('panel_bottom')})">
@@ -7678,6 +7748,7 @@ export class App {
     this.onTap('#thanksev', () => pick('evento'));
     this.onTap('#blev', () => pick('bluelock'));
     this.onTap('#sdev', () => pick('sendokai'));
+    this.onTap('#gtev', () => pick('gta'));
     this.onTap('#vrsoon, [data-vrsoon]', () => this.vrTeaserPoster()); // 2.6: only the poster: they can't be pulled
     this.onTap('[data-banner]', (el) => pick(el.dataset.banner as BannerId));
     document.getElementById('gteam')?.addEventListener('change', (e) => { this.gachaTeam = (e.target as HTMLSelectElement).value; this.gacha(); });
@@ -9416,6 +9487,9 @@ export class App {
     addThanksTokens(this.save, evTokens);
     if (r.victory) recordBluelockWin(this.save, serverNow()); // (author) 3 wins while it is open: the BlueLock banner
     if (r.victory) recordSendokaiWin(this.save, serverNow()); // 2.9: and the Desafío Sendokai one
+    // InaZurvivors x GTA VI: its banner's count, and Golpe en Leonida (rank A+, Jason and Lucia in the team; not training or clan)
+    if (r.victory && !this.lastRunTraining && !this.clanMatch && recordGtaWin(this.save, r.rank, serverNow()))
+      window.setTimeout(() => { sfx('legend'); this.toast(tr('¡Golpe en Leonida completado! Marco Vice City y {x1} fichas de evento.', { x1: GTA_HEIST.tokens }), 6000); }, 2200);
     // 3.0: Desafío del Despertar, 5 arenas won on rank A+ in the first week give a Moneda de Despertar
     if (r.victory && !this.lastRunTraining && !this.clanMatch && recordAwakenWin(this.save, (r.rank ?? 'C') as Rank, serverNow())) {
       window.setTimeout(() => { sfx('legend'); this.toast(tr('¡Desafío del Despertar completado! +1 Moneda de Despertar: un HÉROE puede pasar a Campeón.'), 6000); }, 1800);

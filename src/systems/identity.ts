@@ -17,7 +17,10 @@ const ALIASES: Record<string, string> = { 'Xene': 'Xavier Foster', 'Endou Mamoru
   // 2.02 (author): Shawn before the fusion with Aiden (defender) and Shawn without his scarf are Shawn
   'Shawn Froste Defensa': 'Shawn Froste', 'Shawn Froste Sin Bufanda': 'Shawn Froste',
   // 2.1: the season pass's Leyenda is Zanark
-  'Super Zanark': 'Zanark Avalonic' };
+  'Super Zanark': 'Zanark Avalonic',
+  // Temporada 2: the Christmas footballers are their bases (systems/navidad.ts NAVIDAD_BASE): never both on the team
+  'Shawn Reno': 'Shawn Froste', 'Gazelle Cascanueces Real': 'Bryce Whitingale', 'Clear Mamá Noel': 'Clear', 'Shadow Robanavidades': 'Shadow Cimmerian',
+  'Scotty Elfo Travieso': 'Scott Banyan', 'Kevin Dragón de Canela': 'Kevin Dragonfly' };
 /** the parts of a Miximax fusion, by the nickname the fusion uses */
 const FUSION_PART: Record<string, string> = {
   Aitor: 'Aitor Cazador', Arion: 'Arion Sherwind', Axel: 'Axel Blaze', Bailong: 'Bai Long', Caleb: 'Caleb Stonewall', Canon: 'Canon Evans',

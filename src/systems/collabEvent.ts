@@ -70,3 +70,48 @@ export const SENDOKAI_WINS_FOR_BANNER = 3;
 export function recordSendokaiWin(s: SaveData, now: number | Date) {
   if (sendokaiActive(now)) s.sdWins = (s.sdWins ?? 0) + 1;
 }
+
+/**
+ * (author) InaZurvivors x GTA VI: Jason and Lucia, Míticos, in their own banner paid with the Fichas de evento. It opens with
+ * the second season of the pass, the moment the first one ends (12 December, 15:00 Madrid), for a week. Unlike the
+ * earlier collabs the author shows it before it opens: the logo, the date and both of them (app.gtaPresentation).
+ */
+export const GTA_EVENT = {
+  id: 'gta',
+  name: 'InaZurvivors x GTA VI',
+  start: '2026-12-12T15:00:00+01:00',
+  days: 7,
+  cost: 15,
+  multiCost: 150,
+  /** Jason Duval and Lucia Caminos (data/special_players.json, exclusive «gta»; tools/gta_players.py) */
+  players: [900800, 900801],
+  aura: { 900800: '#ff8a3a', 900801: '#ff4fb4' } as Record<number, string>,
+};
+export const gtaStart = () => Date.parse(GTA_EVENT.start);
+export const gtaEnd = () => gtaStart() + GTA_EVENT.days * DAY;
+export const gtaActive = (now: number | Date) => +now >= gtaStart() && +now < gtaEnd();
+export const gtaUpcoming = (now: number | Date) => +now < gtaStart();
+export const gtaLeftMs = (now: number | Date) => Math.max(0, gtaEnd() - +now);
+export const gtaDaysToStart = (now: number | Date) => Math.max(0, Math.ceil((gtaStart() - +now) / DAY));
+export const gtaOwned = (s: SaveData) => GTA_EVENT.players.filter((id) => !!s.owned[String(id)]).length;
+/** the celebration, like the other collabs: its banner for 3 wins while it is open, the «VI» frame for owning both */
+export const GTA_WINS_FOR_BANNER = 3;
+
+/**
+ * The collab's mini event, «Golpe en Leonida»: while it is open, win GTA_HEIST.wins runs on rank A or higher with Jason and
+ * Lucia both in Mi Equipo (the duo pulls the job). The Vice City frame and GTA_HEIST.tokens Fichas de evento, once.
+ */
+export const GTA_HEIST = { wins: 5, ranks: ['A', 'S', 'X', 'Z'] as string[], tokens: 150 };
+export const gtaDuo = (s: SaveData) => GTA_EVENT.players.every((id) => (s.squad ?? []).includes(id));
+/** a won run: the banner's count, and the heist's when the duo is in the team. True the moment the heist is done */
+export function recordGtaWin(s: SaveData, rank: string | undefined, now: number | Date): boolean {
+  if (!gtaActive(now)) return false;
+  s.gtaWins = (s.gtaWins ?? 0) + 1;
+  if (s.gtaHeist?.done || !rank || !GTA_HEIST.ranks.includes(rank) || !gtaDuo(s)) return false;
+  const h = (s.gtaHeist ??= { wins: 0, done: false });
+  h.wins = Math.min(GTA_HEIST.wins, h.wins + 1);
+  if (h.wins < GTA_HEIST.wins) return false;
+  h.done = true;
+  s.eventTokens = (s.eventTokens ?? 0) + GTA_HEIST.tokens;
+  return true;
+}

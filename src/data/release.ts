@@ -35,6 +35,21 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // (author: «prepáralo para que salga el anuncio y así el 12 se activa»): out when the first season of the pass ends
+  {
+    version: '3.1', date: '2026-12-12', from: '2026-12-12T15:00:00+01:00',
+    title: tr("InaZurvivors 3.1 — Navidad y GTA VI"),
+    tagline: tr("Temporada 2 del pase e InaZurvivors x GTA VI"),
+    intro: tr("Empieza la Temporada 2 del pase con seis futbolistas navideños y llega la colaboración InaZurvivors x GTA VI con Jason y Lucia."),
+    features: [
+      { icon: '🎄', title: tr("Temporada 2: Navidad"), text: tr("Clear Mamá Noel en la fila gratuita; Gazelle, Shadow, Scotty, Kevin y Shawn Reno en la premium. Cada uno con dos supertécnicas nuevas y su talento.") },
+      { icon: '🎅', title: tr("Hillman Santa Claus"), text: tr("Entrenador para quien tenga a los seis navideños: su saco atrapa balones rivales, despeja la zona del capitán y da más daño a los navideños.") },
+      { icon: '🎁', title: tr("Banners y marcos de Navidad"), text: tr("Caga Tió, Nochebuena, Campanas de oro y Estrella de invierno, a lo largo del pase.") },
+      { icon: '🌴', title: tr("InaZurvivors x GTA VI"), text: tr("Jason y Lucia, Míticos, en su banner durante una semana. Se paga con fichas de evento.") },
+      { icon: '🚗', title: tr("Golpe en Leonida"), text: tr("Gana 5 partidas en Rango A o más con Jason y Lucia en tu equipo: Marco Vice City y 150 fichas de evento.") },
+    ],
+    start: [tr("Abre el pase desde el menú: la Temporada 2 ya está en marcha."), tr("Entra en la máquina de fichajes y busca el banner InaZurvivors x GTA VI.")],
+  },
   {
     version: '3.0', date: '2026-11-25', from: '2026-11-25T12:00:00+01:00',
     title: tr("InaZurvivors 3.0 — La Piedra Alius"),

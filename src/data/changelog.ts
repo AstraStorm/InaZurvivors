@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.19', date: '2026-12-07', title: 'Temporada 2 navideña e InaZurvivors x GTA VI, programadas para el 12-12 15:00',
+    features: ['Navideños 900700-900705 (tools/navidad_players.py; systems/navidad.ts, game/navidadEngine.ts, game/fxNavidad.ts): 12 técnicas y 6 talentos propios; Hillman Santa Claus entrenador (pasiva navidad).',
+      'Temporada 2 del pase (12-12 15:00 → 12-01 15:00): Clear en la fila gratuita, el resto en la premium; banners y marcos dibujados por el autor (tools/navidad_pennants.py); migración season_t2.',
+      'InaZurvivors x GTA VI (tools/gta_players.py, collabEvent GTA_EVENT): Jason y Lucia Míticos, máquina gta, banner y dos marcos, minievento Golpe en Leonida, presentación y diapositiva.',
+      'Versión pública 3.1 programada (release.ts from) y noticia llega-3-1.'],
+    fixes: [], visuals: [], balance: [],
+  },
+  {
     version: '17.18', date: '2026-11-30', title: 'Código ALIUS10, Reto de la Piedra Alius y Bingo adelantado al 1-12',
     features: ['Código ALIUS10 (autor): 10 Piedras Alius una vez por cuenta (promo.ts LOCAL_CODES + promo_codes.rewards.alius_stones).',
       'Reto de la Piedra Alius (autor: «un mini evento que otorgue otras 10 piedras alius»): systems/aliusEvent.ts, 1-12 12:00 → 8-12 12:00, 5 victorias en rango A+ = 10 Piedras Alius; también se reclama en el servidor (alius_event_claim).',

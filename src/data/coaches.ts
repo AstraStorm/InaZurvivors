@@ -9,6 +9,7 @@ import { tEl } from '../i18n/data';
 import type { FormationId } from '../systems/formations';
 import type { BannerId } from '../systems/banners';
 import type { Rarity } from './manifest';
+import { NAVIDAD_COACH, NAVIDAD_PLAYERS } from '../systems/navidad';
 
 export type CoachPassive =
   | { kind: 'formacion'; formation: FormationId; damage: number; taken: number }
@@ -21,7 +22,13 @@ export type CoachPassive =
    *  `taken` in his formation, a share less for each one missing, `least` of both with none */
   | { kind: 'sendokai'; formation: FormationId; players: number[]; damage: number; taken: number; least: number }
   /** 3.0: Lina Schiller Alius (Piedra Alius): the Alius footballers on the pitch attack faster (game/aliusEngine.ts) */
-  | { kind: 'alius'; attackSpeed: number };
+  | { kind: 'alius'; attackSpeed: number }
+  /** Temporada 2: Hillman Santa Claus (game/navidadEngine.ts). Saco de Santa: every `sackEvery` s a sack in front of the
+   *  captain catches the next rival ball (it waits `sackSec` s); Saque del Polo Norte: every `kickEvery` s a ball lands on
+   *  the rival closest to the captain and clears the ground round him (`kickDamage` × the captain's basic damage); Entrega
+   *  urgente: a caught ball brings the next kick `urgent` closer (once a sack); Espíritu navideño: the Christmas
+   *  footballers deal `perPlayer` more for every one of them on the pitch (up to `maxBonus`) */
+  | { kind: 'navidad'; sackEvery: number; sackSec: number; kickEvery: number; kickDamage: number; urgent: number; players: number[]; perPlayer: number; maxBonus: number };
 
 export interface CoachDef {
   id: string; name: string; team: string; rarity: Rarity; machine: BannerId;
@@ -78,6 +85,10 @@ export const COACHES: CoachDef[] = [
   { id: 'lina-alius', name: 'Lina Schiller Alius', team: 'Piedra Alius', rarity: 'mitico', machine: 'alius', altar: 'lina',
     quote: tr('Directora del Eclipse: dirige a los corrompidos por la Piedra Alius.'),
     passives: [{ kind: 'alius', attackSpeed: 0.05 }] },
+  // Temporada 2 (author: «Hillman, entrenador»): no machine gives him, he joins whoever owns the six Christmas footballers
+  { id: NAVIDAD_COACH, name: 'Hillman Santa Claus', team: 'Navidad', rarity: 'legendario', machine: 'ff', reward: NAVIDAD_PLAYERS,
+    quote: tr('Este año el viejo del ramen reparte algo más que fideos: un saco lleno de balones.'),
+    passives: [{ kind: 'navidad', sackEvery: 9, sackSec: 7, kickEvery: 12, kickDamage: 2.5, urgent: 0.5, players: NAVIDAD_PLAYERS, perPlayer: 0.06, maxBonus: 0.3 }] },
 ];
 export const COACH_BY_ID = new Map(COACHES.map((c) => [c.id, c]));
 
@@ -98,13 +109,16 @@ export function passiveText(p: CoachPassive): string {
     case 'defensa': return tr('−{pct} daño recibido', { pct: pct(p.taken) });
     case 'combinadas': return tr('+{pct} daño de las técnicas combinadas', { pct: pct(p.damage) });
     case 'alius': return tr('Los futbolistas Alius en el campo atacan un {pct} más rápido (no cuenta para la Resonancia Alius)', { pct: pct(p.attackSpeed) });
+    case 'navidad': return tr('Saco de Santa cada {x1} s: atrapa el siguiente balón rival. Saque del Polo Norte cada {x2} s: despeja la zona del capitán; si el saco atrapa un balón, el saque llega un {x3} antes. Los navideños hacen +{x4} de daño por cada navideño en el campo (máx. +{x5})', { x1: p.sackEvery, x2: p.kickEvery, x3: pct(p.urgent), x4: pct(p.perPlayer), x5: pct(p.maxBonus) });
     case 'sendokai': return tr('Formación {x1}: con los {n} de Desafío Sendokai en el campo, +{x2} daño y −{x3} daño recibido; menos por cada uno que falte y {x4} sin ninguno (las Auras no cuentan)', { x1: FORMATION_LABEL[p.formation], n: p.players.length, x2: pct(p.damage), x3: pct(p.taken), x4: `${(p.least * 100).toLocaleString(locale())}%` });
   }
 }
-export const PASSIVE_ICON: Record<CoachPassive['kind'], string> = { formacion: '▦', objetos: '✪', afinidad: '◆', dano: '⚔', defensa: '⛨', combinadas: '🔗', sendokai: '✦', alius: '◈' };
+export const PASSIVE_ICON: Record<CoachPassive['kind'], string> = { formacion: '▦', objetos: '✪', afinidad: '◆', dano: '⚔', defensa: '⛨', combinadas: '🔗', sendokai: '✦', alius: '◈', navidad: '❄' };
 
 /** what the run needs from the equipped coach (ArenaScene: formation and element; the rest goes into the perks) */
-export interface CoachRun { id: string; formation: { id: FormationId; damage: number; taken: number } | null; element: { element: string; damage: number } | null }
+export interface CoachRun { id: string; formation: { id: FormationId; damage: number; taken: number } | null; element: { element: string; damage: number } | null;
+  /** Temporada 2: Hillman Santa Claus's bench (game/navidadEngine.ts) */
+  navidad?: Omit<Extract<CoachPassive, { kind: 'navidad' }>, 'kind'> }
 /** 2.9: Tampo's bonus with `n` of his footballers on the pitch */
 export function sendokaiBonus(p: Extract<CoachPassive, { kind: 'sendokai' }>, n: number) {
   const k = Math.min(n, p.players.length) / p.players.length;
@@ -117,8 +131,9 @@ export function coachRun(def: CoachDef | undefined, field: number[] = []): Coach
   const e = def.passives.find((p) => p.kind === 'afinidad') as Extract<CoachPassive, { kind: 'afinidad' }> | undefined;
   const s = def.passives.find((p) => p.kind === 'sendokai') as Extract<CoachPassive, { kind: 'sendokai' }> | undefined;
   const sb = s ? sendokaiBonus(s, s.players.filter((id) => field.includes(id)).length) : null;
+  const x = def.passives.find((p) => p.kind === 'navidad') as Extract<CoachPassive, { kind: 'navidad' }> | undefined;
   return { id: def.id, formation: f ? { id: f.formation, damage: f.damage, taken: f.taken } : s && sb ? { id: s.formation, damage: sb.damage, taken: sb.taken } : null,
-    element: e ? { element: e.element, damage: e.damage } : null };
+    element: e ? { element: e.element, damage: e.damage } : null, ...(x ? { navidad: { ...x } } : {}) };
 }
 /** the passives that are plain perk changes (damage, defence, combos, rare items) */
 export function applyCoachPerks(def: CoachDef | undefined, perks: { damageMult: number; damageTakenMult: number; comboMult: number; specialLuck: number }) {

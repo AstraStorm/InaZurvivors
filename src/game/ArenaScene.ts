@@ -92,6 +92,8 @@ import { tr } from '../i18n/i18n';
 import { tTech } from '../i18n/data';
 import { HAPTIC } from './haptics';
 import { capFps } from '../systems/perf';
+import { NavidadEngine } from './navidadEngine';
+import { isXmasTech } from '../systems/navidad';
 
 export interface HudTech { name: string; type: Technique['type']; level: number; evolution: string; cd: number; /** v1.5: inherited from the Aura */ aura?: boolean; /** v1.7: combined technique that needs this one higher */ combo?: string; /** 1.83: the level it needs */ comboNeed?: number }
 export interface HudMember { id: number; techs: (HudTech | null)[]; /** v1.5 */ aura?: { id: number; name: string } | null }
@@ -358,6 +360,8 @@ export class ArenaScene extends Phaser.Scene {
   /** 3.0: the Piedra Alius passives (null without Alius); `hitBy` = the footballer whose attack is landing now, `secondary` =
    *  a hit made by a passive itself (it never triggers passives again) */
   private alius: AliusEngine<Enemy, Member> | null = null;
+  /** Temporada 2: the Christmas techniques, their talents and Hillman Santa Claus (game/navidadEngine.ts) */
+  private xmas: NavidadEngine<Enemy, Member> | null = null;
   /** 3.0: what the Alius leave on the pitch every frame: under the players (auras, slows, the field) and over them (marks, orbs, shields) */
   private alGfx: { ground: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics } | null = null;
   private hitBy: Member | null = null;
@@ -746,6 +750,32 @@ export class ArenaScene extends Phaser.Scene {
       if (a.confused > t) for (let i = 0; i < 3; i++) { const ang = t * 6 + i * 2.09; top.fillStyle(0xc79bff, 0.9).fillCircle(ex + Math.cos(ang) * 8, ey - 32 + Math.sin(ang) * 3, 2); }
     }
   }
+  /** Temporada 2: one engine every run (cheap while nobody uses it); its hits go through hit() as the footballer's */
+  private setupXmas() {
+    this.xmas?.destroy();
+    this.xmas = new NavidadEngine<Enemy, Member>({
+      scene: this,
+      runTime: () => this.runTime,
+      enemies: () => this.enemies,
+      members: () => this.members,
+      captain: () => ({ x: this.members[0].f.x, y: this.members[0].f.y }),
+      forward: () => ({ x: -Math.sin(this.heading), y: Math.cos(this.heading) }), // formations.ts headingFromVector
+      hp: () => this.hp, maxHp: () => this.maxHp,
+      heal: (n) => this.healBy(Math.round(n * this.cfg.perks.healMult)),
+      hit: (e, dmg, kx, ky, style, by, secondary) => {
+        const prev = this.secondary, pb = this.hitBy;
+        this.secondary = secondary; this.hitBy = by;
+        try { this.hit(e, dmg, kx, ky, style); } finally { this.secondary = prev; this.hitBy = pb; }
+      },
+      shots: () => this.shots,
+      techLevel: (m, id) => { const k = m.state.slots.findIndex((x) => x !== null && m.entry.techniques[x]?.id === id); return k < 0 ? 1 : this.techLevel(m, k); },
+      basic: () => this.basicDamage(this.members[0]),
+      label: (x, y, t, c) => this.fx.label(x, y, t, c),
+      ring: (x, y, r, c, ms, w) => this.fx.ring(x, y, r, c, ms, w),
+      shake: (i, ms) => this.fx.shake(i, ms),
+    }, this.cfg.coach?.navidad ?? null);
+    this.events.once('shutdown', () => { this.xmas?.destroy(); this.xmas = null; });
+  }
   /** a footballer's basic attack: the damage of his first active (non-talent) technique as it is now */
   private basicDamage(m: Member) {
     for (let i = 0; i < m.state.slots.length; i++) { const t = this.activeTech(m, i); if (t && t.type !== 'talento') return this.stats(m, i).damage; }
@@ -774,6 +804,7 @@ export class ArenaScene extends Phaser.Scene {
     this.fx = new Fx(this, { ...settings }); // a copy: adaptive quality must not change the saved settings
     this.fx.combo.onRank = (r) => this.comboUltCharge(r); // 2.0: bursts charge the ultimate a little
     this.setupAlius();
+    this.setupXmas();
     setLowPower(false); setNatureLowPower(false); this.lowFps = 0; this.synergySeen.clear();
     this.xp = Math.floor(this.xpNext() * this.cfg.perks.startXpFrac); // «Ventaja inicial»
     this.cameras.main.setBounds(0, 0, this.arena.widthPx, this.arena.heightPx).setZoom(this.zoomFor()).setBackgroundColor(map.ambience);
@@ -1030,7 +1061,7 @@ export class ArenaScene extends Phaser.Scene {
       * (this.cfg.sector ? (this.cfg.sector.elementMult[String(t.element) as Elem] ?? 1) * this.cfg.sector.allMult : 1); // 2.2: the Sector's decrees
     const build = softCap(m.damageMult * boost * talent * affinity * this.mods.damage * (1 + this.cfg.perks.synergy * allies) * this.teamDamageBonus() * this.heroAura()
       * chemistry(this.cfg.kitTeam ?? '', this.members.map((x) => x.entry)));
-    const s = techStats(t, this.techLevel(m, i), build * statDamage(m.entry, t.type) * (this.buffOn('dano') ? 1 + (this.cfg.perks.damageBuff ?? 0.5) : 1) * this.formationDamage() * (t.type === 'parada' ? 1 + fx.keeper : 1));
+    const s = techStats(t, this.techLevel(m, i), build * statDamage(m.entry, t.type) * (this.xmas?.damageMult(m) ?? 1) * (this.buffOn('dano') ? 1 + (this.cfg.perks.damageBuff ?? 0.5) : 1) * this.formationDamage() * (t.type === 'parada' ? 1 + fx.keeper : 1));
     if (t.type === 'parada' && fx.keeper) { s.heal *= 1 + fx.keeper; s.shield = Math.min(0.6, s.shield * (1 + fx.keeper)); } // Portero+
     if (t.type === 'parada' && m.entry.rarity === 'leyenda') { s.damage = Math.round(s.damage * LEGEND_SAVE_DAMAGE); s.heal *= LEGEND_SAVE_HEAL; } // 1.76
     s.cooldownMs = Math.round(s.cooldownMs * capCooldown(this.mods.cooldown * this.cfg.perks.cooldownMult * (1 - fx.cooldown) * statCooldown(m.entry)) * (this.buffOn('recarga') ? 1 - (this.cfg.perks.cooldownBuff ?? 0.4) : 1) * FORMATIONS[this.formation].cooldownMult);
@@ -1065,6 +1096,8 @@ export class ArenaScene extends Phaser.Scene {
       this.arena.updateFlow(this.members[0].f.x, this.members[0].f.y);
     }
     if (this.coop?.role === 'guest') this.updateMirrors(dt); else this.updateEnemies(dt);
+    this.xmas?.tick(dt); // Temporada 2
+    this.xmas?.intercept(); // Saco de Santa, before the rival balls reach the captain
     this.updateShots(dt);
     this.updateHazards(dt);
     this.updateShocks(dt);
@@ -1384,6 +1417,16 @@ export class ArenaScene extends Phaser.Scene {
       if (t.aura !== undefined) this.auraTechUses++;
       this.alius?.onAttack(m); // 3.0
     };
+    if (this.xmas && isXmasTech(t.id)) { // Temporada 2: the Christmas moves (game/navidadEngine.ts)
+      const dribble = t.type === 'regate', captain = m === this.members[0];
+      if (dribble && !canStartGuardedMove(this.runTime, m.guardLock)) { m.cds[i] = 120; return; }
+      const cd = this.xmas.cast(m, t.id, s, lv, s.cooldownMs, ox, oy);
+      if (cd === null) { m.cds[i] = 150; return; }
+      if (dribble && captain) { m.guardUntil = this.runTime + 0.26; m.guardLock = m.guardUntil + GUARD_LOCKOUT_SEC; } // like every dribble of the captain
+      used();
+      m.cds[i] = m.maxCd[i] = Math.round(cd);
+      return;
+    }
     if (/colmillo de pantera/i.test(t.name)) {
       // signature move, deliberately strong: lunges at the closest rival and bites everything in a wide area
       const target = this.nearestEnemy(ox, oy, 150 + lv * 6);
@@ -2920,7 +2963,7 @@ export class ArenaScene extends Phaser.Scene {
       const bd = (cap.x - e.pos.x) ** 2 + (cap.y - e.pos.y) ** 2;
       const pc = this.coop?.partnerCaptain(); // pre-2.0: the partner's captain when he is closer (or the host is down)
       if (pc && (this.down || (pc.x - e.pos.x) ** 2 + (pc.y - e.pos.y) ** 2 < bd)) { tx = pc.x; ty = pc.y; }
-      const lured = this.alius?.lure(e); // 3.0: Mil ilusiones
+      const lured = this.alius?.lure(e) ?? this.xmas?.lure(e); // 3.0: Mil ilusiones; Temporada 2: Robo de la estrella
       if (lured) { tx = lured.x; ty = lured.y; }
       const chasing = tx !== cap.x || ty !== cap.y;
       const target: Member = this.members[0];
@@ -3007,6 +3050,7 @@ export class ArenaScene extends Phaser.Scene {
       dmg = left;
       this.alius.afterHurt(dmg);
     }
+    if (this.xmas) dmg = Math.round(this.xmas.absorb(dmg)); // Temporada 2: Manto de Nochebuena's shield on the shared health
     this.hp -= dmg;
     this.hurtAt = this.runTime;
     this.lastHit = { ...src, dmg, at: this.runTime };

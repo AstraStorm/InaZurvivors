@@ -15,7 +15,7 @@ describe('2.1 season pass', () => {
     expect(activeSeason(before)).toBeNull();
     expect(upcomingSeason(before)?.id).toBe('T1');
     expect(activeSeason(during)?.id).toBe('T1');
-    expect(activeSeason(after)).toBeNull();
+    expect(activeSeason(after)?.id).not.toBe('T1'); // Temporada 2 follows it straight away
     expect(addRunXp(save(), 600, 'Z', before)).toBeNull();
     expect(goldKeyChance(save(), before, false)).toBe(0);
   });

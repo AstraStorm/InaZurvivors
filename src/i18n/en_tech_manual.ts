@@ -28,4 +28,9 @@ export const EN_TALENTS: Record<string, string> = {
   'Fuerza defensiva': 'Defence Force', 'Fuerza ofensiva': 'Offence Force', 'Siempre a muerte': 'Never Give Up', '¡Vamos!': 'Move It!',
   '¡Vamos todos!': 'Everyone Move It!', '¡Resurgir!': 'Comeback Kid!', 'Mejor garantía': 'Best Guarantee', '¡Como el viento!': 'Like the Wind!',
   '¡Como el bosque!': 'Like the Forest!', '¡Como el fuego!': 'Like Fire!', '¡Como la montaña!': 'Like the Mountain!',
+  // Temporada 2 (Navidad): original moves of the event, my names
+  'Zancada de Rodolfo': "Rudolph's Stride", 'Cometa de Nochebuena': 'Christmas Eve Comet', 'Marcha de plomo': 'Tin Soldier March', 'Vals de cristal': 'Crystal Waltz',
+  'Manto de Nochebuena': 'Christmas Eve Mantle', 'Reparto de regalos': 'Gift Delivery', 'Robo de la estrella': 'Star Heist', 'Carbón de medianoche': 'Midnight Coal',
+  'Cinta de envolver': 'Wrapping Tape', 'Rebote del taller': 'Workshop Bounce', 'Aliento de canela': 'Cinnamon Breath', 'Colmillo de jengibre': 'Gingerbread Fang',
+  'Nariz guía': 'Guiding Nose', 'Al tercer compás': 'On the Third Beat', 'Regalo reservado': 'Saved Gift', 'Aguafiestas': 'Party Pooper', 'Yo no he sido': "Wasn't Me", 'Recién horneado': 'Fresh from the Oven',
 };

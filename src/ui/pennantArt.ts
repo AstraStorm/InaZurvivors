@@ -5,7 +5,9 @@
  */
 import { PENNANT_BY_ID, type PennantDef, type PennantEmblem, type PennantPattern } from '../data/pennants';
 import type { Rarity } from '../data/manifest';
-import { PN_RASTER } from './pennantRaster';
+import { PN_RASTER as PN_GPT } from './pennantRaster';
+import { PN_RASTER_NAVIDAD } from './pennantRasterNavidad';
+import { PN_RASTER_GTA } from './pennantRasterGta';
 
 /** same colours as the rest of the UI (app.ts) */
 const RARITY_COLOR: Record<Rarity, string> = { comun: '#9fb0c8', raro: '#4fb3ff', epico: '#b36bff', legendario: '#ffb020', mitico: '#ff4f8b', leyenda: '#fff6c8', alius: '#9a4dff' };
@@ -35,6 +37,8 @@ const W = 100, H = 132;
 // Anything without art keeps the SVG drawing below. Logos (BlueLock, Sector Quinto, Resistencia) go on the art's blank
 // plates, so no logo is ever invented.
 const PN_DIR = 'art/pn/';
+/** the ChatGPT pack plus the Temporada 2 Christmas pieces (tools/navidad_pennants.py) */
+const PN_RASTER: typeof PN_GPT = { banners: { ...PN_GPT.banners, ...PN_RASTER_NAVIDAD.banners, ...PN_RASTER_GTA.banners }, frames: { ...PN_GPT.frames, ...PN_RASTER_NAVIDAD.frames, ...PN_RASTER_GTA.frames } };
 const hasArt = (id: string) => !!PN_RASTER.banners[id];
 /** 16.7: a frame drawn by the author (round, also around the square profile icons, which are then cut round) */
 export const hasFrameArt = (id: string | null | undefined) => !!(id && PN_RASTER.frames[id]);
@@ -152,6 +156,11 @@ function emblem(e: PennantEmblem, a: string, C = 'translate(50 52)'): string {
     case 'pizarra': return `<g transform="${C}" stroke="${a}" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M-18,-14 L-10,-6 M-10,-14 L-18,-6"/><circle cx="12" cy="-10" r="5"/><path d="M-14,12 Q0,-4 14,8"/><path d="M14,8 L8,8 M14,8 L12,2"/><circle cx="-6" cy="16" r="4"/></g>`;
     case 'olas': return `<g transform="${C}" fill="none" stroke-linecap="round"><path d="M-22,-4 Q-12,-16 0,-4 T22,-4" stroke="${a}" stroke-width="4"/><path d="M-22,8 Q-12,-4 0,8 T22,8" stroke="#fff" stroke-width="3"/><path d="M-22,20 Q-12,8 0,20 T22,20" stroke="${a}" stroke-width="3" opacity=".7"/><circle cx="12" cy="-18" r="5" fill="#ffd27a" stroke="none"/></g>`;
     case 'viento': return `<g transform="${C}" fill="none" stroke-linecap="round"><path d="M-20,-14 Q4,-26 16,-12 Q22,-4 10,0 Q-6,4 -2,12 Q2,22 20,18" stroke="${a}" stroke-width="5"/><path d="M-24,-2 Q-12,-8 -6,-2" stroke="#fff" stroke-width="2.5"/><path d="M4,24 Q14,28 22,24" stroke="#fff" stroke-width="2.5"/></g>`;
+    // Temporada 2: a Christmas tree with its star, a wrapped present (the SVG stand-ins of the author's drawn pieces)
+    // InaZurvivors x GTA VI: the «VI» in pink and orange (the SVG stand-in of the drawn pieces)
+    case 'gta': return `<g transform="${C}"><path d="M-24,-20 L-14,-20 L-6,10 L2,-20 L10,-20 L-1,22 L-11,22 Z" fill="#ff4fb4" stroke="#1a0628" stroke-width="2" stroke-linejoin="round"/><rect x="12" y="-20" width="9" height="42" fill="${a}" stroke="#1a0628" stroke-width="2"/></g>`;
+    case 'arbol': return `<g transform="${C}"><rect x="-4" y="16" width="8" height="8" fill="#6a3a14"/><path d="M0,-18 L-12,-2 L-6,-2 L-18,12 L-8,12 L-22,20 L22,20 L8,12 L18,12 L6,-2 L12,-2 Z" fill="#1f8a3a" stroke="#06200e" stroke-width="2" stroke-linejoin="round"/>${[[-6, 4, '#d8202a'], [7, 7, '#ffd23f'], [-10, 15, '#ffd23f'], [12, 16, '#d8202a'], [1, 13, '#9fe4ff']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${c}"/>`).join('')}<path d="M0,-30 L3,-22 L11,-22 L5,-17 L7,-9 L0,-14 L-7,-9 L-5,-17 L-11,-22 L-3,-22 Z" fill="${a}" stroke="#7a4a00" stroke-width="1.2" stroke-linejoin="round"/></g>`;
+    case 'regalo': return `<g transform="${C}"><rect x="-20" y="-8" width="40" height="30" rx="2" fill="#c8202a" stroke="#3a0408" stroke-width="2"/><rect x="-23" y="-15" width="46" height="9" rx="2" fill="#e8343e" stroke="#3a0408" stroke-width="2"/><rect x="-4" y="-15" width="8" height="37" fill="${a}"/><path d="M0,-15 C-8,-30 -24,-26 -14,-16 Z M0,-15 C8,-30 24,-26 14,-16 Z" fill="${a}" stroke="#7a4a00" stroke-width="1.6"/><circle cx="0" cy="-15" r="3.5" fill="#fff6c8" stroke="#7a4a00" stroke-width="1.2"/></g>`;
     case 'copo': return `<g transform="${C}" stroke="${a}" stroke-width="3" stroke-linecap="round">${[0, 60, 120].map((r) => `<g transform="rotate(${r})"><path d="M0,-22 V22 M0,-14 L-6,-20 M0,-14 L6,-20 M0,14 L-6,20 M0,14 L6,20"/></g>`).join('')}<circle r="4" fill="#fff" stroke="none"/></g>`;
     case 'espiral': return `<g transform="${C}"><path d="M0,0 m0,-4 a4,4 0 1,1 -4,4 a9,9 0 1,1 9,9 a15,15 0 1,1 -15,-15 a22,22 0 1,1 22,22" stroke="${a}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M0,0 m0,-4 a4,4 0 1,1 -4,4 a9,9 0 1,1 9,9" stroke="#fff" stroke-width="2" fill="none"/></g>`;
     case 'mano': return `<g transform="${C}"><circle r="24" fill="#fff" opacity=".2"/><path d="M-12,22 L-14,-2 Q-14,-6 -10,-6 L-10,-18 Q-10,-22 -6,-22 Q-3,-22 -3,-18 L-3,-22 Q-3,-26 1,-26 Q4,-26 4,-22 L4,-20 Q4,-24 8,-24 Q11,-24 11,-20 L11,-14 Q11,-18 14,-18 Q17,-18 17,-14 L16,8 Q16,20 6,22 Z" fill="${a}" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/><path d="M-14,-2 Q-22,-4 -20,6 L-12,12" fill="${a}" stroke="#8a5a00" stroke-width="2"/></g>`;
@@ -292,6 +301,8 @@ function widePattern(p: PennantPattern, a: string, id: string): string {
   }
 }
 
+/** Temporada 2 (author: «seh», two Tiós on one ribbon): drawn ribbons whose own drawing already has the emblem's figure */
+const RIBBON_HAS_EMBLEM = new Set(['pase-cagatio']);
 /**
  * A banner as a wide ribbon that fills its (relatively positioned) parent. Unknown id → empty string. `withEmblem`
  * false leaves the big emblem out, for a box whose content would cover it (it goes in its own slot: pennantEmblem).
@@ -304,7 +315,7 @@ export function pennantRibbon(def: PennantDef | string | null | undefined, withE
   const echo = (x: number, k: number) => emblem(p.emblem, p.accent, `translate(${x} ${EY}) scale(${k})`);
   if (hasArt(p.id)) // 16.7: the drawn ribbon, its emblem floating where the SVG one stood (EX), and the shine
     return `<span class="pn-ribbon pnr-${p.rarity} pnr-art-on" style="--rc:${RARITY_COLOR[p.rarity]};--ac:${p.accent}" aria-hidden="true"><span class="pnr-in">
-      <img class="pnr-art pnr-img" src="${PN_DIR}${p.id}-c.webp" alt="">${withEmblem ? `<span class="pnr-emb-art" style="left:${(EX / RW * 100).toFixed(1)}%">${emblemArt(p)}</span>` : ''}
+      <img class="pnr-art pnr-img" src="${PN_DIR}${p.id}-c.webp" alt="">${withEmblem && !RIBBON_HAS_EMBLEM.has(p.id) ? `<span class="pnr-emb-art" style="left:${(EX / RW * 100).toFixed(1)}%">${emblemArt(p)}</span>` : ''}
       ${shine ? '<i class="pnr-shine-art"></i>' : ''}</span></span>`;
   return `<span class="pn-ribbon pnr-${p.rarity}" style="--rc:${RARITY_COLOR[p.rarity]}" aria-hidden="true"><span class="pnr-in">
     <svg class="pnr-art" viewBox="0 0 ${RW} ${RH}" preserveAspectRatio="xMidYMid slice">
@@ -375,7 +386,7 @@ function frameArt(p: PennantDef, a: (typeof PN_RASTER.frames)[string]): string {
 }
 const FRAME_HOLE = 112, FRAME_DROP = 5;
 /** the frames whose drawing already has wings (or the ukiyo-e waves that play them) */
-const ART_WINGED = new Set(['marco-bluelock', 'marco-sector-quinto', 'marco-t1-campeon', 'marco-t1-podio', 'marco-creador', 'marco-ukiyo']);
+const ART_WINGED = new Set(['marco-estrella', 'marco-bluelock', 'marco-sector-quinto', 'marco-t1-campeon', 'marco-t1-podio', 'marco-creador', 'marco-ukiyo']);
 const PENNANT_RANK: Record<Rarity, number> = { comun: 0, raro: 1, epico: 2, legendario: 3, mitico: 4, leyenda: 5, alius: 6 };
 
 // ------------------------------------------------------------------ avatar frames (author: "marcos súper guays")

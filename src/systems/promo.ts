@@ -13,6 +13,7 @@ import { giveGoldKey } from './seasonPass';
 import { aliusState } from './aliusSave';
 import type { SaveData } from './save';
 import { tr } from '../i18n/i18n';
+import { NAVIDAD_EXCLUSIVE } from './navidad';
 
 export interface CodeReward { tokens: number; coins: number; player: number | null; eventTokens?: number; /** author: Fichas EG (EGU3RR3R0) */ egTokens?: number; /** 1.81: banners/frames given (hidden to everyone else) */ pennants?: string[];
   /** 2.3: footballers given for sure, one copy each (INA303) */ players?: number[]; /** 2.3: the Llave dorada of the season open now */ goldKey?: boolean;
@@ -89,7 +90,7 @@ export function redeemLocal(s: SaveData, code: string, roster: RosterEntry[], rn
   const c = normalizeCode(code), def = LOCAL_CODES[c];
   if (!def) return { status: 'invalid' };
   if (hasRedeemed(s, c)) return { status: 'used' };
-  const pool = roster.filter((p) => p.rarity === 'legendario');
+  const pool = roster.filter((p) => p.rarity === 'legendario' && p.exclusive !== NAVIDAD_EXCLUSIVE); // Temporada 2: never a Christmas one
   const player = !def.legendary ? null : def.odds ? codePlayer(roster, def.odds, rng) : pool.length ? pool[Math.floor(rng() * pool.length)].id : null;
   const reward: CodeReward = { tokens: def.tokens, coins: def.coins, player, ...(def.eventTokens ? { eventTokens: def.eventTokens } : {}), ...(def.egTokens ? { egTokens: def.egTokens } : {}), ...(def.pennants ? { pennants: def.pennants } : {}),
     ...(def.players ? { players: def.players } : {}), ...(def.goldKey ? { goldKey: true } : {}), ...(def.aliusStones ? { aliusStones: def.aliusStones } : {}) };
