@@ -11,9 +11,10 @@ import { sagaOf } from '../data/sagas';
 import { RARITY_WEIGHTS } from './gacha';
 import { tr } from '../i18n/i18n';
 import { NAVIDAD_EXCLUSIVE } from './navidad';
+import { COMMUNITY_BANNER } from './supportVote';
 
 // Fix 1.31: one machine per SAGA (author's request), priced by how likely its stars are; the eras stay for missions
-export type BannerId = 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'ff' | 'alius' | 'ffi' | 'go' | 'chrono' | 'galaxy' | 'ares' | 'orion' | 'fichatron' | 'equipo';
+export type BannerId = 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad' | 'ff' | 'alius' | 'ffi' | 'go' | 'chrono' | 'galaxy' | 'ares' | 'orion' | 'fichatron' | 'equipo';
 export interface BannerDef { id: BannerId; label: string; tagline: string; cost: number; multiCost: number; color: string }
 
 /** cost/multiCost here are the defaults; the real price of a saga machine comes from bannerPrice() */
@@ -25,6 +26,8 @@ export const BANNERS: Record<BannerId, BannerDef> = {
   sendokai: { id: 'sendokai', label: tr('InaZurvivors x Desafío Sendokai'), tagline: tr('Zak, Cloe, Kiet, Fenzy y Lon, solo aquí y por tiempo limitado'), cost: 15, multiCost: 150, color: '#ff7a1a' },
   // (author) InaZurvivors x GTA VI: Jason and Lucia, the same Fichas de evento (systems/collabEvent.ts)
   gta: { id: 'gta', label: tr('InaZurvivors x GTA VI'), tagline: tr('Jason y Lucia, solo aquí y por tiempo limitado'), cost: 15, multiCost: 150, color: '#ff4fb4' },
+  // (author) Banner de la comunidad: the 10 most voted, normal fichas (systems/supportVote.ts COMMUNITY_BANNER)
+  comunidad: { id: 'comunidad', label: tr('Banner de la comunidad'), tagline: tr('Los 10 futbolistas más votados por la comunidad'), cost: 30, multiCost: 300, color: '#ffd23f' },
   evento: { id: 'evento', label: tr('Banner de agradecimiento'), tagline: tr('Ataque a los Titanes, Los Siete Pecados Capitales y Axel Encapuchado'), cost: 15, multiCost: 150, color: '#c45aff' },
   ff: { id: 'ff', label: tr('Fútbol Frontier'), tagline: tr('Inazuma Eleven 1'), cost: 10, multiCost: 100, color: '#ff8a2a' },
   alius: { id: 'alius', label: tr('Invasión Alius'), tagline: tr('Inazuma Eleven 2 y el viaje por Japón'), cost: 10, multiCost: 100, color: '#ff4f6a' },
@@ -37,7 +40,7 @@ export const BANNERS: Record<BannerId, BannerDef> = {
   fichatron: { id: 'fichatron', label: tr('Fichatrón'), tagline: tr('Fichajes sueltos de toda la serie'), cost: 5, multiCost: 50, color: '#9aa8c8' },
   equipo: { id: 'equipo', label: tr('Por equipo'), tagline: tr('Elige un equipo: solo sus futbolistas'), cost: 15, multiCost: 150, color: '#7dff9a' },
 };
-export const BANNER_ORDER: BannerId[] = ['gta', 'sendokai', 'bluelock', 'evento', 'ff', 'alius', 'ffi', 'go', 'chrono', 'galaxy', 'ares', 'orion', 'fichatron', 'equipo'];
+export const BANNER_ORDER: BannerId[] = ['comunidad', 'gta', 'sendokai', 'bluelock', 'evento', 'ff', 'alius', 'ffi', 'go', 'chrono', 'galaxy', 'ares', 'orion', 'fichatron', 'equipo'];
 
 const GO = new Set(['GO', 'Chrono Stones', 'Galaxy']);
 const VR = new Set(['Ares', 'Orion']);
@@ -59,11 +62,11 @@ const SAGA_MACHINE: [string, BannerId][] = [[tr('Fútbol Frontier'), 'ff'], [tr(
 const isMixi = (name: string) => /\+| MM$/.test(name);
 
 /** The one saga machine a character comes out of: his earliest story saga; scouts with no story team go to the Fichatrón. */
-export function machineOf(p: Pick<RosterEntry, 'teams' | 'name'> & { era?: RosterEntry['era'] }): Exclude<BannerId, 'equipo' | 'evento' | 'bluelock' | 'sendokai' | 'gta'> {
+export function machineOf(p: Pick<RosterEntry, 'teams' | 'name'> & { era?: RosterEntry['era'] }): Exclude<BannerId, 'equipo' | 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad'> {
   if (isMixi(p.name)) return 'chrono';
   const sagas = new Set(p.teams.map(sagaOf));
   const hit = SAGA_MACHINE.find(([s]) => sagas.has(s as never));
-  if (hit) return hit[1] as Exclude<BannerId, 'equipo' | 'evento' | 'bluelock' | 'sendokai' | 'gta'>;
+  if (hit) return hit[1] as Exclude<BannerId, 'equipo' | 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad'>;
   if (p.era === 'go') return 'go';
   if (p.era === 'vr') return 'ares';
   return 'fichatron';
@@ -120,6 +123,8 @@ export function bannerPool(roster: RosterEntry[], banner: BannerId, team?: strin
   // 2.9: InaZurvivors x Desafío Sendokai, the same way
   if (banner === 'sendokai') return [...roster.filter((p) => p.exclusive === 'sendokai'), ...bluelockFiller(roster)];
   if (banner === 'gta') return [...roster.filter((p) => p.exclusive === 'gta'), ...bluelockFiller(roster)];
+  // the 10 most voted (any machine, event ones included) and the same filler as the collabs
+  if (banner === 'comunidad') { const voted = COMMUNITY_BANNER.players.map((id) => roster.find((p) => p.id === id)).filter((p): p is RosterEntry => !!p); return [...voted, ...bluelockFiller(roster).filter((p) => !voted.includes(p))]; }
   // special footballers (data/special_players.json) only come out of their own banner
   roster = roster.filter((p) => !p.exclusive);
   if (banner === 'equipo') return team ? roster.filter((p) => p.teams.includes(team)) : [];
@@ -142,7 +147,7 @@ export function bannerPrice(pool: RosterEntry[], banner: BannerId): { cost: numb
   const n = (r: Rarity) => pool.filter((p) => p.rarity === r).length;
   const mythics = n('mitico'), stars = n('legendario') + mythics + n('leyenda');
   // (author) the Banner de agradecimiento: 15 / 150 Fichas de evento
-  const cost = banner === 'evento' || banner === 'bluelock' || banner === 'sendokai' || banner === 'gta' ? BANNERS[banner].cost : banner === 'fichatron' ? 5 : banner === 'equipo' ? 15 : banner === 'chrono' ? CHRONO_PRICE
+  const cost = banner === 'evento' || banner === 'bluelock' || banner === 'sendokai' || banner === 'gta' || banner === 'comunidad' ? BANNERS[banner].cost : banner === 'fichatron' ? 5 : banner === 'equipo' ? 15 : banner === 'chrono' ? CHRONO_PRICE
     : !stars ? 5 : mythics >= 6 ? 20 : mythics || n('leyenda') ? 15 : 10;
   return { cost, multiCost: cost * 10, mythics };
 }

@@ -100,7 +100,7 @@ import { buyPennant, equipFrame, equippedFrame, equipPennant, equippedPennant, e
 import { MASTERY_BONUS, MASTERY_USES, masteryLevel, recordMastery } from '../systems/mastery';
 import { MAX_TEAM, canStartWith, startingTech, type Card } from '../systems/cards';
 import { AUTO_HEAL_BELOW, autoChoose, autoSettings, moveKind, type AutoKind } from '../systems/autoPick';
-import { SUPPORT_VOTE, giveSupportGift, searchPlayers, voteLeftMs, voteOpen } from '../systems/supportVote';
+import { COMMUNITY_BANNER, SUPPORT_VOTE, communityActive, communityLeftMs, communityUpcoming, giveSupportGift, searchPlayers, voteLeftMs, voteOpen } from '../systems/supportVote';
 import { BINGO, BINGO_PRIZES, bingoActive, bingoDay, bingoOf, bingoUpcoming, calledNumbers, nextDrawMs, recordBingoWin, stamp, stampAll, stampable, todayNumbers, type BingoKind, type BingoPrize } from '../systems/bingo';
 import { AWAKEN_EVENT, awakenEventActive, awakenEventDone, awakenEventLeftMs, awakenEventWins, recordAwakenWin } from '../systems/awakenEvent';
 import { ALIUS_EVENT, aliusEventActive, aliusEventDone, aliusEventLeftMs, aliusEventWins, recordAliusEventWin } from '../systems/aliusEvent';
@@ -1598,9 +1598,17 @@ export class App {
       cta: tr('Ir al Altar'), color: '#9a4dff', tag: '3.0', art: stoneArt, act: () => this.aliusAltar() });
     else slides.unshift({ kicker: tr('PRÓXIMAMENTE · 25 NOV 12:00'), title: tr('InaZurvivors 3.0 · La Piedra Alius'), text: tr('Algo ha caído del cielo y algunos futbolistas ya no son los mismos. Faltan {x1}.', { x1: this.leftText(aliusLeftMs(now)) }),
       cta: tr('Ver el avance'), color: '#9a4dff', tag: '3.0', art: stoneArt.replace('m5-al"', 'm5-al m5-al-soon"'), act: () => this.launch30(true) });
+    // (author) the Banner de la comunidad: today 12:00, a week; its slide goes first while it is on (before: «hoy a las 12:00»)
+    const cmArt = `<span class="m5-cm">${COMMUNITY_BANNER.players.slice(0, 5).map((id, i) => `<span class="m5-who" style="--i:${i}">${this.mug(id, 128 as 64)}</span>`).join('')}</span>`;
+    if (communityActive(now)) slides.unshift({ kicker: tr('LA COMUNIDAD HA VOTADO'), title: tr('Banner de la comunidad'), text: tr('Los 10 futbolistas más votados, con fichas normales. Termina en {x1}.', { x1: this.leftText(communityLeftMs(now)) }), cta: tr('¡Fichar ahora!'), color: '#ffd23f', tag: tr('NUEVO'),
+      art: cmArt, act: () => { this.gachaBanner = 'comunidad'; this.gacha(); } });
+    else if (communityUpcoming(now)) slides.unshift({ kicker: tr('HOY · 12:00'), title: tr('Banner de la comunidad'), text: tr('Los 10 más votados llegan hoy a las 12:00, con fichas normales.'), cta: tr('Ver los votados'), color: '#ffd23f', tag: tr('HOY'),
+      art: cmArt, act: () => this.gtaPresentation() });
     // (author) InaZurvivors x GTA VI goes first, before and while it is open
     const gi = slides.findIndex((x) => x.art.includes('m5-gta'));
     if (gi > 0) slides.unshift(...slides.splice(gi, 1));
+    const ci = slides.findIndex((x) => x.art.includes('m5-cm')); // the community's week: it goes before everything
+    if (ci > 0 && communityActive(now)) slides.unshift(...slides.splice(ci, 1));
     return slides;
   }
   private promoHtml(slides: ReturnType<App['promoSlides']>) {
@@ -2818,6 +2826,11 @@ export class App {
     if (id === 'bluelock') return this.blLogo();
     const logo = this.m.collab?.[id], name = id === 'gta' ? 'GTA VI' : tr('Desafío Sendokai');
     return `<span class="bl-logo sd-logo${id === 'gta' ? ' gta-logo' : ''}"><img class="sd-iz" src="art/logo/logo.png" alt="InaZurvivors"><i class="bl-x">×</i>${logo ? `<img src="${logo}" alt="${name}">` : `<b>${name}</b>`}</span>`;
+  }
+  /** the Banner de la comunidad: each one's votes, under the machine */
+  private communityNote() {
+    return `<div class="bl-rewards cm-votes"><small>${tr('LOS MÁS VOTADOS')}</small><div>${COMMUNITY_BANNER.players.map((id, i) => { const p = this.byId.get(id);
+      return p ? `<span class="bl-rw${this.owned(id) ? ' done' : ''}"><span class="bl-rw-art">${this.mug(id, 40)}</span><span><b>${i + 1}. ${esc(p.name)}</b><em>${tr('{n} votos', { n: COMMUNITY_BANNER.votes[id] ?? 0 })}</em></span></span>` : ''; }).join('')}</div></div>`;
   }
   /** InaZurvivors x GTA VI: the opening, in the player's language and Madrid's hour */
   private gtaWhen() { return new Date(Date.parse(GTA_EVENT.start)).toLocaleString(locale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }); }
@@ -6102,6 +6115,9 @@ export class App {
       <div class="gta-duo">${GTA_EVENT.players.map((id) => `<span class="gta-who" style="--aura:${GTA_EVENT.aura[id]}">${this.mug(id, 128 as 64)}<b>${id === 900800 ? 'Jason' : 'Lucia'}</b><em>${tr('MÍTICO')}</em></span>`).join('')}</div>
       <p class="gta-when">${tr('Llega el <b>{when}</b>, con la Temporada 2 del pase de batalla.', { when: this.gtaWhen() })}</p>
       <div class="sd-t-left gta-left">${uiIcon('clock')}<b id="gtaleft">${this.leftText(Math.max(0, start - serverNow().getTime()))}</b></div>
+      <div class="gta-cm"><small>${communityUpcoming(serverNow()) ? tr('HOY A LAS 12:00') : tr('YA DISPONIBLE · TERMINA EN {x1}', { x1: this.leftText(communityLeftMs(serverNow())) })}</small><b>${tr('Banner de la comunidad')}</b>
+        <span class="gta-xmas">${COMMUNITY_BANNER.players.map((id) => this.mug(id, 64)).join('')}</span>
+        <em>${tr('Los 10 futbolistas más votados por vosotros, una semana. Con fichas normales: {cost} la tirada y {multi} la ×10.', { cost: COMMUNITY_BANNER.cost, multi: COMMUNITY_BANNER.multiCost })}</em></div>
       <ul class="gta-list"><li>${tr('<b>Banner InaZurvivors x GTA VI</b>: Jason y Lucia, Míticos, durante una semana. Se paga con fichas de evento.')}</li>
         <li>${tr('<b>Golpe en Leonida</b>: gana {x1} partidas en Rango A o más con los dos en tu equipo y te llevas el Marco Vice City y {x2} fichas de evento.', { x1: GTA_HEIST.wins, x2: GTA_HEIST.tokens })}</li>
         <li>${tr('<b>Banner y marcos de la colaboración</b> para tu perfil.')}</li></ul>
@@ -6267,7 +6283,7 @@ export class App {
     const open = voteOpen(serverNow());
     return `<div class="m4-card sv-card" data-go="vote"><h3>${tr('{x1}Banner de la comunidad', { x1: uiIcon('crown') })}${open ? `<em class="sv-tag">${tr('VOTA')}</em>` : ''}</h3>
       <div id="menuvote"><div class="note">${tr('Cargando…')}</div></div>
-      <small class="sv-foot">${open ? (this.save.supportVote?.length ? tr('Ya has votado · cambiar ›') : tr('Elige a 3 futbolistas ›')) : tr('Votación cerrada: el banner llegará pronto')}</small></div>`;
+      <small class="sv-foot">${open ? (this.save.supportVote?.length ? tr('Ya has votado · cambiar ›') : tr('Elige a 3 futbolistas ›')) : (communityActive(serverNow()) ? tr('¡Ya está el banner! Fíchalos ›') : tr('Votación cerrada: el banner llega hoy a las 12:00'))}</small></div>`;
   }
   private async fillMenuVote() {
     const box = document.getElementById('menuvote');
@@ -7657,11 +7673,12 @@ export class App {
   /** 1.88: a pull is only in progress while its knob turns or its capsule is on screen; a lost one frees the machine */
   private pullBusy() { return this.pulling && (performance.now() - this.pullAt < 5000 || !!this.root.querySelector('.reveal')); }
   gacha() {
-    const thanksOpen = thanksActive(serverNow()), blOpen = bluelockActive(serverNow()), sdOpen = sendokaiActive(serverNow()), gtOpen = gtaActive(serverNow());
+    const thanksOpen = thanksActive(serverNow()), blOpen = bluelockActive(serverNow()), sdOpen = sendokaiActive(serverNow()), gtOpen = gtaActive(serverNow()), cmOpen = communityActive(serverNow());
     if (this.gachaBanner === 'evento' && !thanksOpen) this.gachaBanner = blOpen ? 'bluelock' : 'ff'; // 1.75: only while the event is open
     if (this.gachaBanner === 'bluelock' && !blOpen) this.gachaBanner = 'ff'; // author: InaZurvivors x BlueLock, only while it is open
     if (this.gachaBanner === 'sendokai' && !sdOpen) this.gachaBanner = 'ff'; // 2.9: InaZurvivors x Desafío Sendokai, the same
     if (this.gachaBanner === 'gta' && !gtOpen) this.gachaBanner = 'ff'; // InaZurvivors x GTA VI, the same
+    if (this.gachaBanner === 'comunidad' && !cmOpen) this.gachaBanner = 'ff'; // the Banner de la comunidad, its week
     const banner = BANNERS[this.gachaBanner];
     const collab = banner.id === 'bluelock' || banner.id === 'sendokai' || banner.id === 'gta' ? banner.id : null;
     const ev = banner.id === 'evento' || !!collab, wallet = ev ? this.save.eventTokens ?? 0 : this.save.tokens, unit = ev ? tr('fichas de evento') : 'fichas';
@@ -7673,7 +7690,7 @@ export class App {
     const each = perPlayerOdds(pool, banner.id, hot);
     const price = bannerPrice(pool, banner.id); // Fix 1.31: by how many Míticos the machine holds
     const PULL_COST = price.cost, MULTI_COST = price.multiCost, HUNDRED_COST = MULTI_COST * 10; // 2.01: ×100 = ten ×10
-    const tabs = BANNER_ORDER.filter((b) => (b !== 'evento' || thanksOpen) && (b !== 'bluelock' || blOpen) && (b !== 'sendokai' || sdOpen) && (b !== 'gta' || gtOpen)).map((b) => {
+    const tabs = BANNER_ORDER.filter((b) => (b !== 'evento' || thanksOpen) && (b !== 'bluelock' || blOpen) && (b !== 'sendokai' || sdOpen) && (b !== 'gta' || gtOpen) && (b !== 'comunidad' || cmOpen)).map((b) => {
       const bp = bannerPool(this.m.roster, b, this.gachaTeam);
       const pr = b === 'equipo' ? { cost: BANNERS.equipo.cost } : bannerPrice(bp, b);
       const star = featured(bp, 1)[0]; // v1.4: each machine shows its best player
@@ -7683,7 +7700,7 @@ export class App {
     }).join('');
     const teamSel = banner.id === 'equipo' ? `<label class="team-sel">${tr('Equipo:')} <select id="gteam">${teams.map((t) => `<option value="${esc(t.team)}" ${t.team === this.gachaTeam ? 'selected' : ''}>${esc(teamLabel(t.team))} (${t.size})</option>`).join('')}</select></label>` : '';
     // the special banner shows all its stars
-    const featList = featured(pool, ev ? pool.filter((p) => p.exclusive).length : 5);
+    const featList = banner.id === 'comunidad' ? pool.slice(0, COMMUNITY_BANNER.players.length) : featured(pool, ev ? pool.filter((p) => p.exclusive).length : 5); // the 10 voted, by votes
     if (collab === 'sendokai') featList.sort((a, b) => Number(b.id === SENDOKAI_EVENT.star) - Number(a.id === SENDOKAI_EVENT.star)); // 2.9: Zak first, the main one
     const feat = featList.map((p) => { const main = collab === 'sendokai' && p.id === SENDOKAI_EVENT.star;
       return `<span class="feat r-${p.rarity}${main ? ' sd-main' : ''}" style="--rc:${RARITY_COLOR[p.rarity]}${collab === 'sendokai' ? `;--aura:${SENDOKAI_EVENT.aura[p.id] ?? '#ffb02e'}` : ''}" title="${esc(p.name)}">${this.mug(p.id, collab === 'sendokai' ? 96 : 48)}<small>${esc(p.name)}</small></span>`; }).join('');
@@ -7699,6 +7716,7 @@ export class App {
     this.show(`<div class="screen gacha-screen">${this.titlebar(tr('Máquina de fichajes'), 'Menú')}
       ${thanksOpen && !ev ? `<button class="pn-eventcta thanks-cta" id="thanksev"><span class="th-faces">${bannerPool(this.m.roster, 'evento').filter((p) => p.exclusive).slice(0, 5).map((p) => this.mug(p.id, 40)).join('')}</span><span><small>${tr('EVENTO · TERMINA EN {x1}', { x1: this.leftText(thanksLeftMs(serverNow())) })}</small><b>${tr('Banner de agradecimiento')}</b><em>${tr('Ataque a los Titanes, Los Siete Pecados Capitales y Axel Encapuchado · {cost} fichas de evento la tirada', { cost: THANKS_EVENT.cost })}</em></span></button>` : ''}
       ${blOpen && banner.id !== 'bluelock' ? `<button class="pn-eventcta bl-cta" id="blev"><span class="th-faces">${BLUELOCK_EVENT.players.map((id) => this.mug(id, 40)).join('')}</span><span><small>${tr('COLABORACIÓN · TERMINA EN {x1}', { x1: this.leftText(bluelockLeftMs(serverNow())) })}</small><b>${tr('InaZurvivors x BlueLock')}</b><em>${tr('Nagi e Isagi · {cost} fichas de evento la tirada', { cost: BLUELOCK_EVENT.cost })}</em></span></button>` : ''}
+      ${cmOpen && banner.id !== 'comunidad' ? `<button class="pn-eventcta cm-cta" id="cmev"><span class="th-faces">${COMMUNITY_BANNER.players.slice(0, 5).map((id) => this.mug(id, 40)).join('')}</span><span><small>${tr('LA COMUNIDAD HA VOTADO · TERMINA EN {x1}', { x1: this.leftText(communityLeftMs(serverNow())) })}</small><b>${tr('Banner de la comunidad')}</b><em>${tr('Los 10 más votados · {cost} fichas la tirada, {multi} la ×10', { cost: COMMUNITY_BANNER.cost, multi: COMMUNITY_BANNER.multiCost })}</em></span></button>` : ''}
       ${gtOpen && banner.id !== 'gta' ? `<button class="pn-eventcta bl-cta gta-cta" id="gtev"><span class="th-faces">${GTA_EVENT.players.map((id) => this.mug(id, 40)).join('')}</span><span><small>${tr('COLABORACIÓN · TERMINA EN {x1}', { x1: this.leftText(gtaLeftMs(serverNow())) })}</small><b>${tr('InaZurvivors x GTA VI')}</b><em>${tr('Jason y Lucia, Míticos · {cost} fichas de evento la tirada', { cost: GTA_EVENT.cost })}</em></span></button>` : ''}
       ${sdOpen && banner.id !== 'sendokai' ? `<button class="pn-eventcta bl-cta sd-cta" id="sdev"><span class="th-faces">${SENDOKAI_EVENT.players.map((id) => this.mug(id, 40)).join('')}</span><span><small>${tr('COLABORACIÓN · TERMINA EN {x1}', { x1: this.leftText(sendokaiLeftMs(serverNow())) })}</small><b>${tr('InaZurvivors x Desafío Sendokai')}</b><em>${tr('Los cinco Sen-Kuns y Tampo de entrenador · {cost} fichas de evento la tirada', { cost: SENDOKAI_EVENT.cost })}</em></span></button>` : ''}
       ${eventActive(serverNow()) ? `<button class="pn-eventcta" id="pnevent"><span class="pn-cta-art">${pennantSvg('supernova', 44)}</span><span><small>${tr('EVENTO · TERMINA EN {x1}', { x1: this.eventLeftText(serverNow()) })}</small><b>${tr('Banners de leyenda')}</b><em>${tr('Se paga con monedas · Mítico al 3%')}</em></span></button>` : ''}
@@ -7707,7 +7725,7 @@ export class App {
         <span class="bt-tx"><b>Victory Road</b><small>${esc(this.m.vrTeaser.filter((p) => p.rarity === 'leyenda').map((p) => p.nickname).join(', '))}…</small></span><em class="bt-price">${uiIcon('lock')}</em></button>` : ''}</div>
       <div class="banner-head bh4${collab ? ' bh-bl' : ''}${collab === 'sendokai' ? ' bh-sd' : ''}" style="--bc:${banner.color}"><div class="bh-tx"><small>${collab ? tr('COLABORACIÓN') : tr('MÁQUINA')}</small>${collab ? this.collabLogo(collab) : `<b>${esc(banner.label)}</b>`}<span>${tr('{tagline} · {poolLength} futbolistas', { tagline: esc(banner.tagline), poolLength: pool.length })}</span> ${teamSel}
           <div class="bh-chips"><span>${uiIcon('capsule')}×1 · <b>${PULL_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×10 · <b>${MULTI_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×100 · <b>${HUNDRED_COST}</b>${ev ? tr(' de evento') : ''}</span>${ev ? `<span>${tr('Termina en')} <b>${this.leftText(banner.id === 'bluelock' ? bluelockLeftMs(serverNow()) : banner.id === 'sendokai' ? sendokaiLeftMs(serverNow()) : banner.id === 'gta' ? gtaLeftMs(serverNow()) : thanksLeftMs(serverNow()))}</b></span>` : ''}<span class="ok">${tr('×10: Épico o mejor asegurado')}</span>${hot ? `<span class="hot">${tr('★ Destacada hoy: Épico ×{x1} · Legendario, Mítico y Leyenda ×{x2}', { x1: String(FEATURED_BOOST.epico).replace('.', ','), x2: String(FEATURED_BOOST.legendario).replace('.', ',') })}</span>` : ''}</div>
-          <details class="rk-how"><summary>${tr('{x1}Precio y reglas', { x1: uiIcon('help') })}</summary><div>${ev ? tr('Los futbolistas especiales solo salen aquí, con {x1} Comunes, Raros y Épicos de relleno. Se paga con fichas de evento: cada partida en Rango S o X te da tantas como fichas normales mientras dura el evento.', { x1: pool.filter((p) => !p.exclusive).length }) : banner.id === 'equipo' ? tr('Solo futbolistas del equipo elegido; las rarezas altas tienen un tope por jugador.') : tr('Cada futbolista sale en una sola máquina: la de la primera saga en la que aparece. Precio según sus Míticos ({mythics}): sin estrellas 5 · sin Míticos 10 · de 1 a 5 Míticos 15 · 6 o más 20.', { mythics: price.mythics })}</div></details>${banner.id === 'bluelock' ? this.blRewards() : banner.id === 'sendokai' ? this.sdRewards() : banner.id === 'gta' ? this.gtaRewards() : ''}</div>
+          <details class="rk-how"><summary>${tr('{x1}Precio y reglas', { x1: uiIcon('help') })}</summary><div>${ev ? tr('Los futbolistas especiales solo salen aquí, con {x1} Comunes, Raros y Épicos de relleno. Se paga con fichas de evento: cada partida en Rango S o X te da tantas como fichas normales mientras dura el evento.', { x1: pool.filter((p) => !p.exclusive).length }) : banner.id === 'equipo' ? tr('Solo futbolistas del equipo elegido; las rarezas altas tienen un tope por jugador.') : tr('Cada futbolista sale en una sola máquina: la de la primera saga en la que aparece. Precio según sus Míticos ({mythics}): sin estrellas 5 · sin Míticos 10 · de 1 a 5 Míticos 15 · 6 o más 20.', { mythics: price.mythics })}</div></details>${banner.id === 'bluelock' ? this.blRewards() : banner.id === 'sendokai' ? this.sdRewards() : banner.id === 'gta' ? this.gtaRewards() : banner.id === 'comunidad' ? this.communityNote() : ''}</div>
         <div class="feat-row"><small>${tr('DESTACADOS')}</small><div>${feat}</div></div>${this.machineCoaches(banner.id)}</div>
       <div class="ie3-machine">${has ? `<div class="ds-top"><img id="globe" src="${this.cap('globe0')}" alt=""></div>
         <div class="ds-bottom" style="background-image:url(${this.cap('panel_bottom')})">
@@ -7749,6 +7767,7 @@ export class App {
     this.onTap('#blev', () => pick('bluelock'));
     this.onTap('#sdev', () => pick('sendokai'));
     this.onTap('#gtev', () => pick('gta'));
+    this.onTap('#cmev', () => pick('comunidad'));
     this.onTap('#vrsoon, [data-vrsoon]', () => this.vrTeaserPoster()); // 2.6: only the poster: they can't be pulled
     this.onTap('[data-banner]', (el) => pick(el.dataset.banner as BannerId));
     document.getElementById('gteam')?.addEventListener('change', (e) => { this.gachaTeam = (e.target as HTMLSelectElement).value; this.gacha(); });
@@ -7760,7 +7779,7 @@ export class App {
       const bpool = bannerPool(this.m.roster, b.id, this.gachaTeam);
       const bp = bannerPrice(bpool, b.id);
       const claimsBefore = new Set(this.teamClaimList().map((c) => `${c.team}|${c.kind}`));
-      const res = pull(bpool, this.save, Number(el.dataset.pull) as 1 | 10 | 100, Math.random, { cost: bp.cost, multiCost: bp.multiCost, odds: rarityOdds(bpool, b.id, featuredMachine(serverNow()) === b.id), currency: b.id === 'evento' || b.id === 'bluelock' || b.id === 'sendokai' ? 'eventTokens' : 'tokens' });
+      const res = pull(bpool, this.save, Number(el.dataset.pull) as 1 | 10 | 100, Math.random, { cost: bp.cost, multiCost: bp.multiCost, odds: rarityOdds(bpool, b.id, featuredMachine(serverNow()) === b.id), currency: b.id === 'evento' || b.id === 'bluelock' || b.id === 'sendokai' || b.id === 'gta' ? 'eventTokens' : 'tokens' });
       if (!res) { this.pulling = false; return; }
       recordHistory(this.save, res);
       addCounter(this.save, 'news', res.filter((x) => x.isNew).length);

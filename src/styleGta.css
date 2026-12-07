@@ -4,7 +4,7 @@
 .gta-logo img.sd-iz { filter: drop-shadow(0 3px 0 #000a); }
 .m5-gta .m5-who { filter: drop-shadow(0 0 10px var(--aura, #ff4fb4)); }
 
-.gta-pres .panel { max-width: 640px; text-align: center; border: 2px solid #ff4fb4; overflow: hidden;
+.gta-pres .panel { max-width: 640px; max-height: calc(100vh - 24px); overflow-x: hidden; overflow-y: auto; text-align: center; border: 2px solid #ff4fb4;
   background: linear-gradient(180deg, #2a0a4aee 0%, #6a1a6aee 38%, #ff6a5aee 74%, #ffb04aee 100%); box-shadow: 0 0 48px #ff4fb488, inset 0 0 60px #1a062888; }
 .gta-pres .gta-kick { letter-spacing: 3px; color: #ffd6f0; font-size: 10px; }
 .gta-logo-big { display: flex; justify-content: center; margin: 8px 0 4px; animation: gtaIn .6s cubic-bezier(.2, 1.4, .4, 1) both; }
@@ -36,3 +36,15 @@
 .m5-gta .bl-logo img { height: 44px; width: auto; }
 .m5-gta .bl-logo .bl-x { font-size: 18px; }
 @media (max-width: 640px) { .m5-gta .bl-logo { display: none; } }
+.gta-cm { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; margin: 10px 0 0; border-radius: 10px; border: 2px solid #ffd23f; background: #2a1a00cc; }
+.gta-cm small { letter-spacing: 2px; font-size: 8px; color: #ffd23f; }
+.gta-cm b { color: #fff; font-size: 12px; text-shadow: 2px 2px 0 #000; }
+.gta-cm em { font-style: normal; font-size: 9px; line-height: 1.6; color: #fff3c4; }
+.m5-cm { display: flex; align-items: flex-end; }
+.m5-cm .m5-who { margin-left: -26px; filter: drop-shadow(0 0 8px #ffd23f); }
+.cm-cta { border-color: #ffd23f; }
+.cm-votes > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+@media (max-width: 640px) { .gta-cm .mug { zoom: .6; } }
+.gta-cm .gta-xmas { flex-wrap: nowrap; }
+.gta-cm .mug { zoom: .8; }
+@media (max-width: 640px) { .gta-cm .gta-xmas { flex-wrap: wrap; } .gta-cm .mug { zoom: .6; } }

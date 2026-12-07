@@ -38,6 +38,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
     summary: tr('El 12 de diciembre a las 15:00, cuando acaba la Temporada 1, llegan Jason y Lucia y la Temporada 2 navideña del pase.'),
     blocks: [
       { callout: 'nuevo', text: tr('La **3.1** sale el **12 de diciembre a las 15:00**, justo cuando termina la **Temporada 1** del pase.') },
+      { callout: 'info', text: tr('**Hoy, 7 de diciembre, a las 12:00**: el **Banner de la comunidad** con los **10 futbolistas más votados**, durante una semana y con **fichas normales** (30 la tirada, 300 la ×10).') },
       { h: tr('InaZurvivors x GTA VI'), icon: '🌴' },
       { p: tr('**Jason** y **Lucia**, **Míticos**, en su propio banner durante **una semana**. Se paga con **fichas de evento**: ve guardándolas, se ganan en Rango S o X.') },
       { list: [tr('**Golpe en Leonida**: gana **5 partidas en Rango A o más** con los dos en tu equipo y llévate el **Marco Vice City** y **150 fichas de evento**.'), tr('**Banner** de la colaboración por ganar 3 partidas mientras esté abierta y **Marco GTA VI** por tener a los dos.')] },
