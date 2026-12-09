@@ -20,7 +20,10 @@ const ALIASES: Record<string, string> = { 'Xene': 'Xavier Foster', 'Endou Mamoru
   'Super Zanark': 'Zanark Avalonic',
   // Temporada 2: the Christmas footballers are their bases (systems/navidad.ts NAVIDAD_BASE): never both on the team
   'Shawn Reno': 'Shawn Froste', 'Gazelle Cascanueces Real': 'Bryce Whitingale', 'Clear Mamá Noel': 'Clear', 'Shadow Robanavidades': 'Shadow Cimmerian',
-  'Scotty Elfo Travieso': 'Scott Banyan', 'Kevin Dragón de Canela': 'Kevin Dragonfly' };
+  'Scotty Elfo Travieso': 'Scott Banyan', 'Kevin Dragón de Canela': 'Kevin Dragonfly',
+  // Navidad y Reyes: the same, with their bases (systems/reyes.ts REYES_BASE)
+  'Tom Tió de Navidad': 'Tom Skipper', 'Xavier Flor de Nochebuena': 'Xavier Foster', 'Nathan Melchor': 'Nathan Swift', 'Caleb Gaspar': 'Caleb Stonewall',
+  'Robingo Baltasar': 'Mac Robingo' };
 /** the parts of a Miximax fusion, by the nickname the fusion uses */
 const FUSION_PART: Record<string, string> = {
   Aitor: 'Aitor Cazador', Arion: 'Arion Sherwind', Axel: 'Axel Blaze', Bailong: 'Bai Long', Caleb: 'Caleb Stonewall', Canon: 'Canon Evans',

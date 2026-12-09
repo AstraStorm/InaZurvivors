@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.21', date: '2026-12-09', title: 'Navidad y Reyes: Tom, Xavier, los tres Reyes Magos, la Cabalgata de Oriente y Jude Relojero',
+    features: ['Variantes 900710-900714 (tools/reyes_players.py; systems/reyes.ts, game/reyesEngine.ts, game/fxReyes.ts): Tom Tió de Navidad, Xavier Flor de Nochebuena, Nathan Melchor, Caleb Gaspar y Robingo Baltasar; dos técnicas propias y talento desde nivel 1 y una heredada real a 30 (Rodillo de Tronco, Descenso Estelar, Defensa múltiple, Engaño yoyó, Golpe de Samba).',
+      'Cofre de los Reyes (HUD, recipientes del autor vía tools/reyes_cofres.py): con Melchor, Gaspar y Baltasar en el campo, la primera técnica de cada uno enciende su ofrenda; con las tres, el siguiente tiro de Baltasar es la Cabalgata de Oriente (un lanzamiento, tres toques).',
+      'Jude Relojero, entrenador de banquillo (pasiva campanadas): una marca por supertécnica de campo o combinada; a las 12, −20 % de la recarga restante de las técnicas de campo que recargan. Sin fuente aún.',
+      'Regalo de Reyes (systems/reyesGift.ts, 6-1 → 13-1): los tres Reyes gratis, idempotente (bandera reyesGift + solo los que faltan); diapositiva, paso de «Qué hacer ahora» y aviso único.'],
+    fixes: [], visuals: [], balance: ['Cabalgata de Oriente ×2,2 del tiro sustituido (en QA el cofre se rellena casi cada dos tiros de Baltasar).'],
+  },
+  {
     version: '17.19', date: '2026-12-07', title: 'Temporada 2 navideña e InaZurvivors x GTA VI, programadas para el 12-12 15:00',
     features: ['Navideños 900700-900705 (tools/navidad_players.py; systems/navidad.ts, game/navidadEngine.ts, game/fxNavidad.ts): 12 técnicas y 6 talentos propios; Hillman Santa Claus entrenador (pasiva navidad).',
       'Temporada 2 del pase (12-12 15:00 → 12-01 15:00): Clear en la fila gratuita, el resto en la premium; banners y marcos dibujados por el autor (tools/navidad_pennants.py); migración season_t2.',

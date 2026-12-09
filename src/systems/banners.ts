@@ -11,6 +11,7 @@ import { sagaOf } from '../data/sagas';
 import { RARITY_WEIGHTS } from './gacha';
 import { tr } from '../i18n/i18n';
 import { NAVIDAD_EXCLUSIVE } from './navidad';
+import { REYES_EXCLUSIVE } from './reyes';
 import { COMMUNITY_BANNER } from './supportVote';
 
 // Fix 1.31: one machine per SAGA (author's request), priced by how likely its stars are; the eras stay for missions
@@ -117,7 +118,7 @@ export function bluelockFiller(roster: RosterEntry[]): RosterEntry[] {
 export function bannerPool(roster: RosterEntry[], banner: BannerId, team?: string): RosterEntry[] {
   // pre-2.0: «road» exclusives (Jaden Evans) come only from Road to Fútbol Frontier, never from a machine
   // 2.02: «proximamente» footballers can't be got anywhere yet; 2.1: «pase» ones only from the season pass
-  if (banner === 'evento') return roster.filter((p) => (p.exclusive && p.exclusive !== 'road' && p.exclusive !== 'bluelock' && p.exclusive !== 'sendokai' && p.exclusive !== 'proximamente' && p.exclusive !== 'pase' && p.exclusive !== ALIUS_EXCLUSIVE && p.exclusive !== NAVIDAD_EXCLUSIVE && p.exclusive !== 'gta') || (EVENT_FILLER_IDS.includes(p.id) && EVENT_FILLER.includes(p.rarity)));
+  if (banner === 'evento') return roster.filter((p) => (p.exclusive && p.exclusive !== 'road' && p.exclusive !== 'bluelock' && p.exclusive !== 'sendokai' && p.exclusive !== 'proximamente' && p.exclusive !== 'pase' && p.exclusive !== ALIUS_EXCLUSIVE && p.exclusive !== NAVIDAD_EXCLUSIVE && p.exclusive !== REYES_EXCLUSIVE && p.exclusive !== 'gta') || (EVENT_FILLER_IDS.includes(p.id) && EVENT_FILLER.includes(p.rarity)));
   // (author) InaZurvivors x BlueLock: its two footballers and the morralla
   if (banner === 'bluelock') return [...roster.filter((p) => p.exclusive === 'bluelock'), ...bluelockFiller(roster)];
   // 2.9: InaZurvivors x Desafío Sendokai, the same way

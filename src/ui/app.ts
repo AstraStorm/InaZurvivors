@@ -80,6 +80,8 @@ import { aliusRun, aliusStatus, originalOk, resonanceState, unlockedCount, type 
 import { aliusStones, aliusTier, aliusTierUp, awardAliusStones, originalSpares, tierCost, unlockAlius, undoUnlock } from '../systems/aliusSave';
 import { applyCoachPerks, COACH_BY_ID, COACH_PULL_CHANCE, COACHES, coachesOfMachine, rewardCoachesDue, coachRun, PASSIVE_ICON, passiveText as coachPassiveText, type CoachDef } from '../data/coaches';
 import { NAVIDAD_EXCLUSIVE, NAVIDAD_PLAYERS, navidadHidden } from '../systems/navidad';
+import { REYES_COACH, REYES_EXCLUSIVE } from '../systems/reyes';
+import { REYES_GIFT, claimReyesGift, reyesGiftClaimed, reyesGiftMissing, reyesGiftNext, reyesGiftOpen, reyesHidden } from '../systems/reyesGift';
 import { clashWith } from '../systems/identity';
 import { applyGtsLedger, canLeave, gtsBanned, gtsError, gtsSlots, gtsSpare, type GtsRow } from '../systems/gts';
 import { fmtNum, getLang, LANGS, locale, resolveLang, setLang, tr, type Lang } from '../i18n/i18n';
@@ -271,6 +273,8 @@ export class App {
     if (passPlayersHidden(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== 'pase' || !!save.owned[String(p.id)]);
     // Temporada 2: the Christmas footballers are a surprise until the second season opens (systems/navidad.ts)
     if (navidadHidden(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== NAVIDAD_EXCLUSIVE || !!save.owned[String(p.id)]);
+    // Navidad y Reyes: the Kings appear with their gift (6-1); Tom and Xavier until the author gives them a source (systems/reyesGift.ts)
+    m.roster = m.roster.filter((p) => p.exclusive !== REYES_EXCLUSIVE || !!save.owned[String(p.id)] || !reyesHidden(p.id, serverNow()));
     this.byId = new Map(m.roster.map((p) => [p.id, p]));
     setElementArt(m.elements); // author: the original element icons, in every menu from the start
     // the loading screen's runners: their sprites in the cache before the first run (ui/runLoader.ts)
@@ -1380,6 +1384,7 @@ export class App {
       if (go === 'squad') this.captainSelect();
       if (go === 'training') this.trainingField(); // v1.6
       if (go === 'coaches') this.coachesScreen(); // pre-2.0
+      if (go === 'reyes') this.reyesGiftModal(); // Navidad y Reyes
       if (go === 'alius') { if (aliusOpen(serverNow())) this.aliusAltar(); else this.launch30(true); } // 3.0: before the 25th, its teaser
       if (go === 'keshin') this.keshinScreen(); // 2.0
       if (go === 'duel') this.duelScreen(); // Modo Duelo
@@ -1443,6 +1448,8 @@ export class App {
     if (this.save.tutorial === 'pendiente' && this.save.onboardingDone) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.tutorial(); }, 400);
     // 2.9 (author: «que avise, próximamente nuevo banner, a la gente que entra»): once per visit while it is still a secret
     else if (sendokaiUpcoming(serverNow()) && this.save.onboardingDone && this.sdTeaserPending()) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.sendokaiTeaser(); }, 700);
+    // Navidad y Reyes: the gift, offered once when the menu opens while the Kings are still to be collected
+    else if (reyesGiftOpen(serverNow()) && reyesGiftMissing(this.save, serverNow()).length && !reyesGiftClaimed(this.save) && this.save.onboardingDone) this.afterIntros(() => this.reyesGiftModal());
     // (author: «una presentación de que la colabo sale el 12 con el pase»): once per browser until it opens
     else if (gtaUpcoming(serverNow()) && this.save.onboardingDone && this.gtaPresentationPending()) this.afterIntros(() => this.gtaPresentation());
     // (author: «que a cada uno le salga como un anuncio al entrar»): the celebration, its coin and the banner vote, once
@@ -1467,6 +1474,7 @@ export class App {
     if (claims) steps.push({ go: 'collection', icon: 'cards', text: tr('Recoge las recompensas de la Colección') });
     if (awakenCoins(this.save) && this.m.roster.some((p) => canAwaken(this.save, p))) steps.push({ go: 'awaken', icon: 'star', text: tr('Usa tu Moneda de Despertar: un HÉROE pasa a Campeón') });
     if (bingoActive(serverNow()) && stampable(bingoOf(this.save), serverNow()).length) steps.unshift({ go: 'bingo', icon: 'gift', text: tr('Bingo Inazuma: han salido números de tu cartón, ¡márcalos!') });
+    if (reyesGiftOpen(serverNow()) && reyesGiftMissing(this.save, serverNow()).length) steps.unshift({ go: 'reyes', icon: 'gift', text: tr('Regalo de Reyes: hoy te espera un Rey Mago, gratis') });
     if (aliusEventActive(serverNow()) && !aliusEventDone(this.save)) { // 3.0
       steps.unshift({ go: 'play', icon: 'star', text: tr('Reto de la Piedra Alius: gana {x1} partidas en rango A o más ({wins}/{x1}) y llévate {n} Piedras Alius · quedan {x2}', { x1: ALIUS_EVENT.wins, wins: aliusEventWins(this.save), n: ALIUS_EVENT.stones, x2: this.leftText(aliusEventLeftMs(serverNow())) }) });
     }
@@ -1507,6 +1515,9 @@ export class App {
     const sdArt = () => sendokaiLineup().map((id, i) => `<span class="m5-who${id === SENDOKAI_EVENT.star ? ' sd-main' : ''}" style="--i:${i};--aura:${SENDOKAI_EVENT.aura[id] ?? '#ffb02e'}">${this.mug(id, 128 as 64)}</span>`).join('');
     const slides: { kicker: string; title: string; text: string; cta: string; color: string; art: string; tag?: string; act: () => void }[] = [];
     const news = allNews(true, serverNow())[0];
+    // Navidad y Reyes: the Kings' gift, first while it can be collected
+    if (reyesGiftOpen(now) && reyesGiftMissing(this.save, now).length) slides.push({ kicker: tr('REGALO DE REYES'), title: tr('Los Reyes Magos'), text: tr('Melchor el 5, Gaspar el 6 y Baltasar el 7: un Rey Mago gratis cada día. Quedan {x1}.', { x1: this.leftText(Date.parse(REYES_GIFT.to) - +now) }),
+      cta: tr('¡Recoger!'), color: '#b8860b', tag: tr('GRATIS'), art: art(REYES_GIFT.players), act: () => this.reyesGiftModal() });
     if (thanksActive(now)) {
       const pool = bannerPool(this.m.roster, 'evento').filter((p) => p.exclusive);
       slides.push({ kicker: tr('BANNER ESPECIAL'), title: BANNERS.evento.label, text: BANNERS.evento.tagline, cta: tr('¡Fichar ahora!'), color: BANNERS.evento.color, tag: tr('LIMITADO'),
@@ -2786,7 +2797,8 @@ export class App {
     const owned = new Set(this.save.coaches?.owned ?? []), bench = this.save.coaches?.bench;
     const order = (c: CoachDef) => (owned.has(c.id) ? 0 : 100) - RARITY_ORDER.indexOf(c.rarity);
     const shown = COACHES.filter((c) => (c.machine !== 'sendokai' || owned.has(c.id) || !sendokaiUpcoming(serverNow())) // 2.9: a surprise until it opens
-      && (!c.altar || owned.has(c.id) || aliusOpen(serverNow()))); // 3.0: Lina Alius, the same
+      && (!c.altar || owned.has(c.id) || aliusOpen(serverNow())) // 3.0: Lina Alius, the same
+      && (c.id !== REYES_COACH || owned.has(c.id))); // Navidad y Reyes: Jude Relojero has no source yet (the author decides)
     const cards = [...shown].sort((a, b2) => order(a) - order(b2)).map((c) => {
       const own = owned.has(c.id);
       return `<div class="co-card r-${c.rarity}${own ? '' : ' locked'}${bench === c.id ? ' on' : ''}" style="--rc:${RARITY_COLOR[c.rarity]}">
@@ -6408,6 +6420,40 @@ export class App {
     } catch (e) { box.textContent = /forbidden/.test((e as Error).message) ? tr('No tienes permiso para ver este panel.') : tr('No se pudo cargar: {x1}', { x1: (e as Error).message }); }
   }
 
+  /** Navidad y Reyes: the Kings' gift (systems/reyesGift.ts). The claim is one synchronous call that sets the flag and adds only
+   *  the Kings not owned yet, so a double click, a reload or a retry never duplicates them */
+  private reyesGiftModal() {
+    const reyesOffering = (i: number, on: boolean) => `art/reyes/${['oro', 'incienso', 'mirra'][i]}_${on ? 'abierto' : 'cerrado'}.png`; // tools/reyes_cofres.py
+    if (document.querySelector('.reyes-gift')) return;
+    const kings = REYES_GIFT.players, names = [tr('Melchor, Rey del Oro'), tr('Gaspar de la Corona Torcida'), tr('Baltasar de Ámbar')];
+    const box = document.createElement('div');
+    box.className = 'tut-modal reyes-gift';
+    const state = () => { const missing = reyesGiftMissing(this.save, serverNow()).length; return { missing, open: reyesGiftOpen(serverNow()) }; };
+    const label = () => { const st = state(), next = reyesGiftNext(serverNow()); return st.missing && st.open ? tr('Recoger el regalo de hoy') : next ? tr('Vuelve mañana: llega otro Rey') : st.open || reyesGiftClaimed(this.save) ? tr('✔ Ya son tuyos') : tr('Regalo cerrado'); };
+    box.innerHTML = `<div class="panel"><div class="rg-crowns">♛ ♛ ♛</div><h2>${tr('Regalo de Reyes')}</h2>
+      <p>${tr('Un Rey Mago cada día, gratis: Melchor el 5, Gaspar el 6 y Baltasar el 7 de enero.')}</p>
+      <div class="rg-row">${kings.map((id, i) => { const day = REYES_GIFT.days[i], due = serverNow().getTime() >= Date.parse(day.from), own = !!this.save.owned[String(id)];
+        return `<figure class="rg-k rg-k${i}${due ? '' : ' rg-wait'}">${due || own ? this.mug(id, 72) : '<span class="mug rg-q" style="width:72px;height:72px">?</span>'}<img class="rg-of" src="${reyesOffering(i, due)}" alt=""><figcaption>${esc(names[i])}<br><small>${own ? tr('✔ Tuyo') : tr('{x1} de enero', { x1: 5 + i })}</small></figcaption></figure>`; }).join('')}</div>
+      <p class="rg-hint">${tr('Juntos en el campo llenan el <b>Cofre de los Reyes</b> (oro, incienso y mirra): con las tres ofrendas, el siguiente tiro de Baltasar es la <b>Cabalgata de Oriente</b>.')}</p>
+      <div class="tut-nav"><button class="btn small blue" id="rgclose">${tr('Cerrar')}</button><span class="spacer"></span><button class="btn" id="rgclaim">${label()}</button></div></div>`;
+    const claim = box.querySelector<HTMLButtonElement>('#rgclaim')!;
+    const sync = () => { const st = state(); claim.textContent = label(); claim.disabled = !st.missing || !st.open; };
+    sync();
+    box.querySelector('#rgclose')!.addEventListener('click', () => box.remove());
+    claim.addEventListener('click', () => {
+      claim.disabled = true;
+      const got = claimReyesGift(this.save, serverNow(), (id) => this.byId.get(id)?.rarity ?? 'legendario');
+      this.persist();
+      sync();
+      if (!got.length) return;
+      sfx('legend'); confetti(40);
+      this.toast(got.length > 1 ? tr('¡Los Reyes Magos ya están en tu colección!') : tr('¡Un Rey Mago se une a tu colección!'), 3500);
+      if (got.some((id) => !this.byId.has(id))) window.setTimeout(() => location.reload(), 1200); // the menu was loaded before the 6th: they were still hidden
+    });
+    document.body.appendChild(box);
+    sfx('reveal');
+  }
+
   private thanksNotice() {
     if (document.querySelector('.thanks-notice')) return;
     const stars = bannerPool(this.m.roster, 'evento').filter((p) => p.exclusive);
@@ -8960,6 +9006,24 @@ export class App {
   private lastHudHp: number | null = null;
   /** v1.7: last HUD state, for the pause screen (combined techniques still to learn) */
   private lastHud: HudState | null = null;
+  /** Navidad y Reyes: Jude Relojero's clock next to his portrait (one lens hand per mark, midnight and a gold flash at the
+   *  chime) and the Kings' chest with its three offerings (oro, incienso, mirra) while the trio is on the pitch */
+  private renderReyesHud(s: HudState) {
+    const reyesOffering = (i: number, on: boolean) => `art/reyes/${['oro', 'incienso', 'mirra'][i]}_${on ? 'abierto' : 'cerrado'}.png`; // tools/reyes_cofres.py
+    const r = s.reyes;
+    let el = document.getElementById('reyeshud');
+    if (!r || (!r.chest && !r.clock)) { el?.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'reyeshud'; el.className = 'reyes-hud'; (document.querySelector('#hud .cap-panel .vbars') ?? document.getElementById('hud'))?.appendChild(el); }
+    const clock = r.clock, chime = !!clock && s.now - clock.chimeAt < 0.9;
+    const lens = (marks: number) => `<span class="rh-lens"><i style="transform:rotate(${(marks / (clock?.max ?? 12)) * 360}deg)"></i></span>`;
+    const html = (clock ? `<div class="rh-jude${chime ? ' chime' : ''}" title="${esc(tr('La duodécima campanada: a las {x1} marcas, las técnicas que recargan recuperan parte de lo que les falta', { x1: clock.max }))}">`
+        + `<span class="rh-por" style="background-image:url(${this.coachTex(REYES_COACH)})"></span>${lens(chime ? 0 : clock.marks)}${lens(chime ? 0 : clock.marks)}`
+        + `<b>${chime ? '12' : clock.marks}<small>/${clock.max}</small></b></div>` : '')
+      + (r.chest ? `<div class="rh-chest${r.chest.ready ? ' ready' : ''}" title="${esc(tr('Cofre de los Reyes: la primera técnica de Melchor, Gaspar y Baltasar enciende su ofrenda; con las tres, el siguiente tiro de Baltasar es la Cabalgata de Oriente'))}">`
+        + `<small>${r.chest.ready ? tr('¡CABALGATA!') : tr('COFRE')}</small>${r.chest.lit.map((on, i) => `<img class="rh-of rh-of${i}${on ? ' on' : ''}" src="${reyesOffering(i, on)}" alt="">`).join('')}</div>` : '');
+    if (el.innerHTML !== html) el.innerHTML = html;
+  }
+
   private renderHud(s: HudState) {
     this.lastHud = s;
     const ch = document.getElementById('combohud');
@@ -9029,6 +9093,7 @@ export class App {
         + (co.meta.combos.length ? `<span class="ch-row">${co.meta.combos.map((c) => `<i class="ch-combo">🔗 ${esc(c.name)}${this.comboTag(c.name, c.level)}</i>`).join('')}</span>` : '');
       if (el.innerHTML !== html) el.innerHTML = html;
     }
+    this.renderReyesHud(s); // Navidad y Reyes
     stat('runtokens', s.runTokens ? `+${s.runTokens}` : '');
     // Fix 1.31: the synergies as big chips (icon, bonus, progress to the next step); a chip pops when it goes up
     const syn = s.synergies ?? [];

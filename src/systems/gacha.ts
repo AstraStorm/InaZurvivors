@@ -4,6 +4,7 @@ import { RARITY_ORDER } from '../data/manifest';
 import type { SaveData } from './save';
 import { rollWith } from './banners';
 import { nextStep } from './ascension';
+import { aliusDupesWanted } from './aliusSave';
 
 /** Prices in Fichas de Fichaje. */
 // Fix 1.23 (player feedback): round prices, easy to count; the ×10 keeps its guaranteed Épico or better
@@ -51,9 +52,11 @@ export function addCopy(save: SaveData, p: Pick<RosterEntry, 'id' | 'rarity'>): 
     save.owned[key] = { stars: 0, copies: 1, obtainedAt: new Date().toISOString() };
     return { isNew: true, stars: 0, refund: 0 };
   }
+  // BUG-44A61EE8: an Alius below 1ª categoría still pays his categories with the original's duplicates
+  const forAlius = aliusDupesWanted(save, p.id, p.rarity) > 0;
   owned.copies += 1;
   // 1.84 (author): stars are bought with coins only (stars.ts); a duplicate is for ascending, or coins
-  if (!nextStep(save, p)) { // nothing left to ascend: the copy turns into coins
+  if (!nextStep(save, p) && !forAlius) { // nothing left to ascend: the copy turns into coins
     const refund = DUPLICATE_REFUND_BY[p.rarity] ?? DUPLICATE_REFUND;
     save.coins += refund;
     return { isNew: false, stars: owned.stars, refund };

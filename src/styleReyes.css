@@ -1,0 +1,42 @@
+/* Navidad y Reyes: Jude Relojero's clock and the Kings' chest in the run HUD, and the Kings' gift (ui/app.ts renderReyesHud, reyesGiftModal) */
+.reyes-hud { margin-top: 4px; display: flex; gap: 6px; align-items: stretch; pointer-events: none; }
+.reyes-hud .rh-jude { display: flex; align-items: center; gap: 3px; padding: 3px 7px 3px 3px; border-radius: 8px; background: #1a1206e0; border: 2px solid #d8b04888; transition: box-shadow .2s, border-color .2s; }
+.reyes-hud .rh-por { width: 28px; height: 28px; border-radius: 6px; background: #2a1a0a center / cover no-repeat; image-rendering: pixelated; border: 1px solid #d8b048; }
+.reyes-hud .rh-lens { position: relative; width: 14px; height: 14px; border-radius: 50%; background: #f4ead0; border: 2px solid #d8b048; box-shadow: inset 0 0 0 1px #8a6a20; }
+.reyes-hud .rh-lens i { position: absolute; left: 50%; top: 1px; width: 2px; height: 5px; margin-left: -1px; background: #222; transform-origin: 50% 5px; transition: transform .25s; }
+.reyes-hud .rh-jude b { font-size: 10px; color: #ffe08a; min-width: 2.6em; text-align: right; }
+.reyes-hud .rh-jude b small { font-size: 7px; color: #c8a860; }
+.reyes-hud .rh-jude.chime { border-color: #ffcf3a; box-shadow: 0 0 12px #ffcf3acc, inset 0 0 8px #ffcf3a66; animation: rh-chime .9s ease-out; }
+.reyes-hud .rh-jude.chime .rh-lens { background: #fff6c8; box-shadow: 0 0 6px #ffcf3a; }
+@keyframes rh-chime { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.reyes-hud .rh-chest { display: flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 8px; background: #2a1408e0; border: 2px solid #9a5a08aa; }
+.reyes-hud .rh-chest small { font-size: 7px; color: #ffcf8a; margin-right: 2px; }
+.reyes-hud .rh-of { height: 22px; width: auto; opacity: .75; transition: transform .25s, filter .25s, opacity .25s; }
+.reyes-hud .rh-of.on { opacity: 1; transform: scale(1.12); }
+.reyes-hud .rh-of0.on { filter: drop-shadow(0 0 4px #ffcf3a); }
+.reyes-hud .rh-of1.on { filter: drop-shadow(0 0 4px #b88aff); }
+.reyes-hud .rh-of2.on { filter: drop-shadow(0 0 4px #ffb028); }
+.reyes-hud .rh-chest.ready { border-color: #ffcf3a; animation: rh-ready 1s ease-in-out infinite alternate; }
+.reyes-hud .rh-chest.ready small { color: #fff3b0; }
+@keyframes rh-ready { from { box-shadow: 0 0 4px #ffcf3a88; } to { box-shadow: 0 0 14px #ffcf3a; } }
+@media (max-width: 760px) {
+  .reyes-hud { margin-top: 3px; gap: 4px; }
+  .reyes-hud .rh-por { width: 20px; height: 20px; }
+  .reyes-hud .rh-chest small { display: none; }
+}
+
+.reyes-gift .panel { max-width: 460px; text-align: center; background: linear-gradient(180deg, #2a1206, #120a04); border: 3px solid #d8b048; }
+.reyes-gift .rg-crowns { font-size: 26px; color: #ffcf3a; letter-spacing: 8px; text-shadow: 0 0 10px #ffcf3a88; }
+.reyes-gift h2 { color: #ffe08a; }
+.reyes-gift .rg-row { display: flex; justify-content: center; gap: 12px; margin: 10px 0; flex-wrap: wrap; }
+.reyes-gift .rg-k { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 110px; }
+.reyes-gift .rg-k .mug { border-radius: 10px; border: 2px solid; image-rendering: pixelated; }
+.reyes-gift .rg-k0 .mug { border-color: #ffcf3a; box-shadow: 0 0 10px #ffcf3a88; }
+.reyes-gift .rg-k1 .mug { border-color: #9a5ad8; box-shadow: 0 0 10px #9a5ad888; }
+.reyes-gift .rg-k2 .mug { border-color: #ffb028; box-shadow: 0 0 10px #ffb02888; }
+.reyes-gift .rg-of { height: 34px; width: auto; margin-top: -14px; filter: drop-shadow(0 2px 2px #0008); }
+.reyes-gift figcaption { font-size: 9px; line-height: 1.3; color: #ffe8c0; }
+.reyes-gift .rg-wait { opacity: .7; }
+.reyes-gift .rg-q { display: inline-flex; align-items: center; justify-content: center; font-size: 30px; color: #ffcf3a; background: #0006; border-radius: 10px; border: 2px dashed #d8b04888; }
+.reyes-gift figcaption small { color: #ffcf8a; }
+.reyes-gift .rg-hint { font-size: 10px; color: #e8d8b8; }

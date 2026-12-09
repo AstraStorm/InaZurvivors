@@ -42,7 +42,7 @@ describe('Temporada 2: the drawn banners and frames in the pass', () => {
     const d = season2Draft();
     const who = (row: typeof d.normal) => [...new Set(row.filter((r) => r.kind === 'jugador').map((r) => (r as { id: number }).id))].sort();
     expect(who(d.normal)).toEqual([900702]);
-    expect(who(d.premium)).toEqual([900700, 900701, 900703, 900704, 900705]);
+    expect(who(d.premium)).toEqual([900700, 900701, 900703, 900704, 900705, 900710, 900711]); // Navidad y Reyes: Tom and Xavier too (tests/reyes.test.ts)
     expect(d.premium[0]).toEqual({ kind: 'jugador', id: 900701 });
     expect(d.premium[99]).toEqual({ kind: 'jugador', id: 900700 });
     const copies = (row: typeof d.normal, id: number) => row.filter((r) => r.kind === 'jugador' && r.id === id).length;
@@ -60,7 +60,8 @@ describe('Temporada 2: active from the end of T1, the server with the same table
     expect(seasonStart(t2)).toBe(seasonEnd(SEASONS[0]));
     expect(seasonStart(t2)).toBe(Date.parse(NAVIDAD_REVEAL)); // the Christmas ones appear with it
     const sql = readFileSync('supabase/migrations/20261207000000_season_t2.sql', 'utf-8');
-    for (const track of ['normal', 'premium'] as const) t2[track].forEach((r, i) => expect(sql, `${track} ${i + 1}`).toContain(`('T2', '${track}', ${i + 1}, '${JSON.stringify(r)}')`));
+    const later = readFileSync('supabase/migrations/20261209000000_season_t2_reyes.sql', 'utf-8'); // Navidad y Reyes: the rows it rewrites
+    for (const track of ['normal', 'premium'] as const) t2[track].forEach((r, i) => { const row = `('T2', '${track}', ${i + 1}, '${JSON.stringify(r)}')`; expect(sql.includes(row) || later.includes(row), `${track} ${i + 1}`).toBe(true); });
     for (const id of NAVIDAD_PLAYERS) expect(sql).toContain(String(id));
   });
 });

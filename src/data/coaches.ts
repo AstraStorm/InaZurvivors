@@ -10,6 +10,7 @@ import type { FormationId } from '../systems/formations';
 import type { BannerId } from '../systems/banners';
 import type { Rarity } from './manifest';
 import { NAVIDAD_COACH, NAVIDAD_PLAYERS } from '../systems/navidad';
+import { CHIME, REYES_COACH } from '../systems/reyes';
 
 export type CoachPassive =
   | { kind: 'formacion'; formation: FormationId; damage: number; taken: number }
@@ -28,7 +29,10 @@ export type CoachPassive =
    *  the rival closest to the captain and clears the ground round him (`kickDamage` × the captain's basic damage); Entrega
    *  urgente: a caught ball brings the next kick `urgent` closer (once a sack); Espíritu navideño: the Christmas
    *  footballers deal `perPlayer` more for every one of them on the pitch (up to `maxBonus`) */
-  | { kind: 'navidad'; sackEvery: number; sackSec: number; kickEvery: number; kickDamage: number; urgent: number; players: number[]; perPlayer: number; maxBonus: number };
+  | { kind: 'navidad'; sackEvery: number; sackSec: number; kickEvery: number; kickDamage: number; urgent: number; players: number[]; perPlayer: number; maxBonus: number }
+  /** Navidad y Reyes: Jude Relojero (game/reyesEngine.ts). La duodécima campanada: every field supertechnique cast moves his clock
+   *  one mark; at `marks` it chimes, cuts `cut` of the cooldown left of every field technique still recharging and starts again */
+  | { kind: 'campanadas'; marks: number; cut: number };
 
 export interface CoachDef {
   id: string; name: string; team: string; rarity: Rarity; machine: BannerId;
@@ -89,6 +93,11 @@ export const COACHES: CoachDef[] = [
   { id: NAVIDAD_COACH, name: 'Hillman Santa Claus', team: 'Navidad', rarity: 'legendario', machine: 'ff', reward: NAVIDAD_PLAYERS,
     quote: tr('Este año el viejo del ramen reparte algo más que fideos: un saco lleno de balones.'),
     passives: [{ kind: 'navidad', sackEvery: 9, sackSec: 7, kickEvery: 12, kickDamage: 2.5, urgent: 0.5, players: NAVIDAD_PLAYERS, perPlayer: 0.06, maxBonus: 0.3 }] },
+  // Navidad y Reyes (author: «una sola pasiva: La duodécima campanada»): from the bench, the five field places stay free. No
+  // machine gives him (`reward: []` never comes due either): the author decides where he comes from
+  { id: REYES_COACH, name: 'Jude Relojero', team: 'Navidad y Reyes', rarity: 'legendario', machine: 'ff', reward: [],
+    quote: tr('Relojero de las Doce Campanadas: cuenta cada jugada hasta que el reloj da la medianoche.'),
+    passives: [{ kind: 'campanadas', marks: CHIME.marks, cut: CHIME.cut }] },
 ];
 export const COACH_BY_ID = new Map(COACHES.map((c) => [c.id, c]));
 
@@ -96,7 +105,7 @@ export const COACH_BY_ID = new Map(COACHES.map((c) => [c.id, c]));
 export const COACH_PULL_CHANCE = 0.02;
 export const coachesOfMachine = (m: BannerId) => COACHES.filter((c) => c.machine === m && !c.reward && !c.altar);
 /** 2.9: the reward coaches whose footballers are all owned and who aren't yet */
-export const rewardCoachesDue = (owned: (id: number) => boolean, have: string[]) => COACHES.filter((c) => c.reward && !have.includes(c.id) && c.reward.every(owned));
+export const rewardCoachesDue = (owned: (id: number) => boolean, have: string[]) => COACHES.filter((c) => c.reward?.length && !have.includes(c.id) && c.reward.every(owned));
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const FORMATION_LABEL: Record<string, string> = { ofensiva: tr('ofensiva'), equilibrada: tr('equilibrada'), defensiva: tr('defensiva') };
@@ -110,15 +119,18 @@ export function passiveText(p: CoachPassive): string {
     case 'combinadas': return tr('+{pct} daño de las técnicas combinadas', { pct: pct(p.damage) });
     case 'alius': return tr('Los futbolistas Alius en el campo atacan un {pct} más rápido (no cuenta para la Resonancia Alius)', { pct: pct(p.attackSpeed) });
     case 'navidad': return tr('Saco de Santa cada {x1} s: atrapa el siguiente balón rival. Saque del Polo Norte cada {x2} s: despeja la zona del capitán; si el saco atrapa un balón, el saque llega un {x3} antes. Los navideños hacen +{x4} de daño por cada navideño en el campo (máx. +{x5})', { x1: p.sackEvery, x2: p.kickEvery, x3: pct(p.urgent), x4: pct(p.perPlayer), x5: pct(p.maxBonus) });
+    case 'campanadas': return tr('La duodécima campanada: cada supertécnica de un jugador de campo avanza una marca su reloj. A las {x1}, suena la campanada: las técnicas de campo que estén recargando recuperan un {x2} de lo que les falta y el reloj vuelve a 0', { x1: p.marks, x2: pct(p.cut) });
     case 'sendokai': return tr('Formación {x1}: con los {n} de Desafío Sendokai en el campo, +{x2} daño y −{x3} daño recibido; menos por cada uno que falte y {x4} sin ninguno (las Auras no cuentan)', { x1: FORMATION_LABEL[p.formation], n: p.players.length, x2: pct(p.damage), x3: pct(p.taken), x4: `${(p.least * 100).toLocaleString(locale())}%` });
   }
 }
-export const PASSIVE_ICON: Record<CoachPassive['kind'], string> = { formacion: '▦', objetos: '✪', afinidad: '◆', dano: '⚔', defensa: '⛨', combinadas: '🔗', sendokai: '✦', alius: '◈', navidad: '❄' };
+export const PASSIVE_ICON: Record<CoachPassive['kind'], string> = { formacion: '▦', objetos: '✪', afinidad: '◆', dano: '⚔', defensa: '⛨', combinadas: '🔗', sendokai: '✦', alius: '◈', navidad: '❄', campanadas: '🕛' };
 
 /** what the run needs from the equipped coach (ArenaScene: formation and element; the rest goes into the perks) */
 export interface CoachRun { id: string; formation: { id: FormationId; damage: number; taken: number } | null; element: { element: string; damage: number } | null;
   /** Temporada 2: Hillman Santa Claus's bench (game/navidadEngine.ts) */
-  navidad?: Omit<Extract<CoachPassive, { kind: 'navidad' }>, 'kind'> }
+  navidad?: Omit<Extract<CoachPassive, { kind: 'navidad' }>, 'kind'>;
+  /** Navidad y Reyes: Jude Relojero's clock (game/reyesEngine.ts) */
+  campanadas?: { marks: number; cut: number } }
 /** 2.9: Tampo's bonus with `n` of his footballers on the pitch */
 export function sendokaiBonus(p: Extract<CoachPassive, { kind: 'sendokai' }>, n: number) {
   const k = Math.min(n, p.players.length) / p.players.length;
@@ -132,8 +144,9 @@ export function coachRun(def: CoachDef | undefined, field: number[] = []): Coach
   const s = def.passives.find((p) => p.kind === 'sendokai') as Extract<CoachPassive, { kind: 'sendokai' }> | undefined;
   const sb = s ? sendokaiBonus(s, s.players.filter((id) => field.includes(id)).length) : null;
   const x = def.passives.find((p) => p.kind === 'navidad') as Extract<CoachPassive, { kind: 'navidad' }> | undefined;
+  const j = def.passives.find((p) => p.kind === 'campanadas') as Extract<CoachPassive, { kind: 'campanadas' }> | undefined;
   return { id: def.id, formation: f ? { id: f.formation, damage: f.damage, taken: f.taken } : s && sb ? { id: s.formation, damage: sb.damage, taken: sb.taken } : null,
-    element: e ? { element: e.element, damage: e.damage } : null, ...(x ? { navidad: { ...x } } : {}) };
+    element: e ? { element: e.element, damage: e.damage } : null, ...(x ? { navidad: { ...x } } : {}), ...(j ? { campanadas: { marks: j.marks, cut: j.cut } } : {}) };
 }
 /** the passives that are plain perk changes (damage, defence, combos, rare items) */
 export function applyCoachPerks(def: CoachDef | undefined, perks: { damageMult: number; damageTakenMult: number; comboMult: number; specialLuck: number }) {

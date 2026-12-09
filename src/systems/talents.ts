@@ -7,6 +7,7 @@ import type { RosterEntry, TechType } from '../data/manifest';
 import { tr } from '../i18n/i18n';
 import { tEl } from '../i18n/data';
 import { XMAS_TALENTS } from './navidad';
+import { REYES_TALENTS } from './reyes';
 
 export interface TalentFx {
   speed: number; regen: number; crit: number; luck: number; xp: number; cooldown: number; shield: number; elemental: number;
@@ -29,6 +30,12 @@ export const emptyFx = (): TalentFx => ({ speed: 0, regen: 0, crit: 0, luck: 0, 
 const XMAS_FX: Record<number, (f: TalentFx, k: number) => void> = {
   990121: (f, k) => addType(f, 'tiro', 0.04 * k), 990122: (f, k) => addElem(f, 'Aire', 0.04 * k), 990123: (f, k) => { f.regen += 0.001 * k; },
   990124: (f, k) => { f.curse += 0.04 * k; }, 990125: (f, k) => { f.stun += 0.04 * k; }, 990126: (f, k) => addElem(f, 'Fuego', 0.04 * k),
+};
+/** Navidad y Reyes: the same small passive for each talent: Tom regeneration, Xavier Fire, Nathan less damage taken, Caleb
+ *  curses (his crooked crown), Robingo shots */
+const REYES_FX: Record<number, (f: TalentFx, k: number) => void> = {
+  990151: (f, k) => { f.regen += 0.0012 * k; }, 990152: (f, k) => addElem(f, 'Fuego', 0.05 * k), 990153: (f, k) => { f.shield += 0.01 * k; },
+  990154: (f, k) => { f.curse += 0.05 * k; }, 990155: (f, k) => addType(f, 'tiro', 0.05 * k),
 };
 /** `custom`: a talent whose effect lives in the arena (Temporada 2, game/navidadEngine.ts), described by its own text */
 type Effect = { name: string; text: string; apply(f: TalentFx, k: number): void; custom?: (k: number) => string };
@@ -76,6 +83,8 @@ export const TALENTS: Record<number, Effect> = {
   81: { name: '¡Como la montaña!', text: tr('+12% daño de técnicas de Montaña'), apply: (f, k) => addElem(f, 'Montaña', 0.12 * k) },
   // Temporada 2: the Christmas footballers' talents (systems/navidad.ts), effects in the arena
   ...Object.fromEntries(Object.entries(XMAS_TALENTS).map(([id, t]) => [id, { name: t.name, text: t.text(1), apply: XMAS_FX[Number(id)], custom: t.text }])),
+  // Navidad y Reyes: the same for Tom, Xavier and the Kings (systems/reyes.ts), effects in game/reyesEngine.ts
+  ...Object.fromEntries(Object.entries(REYES_TALENTS).map(([id, t]) => [id, { name: t.name, text: t.text(1), apply: REYES_FX[Number(id)], custom: t.text }])),
 };
 
 /** Technique level adds a quarter of the base effect per level. */

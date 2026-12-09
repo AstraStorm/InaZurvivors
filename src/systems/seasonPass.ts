@@ -113,6 +113,9 @@ export const SEASON2_FREE_COPY_LEVELS = [35, 65, 85, 115];
 export const SEASON2_FIRST = 900701;
 export const SEASON2_STAR = 900700;
 export const SEASON2_TURNS = [900703, 900704, 900705, 900701];
+/** Navidad y Reyes (author: «en el pase»): Tom Tió de Navidad and Xavier Flor de Nochebuena on the premium row, ten copies each
+ *  like the other Christmas ones, on its 20-fichas levels: Tom on 3, 13 … 93, Xavier on 7, 17 … 97 (systems/reyes.ts) */
+export const SEASON2_EXTRA: Record<number, number> = Object.fromEntries(Array.from({ length: 10 }, (_, k) => [[3 + k * 10, 900710], [7 + k * 10, 900711]]).flat());
 export function season2Draft(): Pick<SeasonDef, 'normal' | 'premium' | 'stars'> {
   const normal: SeasonReward[] = [], premium: SeasonReward[] = [];
   const n: Record<number, SeasonReward> = { ...SEASON2_PENNANTS.normal, 100: { kind: 'eg', n: 2 }, 125: { kind: 'eg', n: 3 },
@@ -120,7 +123,8 @@ export function season2Draft(): Pick<SeasonDef, 'normal' | 'premium' | 'stars'> 
   const turns = Array.from({ length: 99 }, (_, k) => k + 1).filter((lv) => lv % 2 === 0 && lv % 5 !== 0);
   const pr: Record<number, SeasonReward> = { ...SEASON2_PENNANTS.premium, 1: { kind: 'jugador', id: SEASON2_FIRST }, 100: { kind: 'jugador', id: SEASON2_STAR },
     ...Object.fromEntries([105, 110, 115, 120, 125].map((lv) => [lv, { kind: 'jugador', id: SEASON2_STAR } as SeasonReward])),
-    ...Object.fromEntries(turns.map((lv, k) => [lv, { kind: 'jugador', id: SEASON2_TURNS[k % SEASON2_TURNS.length] } as SeasonReward])) };
+    ...Object.fromEntries(turns.map((lv, k) => [lv, { kind: 'jugador', id: SEASON2_TURNS[k % SEASON2_TURNS.length] } as SeasonReward])),
+    ...Object.fromEntries(Object.entries(SEASON2_EXTRA).map(([lv, id]) => [lv, { kind: 'jugador', id } as SeasonReward])) };
   for (let lv = 1; lv <= LEVELS; lv++) { // the same filler as T1
     normal.push(n[lv] ?? (lv % 20 === 10 ? { kind: 'multi' } : lv % 5 === 0 ? { kind: 'fichas', n: 30 } : { kind: 'monedas', n: 1000 }));
     premium.push(pr[lv] ?? (lv % 10 === 0 ? { kind: 'eg', n: 1 } : lv % 5 === 0 ? { kind: 'multi' } : lv % 2 ? { kind: 'fichas', n: 20 } : { kind: 'monedas', n: 3000 }));

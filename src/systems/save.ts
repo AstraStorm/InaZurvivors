@@ -102,6 +102,8 @@ export interface SaveData {
   /** InaZurvivors x GTA VI: the same, and its mini event «Golpe en Leonida» (wins with the duo on rank A+, done once) */
   gtaWins?: number;
   gtaHeist?: { wins: number; done: boolean };
+  /** Navidad y Reyes: the id of the Kings' gift already claimed (systems/reyes.ts REYES_GIFT) */
+  reyesGift?: string;
   /** the thank-you notice of the Banner de agradecimiento was closed */
   thanksSeen?: boolean;
   /** v1.5: achievements already announced with the «¡LOGRO!» banner (each one only once) */
@@ -417,6 +419,7 @@ export function validate(s: SaveData): SaveData {
   if (!s.gtaWins) delete s.gtaWins;
   if (s.gtaHeist && typeof s.gtaHeist === 'object') s.gtaHeist = { wins: Math.max(0, Math.min(5, Math.floor(num(s.gtaHeist.wins, 0)))), done: s.gtaHeist.done === true };
   else delete s.gtaHeist;
+  if (typeof s.reyesGift !== 'string' || !s.reyesGift) delete s.reyesGift;
   // 2.0: spirit levels 1-6 by footballer id (which footballers really have one is checked where it is used, keshin.ts)
   const ks: Record<string, number> = {};
   for (const [k, v] of Object.entries(obj(s.keshin) ?? {})) { const lv = Math.min(6, Math.max(0, Math.floor(num(v, 0)))); if (/^\d+$/.test(k) && lv) ks[k] = lv; }

@@ -9,7 +9,7 @@
  *   it too). His repertoire purchases and warrior spirit level mirror the original's the same way.
  * - At most ALIUS_CONFIG.maxEquipped Alius footballers in the squad of seven plus the Auras; extra ones are dropped.
  */
-import { ALIUS, ALIUS_BY_ID, ALIUS_BY_KEY, ALIUS_CONFIG, ALIUS_PLAYERS, LINA_COACH, isAliusId, type AliusTier } from '../data/alius';
+import { ALIUS, ALIUS_BY_ID, ALIUS_BY_KEY, ALIUS_OF_BASE, ALIUS_CONFIG, ALIUS_PLAYERS, LINA_COACH, isAliusId, type AliusTier } from '../data/alius';
 import type { SaveData } from './save';
 
 /** `tiers`: category of each unlocked Alius above the 3ª he starts at (2 or 1); absent = 3ª */
@@ -167,6 +167,15 @@ export const originalSpares = (s: SaveData, baseId: number) => {
   const o = s.owned[String(baseId)];
   return o ? Math.max(0, o.copies - 1 - (o.spent ?? 0)) : 0;
 };
+/** BUG-44A61EE8: duplicates of an original his Alius still needs for the categories left (beyond the ones already
+ *  spare), so a maxed original keeps them instead of turning them into coins */
+export function aliusDupesWanted(s: SaveData, baseId: number, baseRarity: string): number {
+  const a = ALIUS_OF_BASE.get(baseId);
+  if (!a || !s.owned[String(baseId)]) return 0;
+  let need = 0;
+  for (let tier = aliusTier(s, a.key); tier > 1; tier--) need += tierCost(baseRarity, tier as AliusTier) ?? 0;
+  return Math.max(0, need - originalSpares(s, baseId));
+}
 export type TierResult = { ok: true; tier: AliusTier } | { ok: false; why: string };
 /** One category up, paid with duplicates of the original (counted as spent, like an ascension); checks first. */
 export function aliusTierUp(s: SaveData, key: string, baseRarity: string): TierResult {

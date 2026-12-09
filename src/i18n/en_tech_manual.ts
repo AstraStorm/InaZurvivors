@@ -17,6 +17,8 @@ export const EN_TECH_MANUAL: Record<string, string> = {
   'Tormenta ardiente': 'Blazing Storm', 'Tornillo ardiente': 'Burning Screw', 'Trama': 'Scheme', 'Tuya-mía doble': 'Double One-Two',
   'Vendimia': 'Harvest', 'Zapatazo dual': 'Dual Shot', 'Zigzag chispeante': 'Zigzag Spark', 'Zona de seguridad': 'Safe Zone',
   'Tenkuu Otoshi': 'Sky Drop', 'Tatsumaki Otoshi': 'Tornado Drop', 'Fuusen Gum': 'Bubble Gum',
+  // Navidad y Reyes: original moves of the event, my names
+  "Tronco de Navidad": "Christmas Log", "¡Caga, Tió!": "Poop, Log!", "Raíz escarlata": "Scarlet Root", "Cometa de Pascua": "Poinsettia Comet", "Guardia de la corona": "Crown's Guard", "Cabalgata dorada": "Golden Cavalcade", "Incensario real": "Royal Censer", "Asistencia a contrapié": "Wrong-Foot Assist", "Ámbar imperial": "Imperial Amber", "Ginga de Baltasar": "Balthazar's Ginga", "El último regalo": "The Last Present", "Segunda floración": "Second Bloom", "Paso de rey": "King's Step", "Juego sucio de Gaspar": "Caspar's Dirty Play", "Ofrenda de mirra": "Myrrh Offering", "Cabalgata de Oriente": "Eastern Cavalcade",
 };
 
 /** the talents (systems/talents.ts), by their Spanish name */

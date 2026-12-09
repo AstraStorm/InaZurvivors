@@ -50,7 +50,7 @@ describe('registry', () => {
       expect(art?.head, a.key).toBeTruthy();
       const out = fs.readFileSync(`public/${art!.head}`);
       expect(out.readUInt32BE(16)).toBe(64); expect(out.readUInt32BE(20)).toBe(64); // PNG IHDR width/height
-      const src = `D:/Sprites Inazuma/Alius/${a.file}`;
+      const src = `C:/Users/axelc/Sprites Inazuma/Alius/${a.file}`;
       if (fs.existsSync(src)) expect(out.equals(fs.readFileSync(src))).toBe(true);
       if (a.id !== undefined) expect(fs.existsSync(`public/${art!.bust}`), a.key).toBe(true);
     }
@@ -417,5 +417,23 @@ describe('3.0: the Altar opens on 25 November at 12:00 (Spain)', () => {
     expect(aliusOpen(Date.parse('2026-11-25T12:00:00+01:00'))).toBe(true);
     expect(aliusLeftMs(Date.parse('2026-11-24T12:00:00+01:00'))).toBe(86_400_000);
     expect(releaseByVersion('3.0')?.from).toBe(ALIUS_OPEN_AT); // the news and the version stamp open with the Altar
+  });
+});
+
+describe('BUG-44A61EE8: duplicates of a maxed original', () => {
+  it('kept while his Alius still climbs categories, coins once he is at 1ª', async () => {
+    const { addCopy } = await import('../src/systems/gacha');
+    const s = newSave([], null);
+    // Byron Love (157, Leyenda) at CAMPEÓN++, nothing left to ascend; Byron Alius unlocked at 3ª
+    s.owned['157'] = { stars: 5, copies: 7, spent: 6, champion: 3, obtainedAt: '2026-11-13T00:00:00Z' };
+    s.alius = { stones: 0, unlocked: ['byron'] };
+    const byron = { id: 157, rarity: 'leyenda' as const };
+    expect(nextStep(s, byron as RosterEntry)).toBeNull();
+    const [c3, c1] = ALIUS_CONFIG.tierCost.leyenda;
+    for (let i = 0; i < c3 + c1; i++) expect(addCopy(s, byron).refund).toBe(0);
+    expect(addCopy(s, byron).refund).toBeGreaterThan(0); // enough spare for both categories: the next one is coins
+    expect(aliusTierUp(s, 'byron', 'leyenda').ok).toBe(true);
+    expect(aliusTierUp(s, 'byron', 'leyenda').ok).toBe(true);
+    expect(addCopy(s, byron).refund).toBeGreaterThan(0);
   });
 });

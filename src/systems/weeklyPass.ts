@@ -14,6 +14,7 @@ import { dayKey } from './missions';
 import type { SaveData } from './save';
 import { tr } from '../i18n/i18n';
 import { NAVIDAD_EXCLUSIVE } from './navidad';
+import { REYES_EXCLUSIVE } from './reyes';
 
 /** what a day gives: fichas, coins and/or a footballer; `kind` is the main one (its art), `tier` marks the big days */
 export interface PassReward {
@@ -54,7 +55,7 @@ export function passStatus(s: SaveData, now: Date) {
 }
 
 export function rollPassPlayer(pool: RosterEntry[], odds: Partial<Record<Rarity, number>>, rng: () => number): RosterEntry | null {
-  pool = pool.filter((p) => p.exclusive !== NAVIDAD_EXCLUSIVE); // Temporada 2: the author decides where the Christmas ones come from
+  pool = pool.filter((p) => p.exclusive !== NAVIDAD_EXCLUSIVE && p.exclusive !== REYES_EXCLUSIVE); // Temporada 2 / Navidad y Reyes: the author decides where they come from
   const present = RARITY_ORDER.filter((r) => (odds[r] ?? 0) > 0 && pool.some((p) => p.rarity === r));
   if (!present.length) return null;
   const total = present.reduce((a, r) => a + (odds[r] ?? 0), 0);

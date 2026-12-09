@@ -94,6 +94,8 @@ import { HAPTIC } from './haptics';
 import { capFps } from '../systems/perf';
 import { NavidadEngine } from './navidadEngine';
 import { isXmasTech } from '../systems/navidad';
+import { ReyesEngine } from './reyesEngine';
+import { isReyesTech } from '../systems/reyes';
 
 export interface HudTech { name: string; type: Technique['type']; level: number; evolution: string; cd: number; /** v1.5: inherited from the Aura */ aura?: boolean; /** v1.7: combined technique that needs this one higher */ combo?: string; /** 1.83: the level it needs */ comboNeed?: number }
 export interface HudMember { id: number; techs: (HudTech | null)[]; /** v1.5 */ aura?: { id: number; name: string } | null }
@@ -104,6 +106,8 @@ export interface HudState {
   buffs: { id: BuffId; left: number; total: number; label?: string }[];
   /** 3.0: the Piedra Alius team states (Resonancia, barrier, protections, charges) */
   alius?: { label: string; left: number; total: number }[];
+  /** Navidad y Reyes: the Kings' chest (only with the three Kings on the pitch) and Jude Relojero's clock (only with him on the bench) */
+  reyes?: { chest: { lit: boolean[]; ready: boolean } | null; clock: { marks: number; max: number; chimeAt: number } | null };
   runCoins: number; runTokens: number; shield: number;
   resonance: { element: string; bonus: number }[];
   /** Fix 1.31: every team synergy with its progress (synergy.ts), for the big HUD panel */
@@ -362,6 +366,8 @@ export class ArenaScene extends Phaser.Scene {
   private alius: AliusEngine<Enemy, Member> | null = null;
   /** Temporada 2: the Christmas techniques, their talents and Hillman Santa Claus (game/navidadEngine.ts) */
   private xmas: NavidadEngine<Enemy, Member> | null = null;
+  /** Navidad y Reyes: Tom, Xavier, the three Kings, their chest and Jude Relojero's clock (game/reyesEngine.ts) */
+  private reyes: ReyesEngine<Enemy, Member> | null = null;
   /** 3.0: what the Alius leave on the pitch every frame: under the players (auras, slows, the field) and over them (marks, orbs, shields) */
   private alGfx: { ground: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics } | null = null;
   private hitBy: Member | null = null;
@@ -776,6 +782,35 @@ export class ArenaScene extends Phaser.Scene {
     }, this.cfg.coach?.navidad ?? null);
     this.events.once('shutdown', () => { this.xmas?.destroy(); this.xmas = null; });
   }
+  /** Navidad y Reyes: one engine every run, like the Christmas one; the cooldowns it touches are the field slots (never the ultimate) */
+  private setupReyes() {
+    this.reyes?.destroy();
+    const fieldSlots = (m: Member) => m.state.slots.map((_, i) => i).filter((i) => { const t = this.activeTech(m, i); return !!t && t.type !== 'talento'; });
+    this.reyes = new ReyesEngine<Enemy, Member>({
+      scene: this,
+      runTime: () => this.runTime,
+      enemies: () => this.enemies,
+      members: () => this.members,
+      captain: () => ({ x: this.members[0].f.x, y: this.members[0].f.y }),
+      forward: () => ({ x: -Math.sin(this.heading), y: Math.cos(this.heading) }),
+      hp: () => this.hp, maxHp: () => this.maxHp,
+      heal: (n) => this.healBy(Math.round(n * this.cfg.perks.healMult)),
+      hit: (e, dmg, kx, ky, style, by, secondary) => {
+        const prev = this.secondary, pb = this.hitBy;
+        this.secondary = secondary; this.hitBy = by;
+        try { this.hit(e, dmg, kx, ky, style); } finally { this.secondary = prev; this.hitBy = pb; }
+      },
+      shots: () => this.shots,
+      techLevel: (m, id) => { const k = m.state.slots.findIndex((x) => x !== null && m.entry.techniques[x]?.id === id); return k < 0 ? 1 : this.techLevel(m, k); },
+      recharging: (m) => fieldSlots(m).filter((i) => m.cds[i] > 0).map((i) => ({ techId: this.activeTech(m, i)!.id, left: m.cds[i] })),
+      cut: (m, id, ms) => { for (const i of fieldSlots(m)) if (this.activeTech(m, i)!.id === id && m.cds[i] > 0) { m.cds[i] = Math.max(0, m.cds[i] - ms); this.fx.label(m.f.x, m.f.y - 36, '⏩', '#d8b8ff'); } },
+      cutAll: (share) => { for (const m of this.members) for (const i of fieldSlots(m)) if (m.cds[i] > 0) m.cds[i] *= 1 - share; },
+      label: (x, y, t, c) => this.fx.label(x, y, t, c),
+      ring: (x, y, r, c, ms, w) => this.fx.ring(x, y, r, c, ms, w),
+      shake: (i, ms) => this.fx.shake(i, ms),
+    }, this.cfg.coach?.campanadas ?? null);
+    this.events.once('shutdown', () => { this.reyes?.destroy(); this.reyes = null; });
+  }
   /** a footballer's basic attack: the damage of his first active (non-talent) technique as it is now */
   private basicDamage(m: Member) {
     for (let i = 0; i < m.state.slots.length; i++) { const t = this.activeTech(m, i); if (t && t.type !== 'talento') return this.stats(m, i).damage; }
@@ -805,6 +840,7 @@ export class ArenaScene extends Phaser.Scene {
     this.fx.combo.onRank = (r) => this.comboUltCharge(r); // 2.0: bursts charge the ultimate a little
     this.setupAlius();
     this.setupXmas();
+    this.setupReyes();
     setLowPower(false); setNatureLowPower(false); this.lowFps = 0; this.synergySeen.clear();
     this.xp = Math.floor(this.xpNext() * this.cfg.perks.startXpFrac); // «Ventaja inicial»
     this.cameras.main.setBounds(0, 0, this.arena.widthPx, this.arena.heightPx).setZoom(this.zoomFor()).setBackgroundColor(map.ambience);
@@ -1098,6 +1134,7 @@ export class ArenaScene extends Phaser.Scene {
     if (this.coop?.role === 'guest') this.updateMirrors(dt); else this.updateEnemies(dt);
     this.xmas?.tick(dt); // Temporada 2
     this.xmas?.intercept(); // Saco de Santa, before the rival balls reach the captain
+    this.reyes?.tick(dt); // Navidad y Reyes (Guardia de la corona also cuts rival balls here)
     this.updateShots(dt);
     this.updateHazards(dt);
     this.updateShocks(dt);
@@ -1194,7 +1231,7 @@ export class ArenaScene extends Phaser.Scene {
     dx /= len; dy /= len;
     this.padButtons();
     const cap = this.members[0];
-    const speed = (92 + (cap.entry.stats?.speed ?? 0) * 0.15) * capSpeed(this.mods.speed * this.cfg.perks.speedMult * (1 + this.talents().speed)) * (this.buffOn('velocidad') ? 1.3 : 1);
+    const speed = (92 + (cap.entry.stats?.speed ?? 0) * 0.15) * capSpeed(this.mods.speed * this.cfg.perks.speedMult * (1 + this.talents().speed)) * (this.buffOn('velocidad') ? 1.3 : 1) * (this.reyes?.speedMult() ?? 1); // Navidad y Reyes: Cabalgata dorada's lane
     const c = cap.f.container;
     // ~70 ms to reach full speed or stop: snappy, but no robotic start/stop; reversing is just as quick
     const resp = Math.min(1, dt / 70);
@@ -1416,7 +1453,25 @@ export class ArenaScene extends Phaser.Scene {
       this.techUses[elementKey] = (this.techUses[elementKey] ?? 0) + 1;
       if (t.aura !== undefined) this.auraTechUses++;
       this.alius?.onAttack(m); // 3.0
+      if (i !== ULT) this.reyes?.onCast(m, t.type); // Navidad y Reyes: the Kings' offerings and Jude's clock, once a launch
     };
+    if (this.reyes && i !== ULT && this.reyes.wantsCombined(m, t.type)) { // Navidad y Reyes: the chest is full, Robingo's next shot is the Kings' play
+      const cd = this.reyes.combined(m, s, lv, s.cooldownMs);
+      if (cd === null) { m.cds[i] = 150; return; }
+      used();
+      m.cds[i] = m.maxCd[i] = Math.round(cd);
+      return;
+    }
+    if (this.reyes && isReyesTech(t.id)) { // Navidad y Reyes (game/reyesEngine.ts)
+      const dribble = t.type === 'regate', captain = m === this.members[0];
+      if (dribble && !canStartGuardedMove(this.runTime, m.guardLock)) { m.cds[i] = 120; return; }
+      const cd = this.reyes.cast(m, t.id, s, lv, s.cooldownMs, ox, oy);
+      if (cd === null) { m.cds[i] = 150; return; }
+      if (dribble && captain) { m.guardUntil = this.runTime + 0.26; m.guardLock = m.guardUntil + GUARD_LOCKOUT_SEC; }
+      used();
+      m.cds[i] = m.maxCd[i] = Math.round(cd);
+      return;
+    }
     if (this.xmas && isXmasTech(t.id)) { // Temporada 2: the Christmas moves (game/navidadEngine.ts)
       const dribble = t.type === 'regate', captain = m === this.members[0];
       if (dribble && !canStartGuardedMove(this.runTime, m.guardLock)) { m.cds[i] = 120; return; }
@@ -2405,6 +2460,7 @@ export class ArenaScene extends Phaser.Scene {
       if (!target) { st.cd = 300; continue; }
       st.cd = def.cooldownMs * (1 - 0.06 * (st.level - 1));
       this.comboShot(def, st.level, who, mx, my, target);
+      this.reyes?.onTeamCast(); // Navidad y Reyes: a combined technique moves Jude's clock once
     }
   }
 
@@ -3051,6 +3107,7 @@ export class ArenaScene extends Phaser.Scene {
       this.alius.afterHurt(dmg);
     }
     if (this.xmas) dmg = Math.round(this.xmas.absorb(dmg)); // Temporada 2: Manto de Nochebuena's shield on the shared health
+    if (this.reyes) dmg = Math.round(this.reyes.absorb(dmg)); // Navidad y Reyes: Paso de rey's golden shield
     this.hp -= dmg;
     this.hurtAt = this.runTime;
     this.lastHit = { ...src, dmg, at: this.runTime };
@@ -3552,6 +3609,7 @@ export class ArenaScene extends Phaser.Scene {
     if (e.dead) return;
     const by = this.alius && !this.secondary ? this.hitBy : null; // 3.0: a passive's own hits never trigger passives
     if (by) dmg *= this.alius!.damageMult(by, e);
+    if (this.reyes && !this.secondary && this.hitBy) dmg = this.reyes.crownHit(e, dmg); // Navidad y Reyes: Juego sucio de Gaspar
     const p = this.cfg.perks;
     const tf = this.talents();
     if (this.rng.frac() < capCrit(p.critChance + tf.crit)) { dmg *= 1.8 + Math.min(1.2, tf.critDamage); crit = true; }
@@ -4345,6 +4403,7 @@ export class ArenaScene extends Phaser.Scene {
         timeLeft: this.altar.timeLeft, dist: Math.round(Math.hypot(this.altar.x - this.members[0].f.x, this.altar.y - this.members[0].f.y) / 32) } : null,
       buffs: [...this.buffs].filter(([, b]) => b.until > this.runTime).map(([id, b]) => ({ id, left: b.until - this.runTime, total: b.total, label: this.boostLabel(id) })),
       alius: this.alius?.hud() ?? [], // 3.0
+      reyes: this.reyes?.hud(), // Navidad y Reyes
       endless: this.endless ? { mult: this.endlessScaleNow().hp, sec: this.runTime - this.endless.since, phase: endlessPhase(this.endlessMin()).name } : null,
       combos: [...this.combos].map(([id, s]) => { const d = COMBOS.find((x) => x.id === id)!; return { name: d.name, level: s.level, cd: Math.max(0, Math.min(1, s.cd / d.cooldownMs)) }; }),
       comboGoals: goals.map((g) => ({ id: g.combo.id, name: g.combo.name, complete: g.complete, ready: g.ready, parts: g.parts })),
@@ -4659,7 +4718,9 @@ export class ArenaScene extends Phaser.Scene {
       projectiles: this.projectiles.length, guardBlocks: this.guardBlocks, hitsTaken: { ...this.hitsTaken }, maxHp: this.maxHp,
       dashing: this.members.filter((m) => m.dash).length, rank: this.rank.id, shots: this.shots.length, hazards: this.hazards.length,
       combos: Object.fromEntries(this.combos), elites: this.enemies.filter((e) => e.variant === 'elite').length, runners: this.enemies.filter((e) => e.variant === 'runner').length,
-      alius: this.alius ? { procs: { ...this.alius.procs }, hud: this.alius.hud() } : null };
+      alius: this.alius ? { procs: { ...this.alius.procs }, hud: this.alius.hud() } : null,
+      xmas: this.xmas ? { procs: { ...this.xmas.procs }, hitsBy: { ...this.xmas.hitsBy } } : null,
+      reyes: this.reyes ? { procs: { ...this.reyes.procs }, hitsBy: { ...this.reyes.hitsBy }, ...this.reyes.state() } : null };
   }
 }
 

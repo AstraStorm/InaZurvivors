@@ -28,8 +28,8 @@ it.skipIf(!fs.existsSync(file))('banner odds: every pool sums to 100 and a rarer
   expect(new Set(m.roster.filter((p: { exclusive?: string }) => !p.exclusive).map((p: never) => machineOf(p))).size).toBe(BANNER_ORDER.length - 6);
   // the special banner: every exclusive footballer (pre-2.0: except the road's, Jaden Evans), and below them only Común, Raro and Épico
   const ev = bannerPool(m.roster, 'evento');
-  expect(ev.filter((p) => p.exclusive).length).toBe(m.roster.filter((p: { exclusive?: string }) => p.exclusive && p.exclusive !== 'road' && p.exclusive !== 'bluelock' && p.exclusive !== 'sendokai' && p.exclusive !== 'proximamente' && p.exclusive !== 'pase' && p.exclusive !== 'navidad' && p.exclusive !== 'gta').length); // Temporada 2 and the GTA VI collab: the Christmas ones in no banner
-  expect(ev.some((p) => p.exclusive === 'road' || p.exclusive === 'proximamente' || p.exclusive === 'pase' || p.exclusive === 'navidad')).toBe(false); // 2.02: the secret one is in no banner
+  expect(ev.filter((p) => p.exclusive).length).toBe(m.roster.filter((p: { exclusive?: string }) => p.exclusive && p.exclusive !== 'road' && p.exclusive !== 'bluelock' && p.exclusive !== 'sendokai' && p.exclusive !== 'proximamente' && p.exclusive !== 'pase' && p.exclusive !== 'navidad' && p.exclusive !== 'reyes' && p.exclusive !== 'gta').length); // Temporada 2 (and Navidad y Reyes) and the GTA VI collab: the Christmas ones in no banner
+  expect(ev.some((p) => p.exclusive === 'road' || p.exclusive === 'proximamente' || p.exclusive === 'pase' || p.exclusive === 'navidad' || p.exclusive === 'reyes')).toBe(false); // 2.02: the secret one is in no banner
   expect(ev.every((p) => p.exclusive || ['comun', 'raro', 'epico'].includes(p.rarity))).toBe(true);
   for (const r of ['comun', 'raro', 'epico']) { const n = ev.filter((p) => !p.exclusive && p.rarity === r).length; expect(n).toBeGreaterThanOrEqual(15); expect(n).toBeLessThanOrEqual(20); }
   expect(bannerPrice(ev, 'evento')).toMatchObject({ cost: 15, multiCost: 150 });
