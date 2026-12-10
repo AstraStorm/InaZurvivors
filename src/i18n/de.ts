@@ -5195,4 +5195,13 @@ export const DE: Record<string, string> = {
   "✔ Tuyo": "✔ Deiner",
   "{x1} de enero": "{x1}. Januar",
   "¡Un Rey Mago se une a tu colección!": "Ein Weiser schließt sich deiner Sammlung an!",
+  "Otro juego del creador: World Sim": "Ein weiteres Spiel des Entwicklers: World Sim",
+  "Un simulador de civilizaciones en pixel art: genera un mundo y mira cómo sus aldeanos levantan pueblos, naciones, religiones y guerras. Descárgalo gratis en itch.io.": "Ein Zivilisationssimulator in Pixel-Art: Erschaffe eine Welt und sieh zu, wie ihre Dorfbewohner Dörfer, Nationen, Religionen und Kriege hervorbringen. Kostenlos auf itch.io herunterladen.",
+  "**World Sim** ya está en **itch.io**: gratis, para **Windows**.": "**World Sim** ist auf **itch.io** erschienen: kostenlos, für **Windows**.",
+  "Genera un mundo de pixel art y mira cómo nace la vida: los aldeanos levantan pueblos, cultivan, comercian y forman naciones. Con el tiempo inventan **religiones**, **lenguas propias**, **monedas**, **partidos políticos** y **leyes**… y también se declaran la guerra.": "Erschaffe eine Pixel-Art-Welt und sieh zu, wie das Leben entsteht: Die Dorfbewohner bauen Dörfer, bestellen Felder, treiben Handel und gründen Nationen. Mit der Zeit erfinden sie **Religionen**, **eigene Sprachen**, **Währungen**, **politische Parteien** und **Gesetze**… und erklären sich auch den Krieg.",
+  "Modo Dios": "Gott-Modus",
+  "Crea vida, desata catástrofes (**tornados, terremotos, volcanes, meteoritos**) y observa cómo cada pueblo escribe su propia historia.": "Erschaffe Leben, entfessle Katastrophen (**Tornados, Erdbeben, Vulkane, Meteoriten**) und sieh zu, wie jedes Volk seine eigene Geschichte schreibt.",
+  "Modo Nación": "Nations-Modus",
+  "Funda tu propia tribu y gobiérnala: aprueba leyes, reparte el presupuesto y gana elecciones (o no).": "Gründe deinen eigenen Stamm und regiere ihn: Beschließe Gesetze, verteile das Budget und gewinne Wahlen (oder auch nicht).",
+  "Descargar World Sim": "World Sim herunterladen",
 };

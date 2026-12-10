@@ -46,6 +46,7 @@ import { blackAshCharge, blackAshTrail, illusionBall, signatureOf, stormZone } f
 import { COMBO189, combo189Charge, combo189Shot, solo189Charge, solo189Of, solo189Shot, type Combo189 } from './fxCombo183';
 import { COMBO183, combo183Charge, combo183Shot, combo183Wind, isMeteorShower, judgementHammer, killerFieldsBlast, maouHand, meteorShower, solo183Charge, solo183Of, solo183Shot, type Combo183 } from './fxCombo183';
 import { natureArea, natureCharge, natureOf, natureShot, setNatureLowPower } from './fxNature';
+import { clasicaBlock, clasicaCharge, clasicaDribble, clasicaOf, clasicaShot } from './fxClasicas';
 import { blackAxeStrike, AXE_MS, CAST_DEPTH, skyBolt, BOLT_MS, spiritApparition, ultBanner } from './fxKeshin';
 import { whiteBreath, BREATH_MS } from './fxGuiverno';
 import { solarFlare, SUN_MS } from './fxApolo';
@@ -2248,6 +2249,8 @@ export class ArenaScene extends Phaser.Scene {
       if (s189) solo189Charge(this, s189, ox, oy, lv, recipe.windupSec * 1000);
       if (mv === 'vibora') this.darkClone(m, recipe.windupSec * 1000); // Víbora de Orión: her dark clone kicks with her
       const fuego = fuegoOf(t.name); // Axel Blaze Encapuchado: Fuego supremo / Fuego total (fxFuego.ts)
+      const clc = clasicaOf(t.name); // the most used moves redrawn after the wiki (fxClasicas.ts)
+      if (clc) clasicaCharge(this, clc, ox, oy, lv, recipe.windupSec * 1000);
       if (fuego === 'supremo') supremoCharge(this, ox, oy, lv, recipe.windupSec * 1000);
       else if (fuego === 'total') totalCharge(this, ox, oy, lv, recipe.windupSec * 1000);
       if (recipe.id === 'dragon') dragon(this, 'rise', ox, oy, c1, c2, lv, recipe.windupSec * 1000 + 160, ox, oy, recipe.tier >= 3);
@@ -2270,6 +2273,7 @@ export class ArenaScene extends Phaser.Scene {
         else if (sig === 'huracan') stormZone(this, ox, oy, r + 10, lv);
         else if (animeOf(t.name) === 'brisa') { const near = this.nearestEnemy(ox, oy, 160), ba = near ? Math.atan2(near.pos.y - 10 - oy, near.pos.x - ox) : 0; breezeStep(this, ox - Math.cos(ba) * 30, oy - Math.sin(ba) * 30, ox + Math.cos(ba) * 40, oy + Math.sin(ba) * 40, lv); }
         else if (/drag[oó]n/i.test(t.name)) dragon(this, /ascend/i.test(t.name) ? 'rise' : 'coil', ox, oy, c1, c2, lv, 520);
+        else if (clasicaOf(t.name)) { const near = this.nearestEnemy(ox, oy, 160); clasicaDribble(this, clasicaOf(t.name)!, ox, oy, near ? near.pos.x : ox + 50, near ? near.pos.y : oy, lv); } // fxClasicas.ts
         else elementBurst(this, style, ox, oy, r, 300, c1);
         for (let k = 0; k < 6 + lv * 2; k++) {
           const a = (k / (6 + lv * 2)) * Math.PI * 2;
@@ -2299,6 +2303,8 @@ export class ArenaScene extends Phaser.Scene {
         if (isMeteorShower(t.name)) meteorShower(this, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y - 10 + Math.sin(ang) * reach, lv); // 1.83
         if (dr === 'hora' || dr === 'atenea') for (const e of this.enemies) if (Math.hypot(e.pos.x - m.f.x, e.pos.y - m.f.y) < 90) e.slowUntil = this.runTime + 1.2;
         if (!dr && signatureOf(t.name) === 'huracan') stormZone(this, m.f.x + Math.cos(ang) * reach * 0.5, m.f.y + Math.sin(ang) * reach * 0.5, 34, lv, 520);
+        const cld = clasicaOf(t.name); // fxClasicas.ts
+        if (cld) clasicaDribble(this, cld, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y + Math.sin(ang) * reach, lv);
         m.dash = { fromX: m.f.x, fromY: m.f.y, toX: m.f.x + Math.cos(ang) * reach, toY: m.f.y + Math.sin(ang) * reach,
           t: 0, dur: 220, hits: new Set(), chain: new Set(), dmg: s.damage, style, left: s.count - 1 };
         sfx('whoosh');
@@ -2317,7 +2323,10 @@ export class ArenaScene extends Phaser.Scene {
       const natD = natureOf(t.name);
       const volcano = isCorteVolcanico(t.name); // pre-2.0: the arc and wall of fire of its scene (fxJaden.ts)
       if (volcano) { const ne = this.nearestEnemy(ox, oy, r * 2.5); corteVolcanico(this, ox, oy + 2, r, ne ? Math.atan2(ne.pos.y - 10 - oy, ne.pos.x - ox) : this.heading, lv); }
-      if (volcano) { /* its own drawing */ } else if (natD) natureArea(this, natD, ox, oy + 2, r, lv, this.enemies.filter((e) => !e.dead && Math.hypot(e.pos.x - ox, e.pos.y - 10 - oy) < r + e.radius).map((e) => ({ x: e.pos.x, y: e.pos.y - 10 })));
+      const clb = clasicaOf(t.name); // fxClasicas.ts: the move as the wiki describes it, instead of the element's burst
+      if (clb) { const ne = this.nearestEnemy(ox, oy, r * 2.5); clasicaBlock(this, clb, ox, oy + 2, r, ne ? Math.atan2(ne.pos.y - 10 - oy, ne.pos.x - ox) : this.heading, lv,
+        this.enemies.filter((e) => !e.dead && Math.hypot(e.pos.x - ox, e.pos.y - 10 - oy) < r + e.radius).map((e) => ({ x: e.pos.x, y: e.pos.y - 10 }))); }
+      if (volcano || clb) { /* its own drawing */ } else if (natD) natureArea(this, natD, ox, oy + 2, r, lv, this.enemies.filter((e) => !e.dead && Math.hypot(e.pos.x - ox, e.pos.y - 10 - oy) < r + e.radius).map((e) => ({ x: e.pos.x, y: e.pos.y - 10 })));
       else if (!wall && !web) elementBurst(this, style, ox, oy + 2, r, 420, c1); // Fix 1.11: rock, vines, wind, fire... by element
       for (const e of this.enemies) {
         const d = Math.hypot(e.pos.x - ox, e.pos.y - 10 - oy);
@@ -2735,6 +2744,8 @@ export class ArenaScene extends Phaser.Scene {
       if ((k === 0 || anime === 'supernova') && anime && anime !== 'brisa') animeShot(this, anime, ball, lv); // every Supernova sphere has its whirl and eye
       const mv = movieOf(t.name);
       if (mv && k === 0) movieShot(this, mv, ball, lv);
+      const cls = clasicaOf(t.name);
+      if (cls && k === 0) clasicaShot(this, cls, ball, lv);
       const vb = victorOf(t.name);
       if (vb && k === 0) victorShot(this, vb, ball, lv);
       if (isSetsuna(t.name) && k === 0) setsunaShot(this, ball, lv);

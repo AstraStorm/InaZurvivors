@@ -14,6 +14,7 @@
  *     { list: ['item', '**bold** item'] }     bullet list
  *     { callout: 'aviso' | 'nuevo' | 'info', text: '…' }   coloured box with its label
  *     { divider: true }                       rainbow separator
+ *     { link: 'https://…', label: 'Text' }    button that opens the link in a new tab
  */
 import { PUBLIC_RELEASES, type PublicRelease } from './release';
 import { tr } from '../i18n/i18n';
@@ -24,13 +25,30 @@ export type NewsBlock =
   | { p: string }
   | { list: string[] }
   | { callout: 'aviso' | 'nuevo' | 'info'; text: string }
-  | { divider: true };
+  | { divider: true }
+  | { link: string; label: string };
 export interface NewsItem { id: string; kind: NewsKind; date: string; title: string; summary: string; icon?: string; pinned?: boolean; blocks: NewsBlock[]; version?: string;
   /** (author) hidden until this moment (ISO date with its zone; the game passes the server's clock) */ from?: string }
 
 export const NEWS_KIND_LABEL: Record<NewsKind, string> = { novedad: tr('NOVEDAD'), aviso: tr('AVISO'), actualizacion: tr('ACTUALIZACIÓN'), fix: tr('FIX'), evento: tr('EVENTO') };
 
 export const AUTHOR_NEWS: NewsItem[] = [
+  // (author: «añade como un anuncio sobre el world sim para que si la gente lo quiere probar que lo descargue»): the
+  // author's other game, on itch.io
+  {
+    id: 'world-sim-itch', kind: 'novedad', date: '2026-12-10', icon: '🌍', pinned: true, from: '2026-12-10T00:00:00+01:00',
+    title: tr('Otro juego del creador: World Sim'),
+    summary: tr('Un simulador de civilizaciones en pixel art: genera un mundo y mira cómo sus aldeanos levantan pueblos, naciones, religiones y guerras. Descárgalo gratis en itch.io.'),
+    blocks: [
+      { callout: 'nuevo', text: tr('**World Sim** ya está en **itch.io**: gratis, para **Windows**.') },
+      { p: tr('Genera un mundo de pixel art y mira cómo nace la vida: los aldeanos levantan pueblos, cultivan, comercian y forman naciones. Con el tiempo inventan **religiones**, **lenguas propias**, **monedas**, **partidos políticos** y **leyes**… y también se declaran la guerra.') },
+      { h: tr('Modo Dios'), icon: '✨' },
+      { p: tr('Crea vida, desata catástrofes (**tornados, terremotos, volcanes, meteoritos**) y observa cómo cada pueblo escribe su propia historia.') },
+      { h: tr('Modo Nación'), icon: '👑' },
+      { p: tr('Funda tu propia tribu y gobiérnala: aprueba leyes, reparte el presupuesto y gana elecciones (o no).') },
+      { link: 'https://astrastorm.itch.io/world-sim', label: tr('Descargar World Sim') },
+    ],
+  },
   // (author: «prepáralo para que salga el anuncio»): the 3.1 announcement, pinned, until it is out
   {
     id: 'llega-3-1', kind: 'novedad', date: '2026-12-07', icon: '🌴', pinned: true, from: '2026-12-07T00:00:00+01:00',

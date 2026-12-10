@@ -4741,8 +4741,10 @@ export class App {
   devlog(sel?: string) {
     setMusicContext('menu');
     const items = allNews(onlineConfigured(), serverNow());
-    // first visit to the board: the old updates count as read, only the news of this version shows as new
-    if (!this.save.newsRead) this.save.newsRead = items.filter((n) => n.version && n.version !== PUBLIC_VERSION).map((n) => n.id);
+    // first visit to the board: the old updates count as read, only the news of this version shows as new; (author: «solo
+    // que salga de la ultima») the author's news older than a week too
+    const weekAgo = new Date(+serverNow() - 7 * 864e5).toISOString().slice(0, 10);
+    if (!this.save.newsRead) this.save.newsRead = items.filter((n) => n.version ? n.version !== PUBLIC_VERSION : n.date < weekAgo).map((n) => n.id);
     this.save.devlogSeen = newsKey();
     const read = new Set(this.save.newsRead);
     const shown = items.filter((n) => this.newsFilter === 'todas' || (this.newsFilter === 'sinleer' ? !read.has(n.id) || n.id === (sel ?? this.newsSel) : n.kind === this.newsFilter));
@@ -4795,6 +4797,7 @@ export class App {
       if ('p' in b) return `<p>${newsText(b.p)}</p>`;
       if ('list' in b) return `<ul class="nb-ul">${b.list.map((x) => `<li>${newsText(x)}</li>`).join('')}</ul>`;
       if ('callout' in b) return `<div class="nb-box ${b.callout}"><em>${b.callout === 'aviso' ? tr('AVISO') : b.callout === 'nuevo' ? tr('NUEVO') : tr('INFO')}</em><p>${newsText(b.text)}</p></div>`;
+      if ('link' in b) return `<p class="nb-link"><a class="btn big" href="${esc(b.link)}" target="_blank" rel="noopener noreferrer">${esc(b.label)}</a></p>`;
       return '<hr class="nb-hr">';
     }).join('');
     const long = new Date(`${n.date}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });

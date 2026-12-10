@@ -15,6 +15,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.22', date: '2026-12-10', title: 'Anuncio de World Sim, supertécnicas redibujadas y sin avisos de versiones antiguas para los nuevos',
+    features: ['Noticia fijada «Otro juego del creador: World Sim» con botón de descarga a itch.io (nuevo bloque de noticia { link, label }), en los 7 idiomas.'],
+    fixes: ['Un perfil nuevo ya no recibe la presentación de la 2.0 (Espíritus Guerreros) al llegar al menú: solo la de la última versión (onboardingPull marca egGift20).', 'Primera visita a Noticias: las noticias del autor de hace más de una semana cuentan como leídas, como las actualizaciones antiguas.'],
+    visuals: ['23 supertécnicas que usaban la animación genérica, redibujadas según la wiki (fxClasicas.ts).', 'GTA VI: minisprite de campo de Lucia Caminos dibujado por el autor.'],
+    balance: [],
+  },
+  {
     version: '17.21', date: '2026-12-09', title: 'Navidad y Reyes: Tom, Xavier, los tres Reyes Magos, la Cabalgata de Oriente y Jude Relojero',
     features: ['Variantes 900710-900714 (tools/reyes_players.py; systems/reyes.ts, game/reyesEngine.ts, game/fxReyes.ts): Tom Tió de Navidad, Xavier Flor de Nochebuena, Nathan Melchor, Caleb Gaspar y Robingo Baltasar; dos técnicas propias y talento desde nivel 1 y una heredada real a 30 (Rodillo de Tronco, Descenso Estelar, Defensa múltiple, Engaño yoyó, Golpe de Samba).',
       'Cofre de los Reyes (HUD, recipientes del autor vía tools/reyes_cofres.py): con Melchor, Gaspar y Baltasar en el campo, la primera técnica de cada uno enciende su ofrenda; con las tres, el siguiente tiro de Baltasar es la Cabalgata de Oriente (un lanzamiento, tres toques).',

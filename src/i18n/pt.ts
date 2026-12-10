@@ -5195,4 +5195,13 @@ export const PT: Record<string, string> = {
   "✔ Tuyo": "✔ Teu",
   "{x1} de enero": "{x1} de janeiro",
   "¡Un Rey Mago se une a tu colección!": "Um Rei Mago junta-se à tua coleção!",
+  "Otro juego del creador: World Sim": "Outro jogo do criador: World Sim",
+  "Un simulador de civilizaciones en pixel art: genera un mundo y mira cómo sus aldeanos levantan pueblos, naciones, religiones y guerras. Descárgalo gratis en itch.io.": "Um simulador de civilizações em pixel art: gera um mundo e vê os seus aldeões erguerem aldeias, nações, religiões e guerras. Descarrega-o grátis no itch.io.",
+  "**World Sim** ya está en **itch.io**: gratis, para **Windows**.": "**World Sim** já está no **itch.io**: grátis, para **Windows**.",
+  "Genera un mundo de pixel art y mira cómo nace la vida: los aldeanos levantan pueblos, cultivan, comercian y forman naciones. Con el tiempo inventan **religiones**, **lenguas propias**, **monedas**, **partidos políticos** y **leyes**… y también se declaran la guerra.": "Gera um mundo em pixel art e vê a vida nascer: os aldeões erguem aldeias, cultivam, comerciam e formam nações. Com o tempo inventam **religiões**, **línguas próprias**, **moedas**, **partidos políticos** e **leis**… e também declaram guerra uns aos outros.",
+  "Modo Dios": "Modo Deus",
+  "Crea vida, desata catástrofes (**tornados, terremotos, volcanes, meteoritos**) y observa cómo cada pueblo escribe su propia historia.": "Cria vida, desencadeia catástrofes (**tornados, terramotos, vulcões, meteoritos**) e vê cada povo escrever a sua própria história.",
+  "Modo Nación": "Modo Nação",
+  "Funda tu propia tribu y gobiérnala: aprueba leyes, reparte el presupuesto y gana elecciones (o no).": "Funda a tua própria tribo e governa-a: aprova leis, reparte o orçamento e ganha eleições (ou não).",
+  "Descargar World Sim": "Descarregar World Sim",
 };

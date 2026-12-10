@@ -166,5 +166,6 @@ export function onboardingPull(pool: RosterEntry[], save: SaveData, rng: Rng = M
   }
   for (const p of got) save.owned[String(p.id)] ??= { stars: 0, copies: 1, obtainedAt: new Date().toISOString() };
   save.onboardingDone = true;
+  save.egGift20 = true; // (author: «al entrar como nuevo te peta a notis de antiguas actus»): a new profile skips the 2.0 intro
   return got;
 }

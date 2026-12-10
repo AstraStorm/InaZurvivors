@@ -1704,6 +1704,7 @@ body.reduced-motion .pcard.hero.hero, body.reduced-motion .pcard.hero.hero::afte
 .nb-box.aviso { --bc: #e8484e; } .nb-box.nuevo { --bc: #2fbf62; } .nb-box.info { --bc: #3a7bff; }
 .nb-box em { display: inline-block; font-style: normal; font-family: var(--px); font-size: 8px; padding: 4px 9px; border-radius: 999px; background: var(--bc); color: #fff; }
 .nb-box p { margin: 8px 0 0; }
+.nb-link { text-align: center; margin: 18px 0 8px; } .nb-link a { text-decoration: none; display: inline-block; }
 .nb-hr { border: 0; height: 4px; margin: 20px 0; border-radius: 4px; background: linear-gradient(90deg, #e8484e, #ffb02a, #ffe23a, #2fbf62, #3ab8ff, #b36bff); opacity: .75; }
 .nb-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 28px 22px; border-top: 1px solid #ffffff14; }
 @media (max-width: 760px) {
