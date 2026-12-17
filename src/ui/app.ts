@@ -43,7 +43,7 @@ const TRAIN_TEAM = 5, TRAIN_SLOTS = 4;
 import { CLUB_CHEMISTRY, kitBonus } from '../systems/kitBonus';
 import { squadPotential } from '../systems/synergy';
 import { championsTable, recordTriumph } from '../systems/hallOfFame';
-import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, NEXT_RELEASE, PUBLIC_RELEASES, PUBLIC_VERSION, releaseByVersion, TIKTOK_30_URL, TIKTOK_DUEL_URL, TIKTOK_PATH, TIKTOK_URL, VERSION_LABEL } from '../data/release';
+import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, KOFI_URL, NEXT_RELEASE, PUBLIC_RELEASES, PUBLIC_VERSION, releaseByVersion, TIKTOK_30_URL, TIKTOK_DUEL_URL, TIKTOK_PATH, TIKTOK_URL, VERSION_LABEL } from '../data/release';
 import { allNews, latestNewsId, NEWS_KIND_LABEL, type NewsItem, type NewsKind } from '../data/news';
 /** Fix 1.32: news text: escaped, **bold** allowed */
 const newsText = (t: string) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -1285,6 +1285,7 @@ export class App {
         <span class="spacer"></span>
         <div class="m4-wallet"><span class="tokens" title="${tr('Fichas de Fichaje')}">${this.save.tokens}</span><span class="coins" title="${tr('Monedas')}">${this.save.coins}</span><span class="egt" title="${tr('Fichas EG')}">${this.egIcon(16)}${egTokens(this.save)}</span>${awakenCoins(this.save) ? `<button class="awk-chip" id="m4awk" title="${tr('Monedas de Despertar')}">${this.awakenIcon(16)}${awakenCoins(this.save)}</button>` : ''}</div>
         <nav class="m4-tools">${this.tiktokLink()}
+          <a class="m4-tool m4-kofi" href="${KOFI_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Apoyar al creador en Ko-fi')}" aria-label="${tr('Apoyar al creador en Ko-fi (se abre en una pestaña nueva)')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h13a3.5 3.5 0 0 1 0 7h-1v1a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V6Zm12 2v3h1a1.5 1.5 0 0 0 0-3h-1Zm-6 1.6c-.6-.9-2.4-.7-2.4.7 0 1.2 1.4 2.1 2.4 2.9 1-.8 2.4-1.7 2.4-2.9 0-1.4-1.8-1.6-2.4-.7Z"/></svg><span>${tr('Apoyar')}</span></a>
           <a class="m4-tool m4-itch" href="${CREATOR_GAMES_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Otros juegos del creador')}" aria-label="${tr('Otros juegos del creador (se abre en una pestaña nueva)')}">${GAMEPAD_SVG}</a>
           <button class="m4-tool" data-go="devlog" title="${tr('Noticias')}">${uiIcon('news')}<span>${tr('Noticias')}</span>${unseenLog ? '<i class="m4-dot"></i>' : ''}</button>
           <button class="m4-tool" data-go="options" title="${tr('Ajustes')}">${uiIcon('cog')}<span>${tr('Ajustes')}</span></button>

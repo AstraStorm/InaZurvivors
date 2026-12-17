@@ -38,6 +38,7 @@
 .m4-tool[aria-pressed="false"] { color: #ff8a8a; }
 .m4-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--bad); border: 2px solid #0a1022; }
 .m4-tools .tiktok svg { width: 34px; height: 34px; border-radius: 8px; border-width: 1px; }
+.m4-kofi { text-decoration: none; background: #ff5e5b; border-color: #ffb3b1; color: #fff; } .m4-kofi:hover { background: #ff7a77; } .m4-kofi svg { width: 18px; height: 18px; fill: currentColor; }
 .m4-itch { text-decoration: none; } .m4-itch svg { width: 18px; height: 18px; fill: currentColor; }
 /* 2.02: narrower windows (the bar used to run off the right edge below ~900 px): icon-only tools, then two rows */
 @media (max-width: 1000px) { .m4-tool > span { display: none; } }
