@@ -293,7 +293,7 @@ export function openDuelMatch(host: DuelHost, setup: DuelSetup) {
     return `<div class="dm-unit s${side}${bench ? ' bench' : ''}${boss && side === 1 ? ' boss' : ''}${incoming ? ' incoming' : ''}${sts}" data-uid="${u.uid}" style="left:${x}%;top:${y}%;--w:${w}cqw;--i:${(u.uid * 0.37) % 1}">
       <div class="dm-sts">${st}</div>
       <div class="dm-card">
-        <span class="dm-tring"></span>${/st-/.test(sts) ? '<span class="dm-stfx"><i></i><i></i><i></i></span>' : ''}<div class="dm-port">${host.mug(u.pid, px(w * FR.portW / 100))}</div>
+        <span class="dm-tring"></span>${/st-/.test(sts) ? '<span class="dm-stfx"><i></i><i></i><i></i></span>' : ''}<div class="dm-port" style="--mk:url(${artUrl(`mask-${FRAME[host.rarity(u.pid)] ?? 'marco-legendario'}`)})">${host.mug(u.pid, px(w * FR.portW / 100))}</div>
         ${img(FRAME[host.rarity(u.pid)] ?? 'marco-legendario', 'dm-frame')}
         <span class="dm-el" title="${esc(tr(u.element))}">${elementIcon(u.element, px(w * 0.12))}</span>
         ${gauge}
@@ -312,7 +312,7 @@ export function openDuelMatch(host: DuelHost, setup: DuelSetup) {
     const mult = sp.mult[Math.min(sp.mult.length - 1, (c.idx === 'u' || c.idx === 'c' ? 3 : c.rank) - 1)];
     const tech = cardInfo(st, c, host.name).tech;
     return `<div class="dm-hc${c.sealed ? ' sealed' : ''}${c.idx === 'u' ? ' ulti' : ''}${c.idx === 'c' ? ' combo' : ''}" data-cid="${c.id}">
-      <div class="dm-hface">${faces.map((p) => host.mug(p, px(fw))).join('')}</div>
+      <div class="dm-hface" style="--mk:url(${artUrl(`mask-${frame}`)})">${faces.map((p) => host.mug(p, px(fw))).join('')}</div>
       ${img(frame, 'dm-hframe')}${img(iconOf(c, u), 'dm-hicon')}<i class="dm-hshine"></i>
       <span class="dm-htech" style="--lw:${Math.max(...tech.split(/\s+/).map((w) => w.length))}">${esc(tech)}</span>${mult ? `<span class="dm-hmult">${pctOf(mult)}</span>` : ''}
       ${c.sealed ? img('estado-sellada', 'dm-hseal') : ''}</div>`;

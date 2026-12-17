@@ -96,6 +96,8 @@ import { capFps } from '../systems/perf';
 import { NavidadEngine } from './navidadEngine';
 import { isXmasTech } from '../systems/navidad';
 import { ReyesEngine } from './reyesEngine';
+import { NoahEngine } from './noahEngine';
+import { isNoahTech } from '../systems/noah';
 import { isReyesTech } from '../systems/reyes';
 
 export interface HudTech { name: string; type: Technique['type']; level: number; evolution: string; cd: number; /** v1.5: inherited from the Aura */ aura?: boolean; /** v1.7: combined technique that needs this one higher */ combo?: string; /** 1.83: the level it needs */ comboNeed?: number }
@@ -109,6 +111,8 @@ export interface HudState {
   alius?: { label: string; left: number; total: number }[];
   /** Navidad y Reyes: the Kings' chest (only with the three Kings on the pitch) and Jude Relojero's clock (only with him on the bench) */
   reyes?: { chest: { lit: boolean[]; ready: boolean } | null; clock: { marks: number; max: number; chimeAt: number } | null };
+  /** 3.2: Noah's snowflake (his Escarcha charges) */
+  noah?: { id: number; charges: number; max: number } | null;
   runCoins: number; runTokens: number; shield: number;
   resonance: { element: string; bonus: number }[];
   /** Fix 1.31: every team synergy with its progress (synergy.ts), for the big HUD panel */
@@ -369,6 +373,8 @@ export class ArenaScene extends Phaser.Scene {
   private xmas: NavidadEngine<Enemy, Member> | null = null;
   /** Navidad y Reyes: Tom, Xavier, the three Kings, their chest and Jude Relojero's clock (game/reyesEngine.ts) */
   private reyes: ReyesEngine<Enemy, Member> | null = null;
+  /** 3.2: Noah Froste's Ventisca del Ocaso and Pupilas de Escarcha (game/noahEngine.ts) */
+  private noah: NoahEngine<Enemy, Member> | null = null;
   /** 3.0: what the Alius leave on the pitch every frame: under the players (auras, slows, the field) and over them (marks, orbs, shields) */
   private alGfx: { ground: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics } | null = null;
   private hitBy: Member | null = null;
@@ -783,6 +789,25 @@ export class ArenaScene extends Phaser.Scene {
     }, this.cfg.coach?.navidad ?? null);
     this.events.once('shutdown', () => { this.xmas?.destroy(); this.xmas = null; });
   }
+  /** 3.2: Noah Froste's engine (cheap while he is not in the team); its hits go through hit() as his */
+  private setupNoah() {
+    this.noah?.destroy();
+    this.noah = new NoahEngine<Enemy, Member>({
+      scene: this,
+      runTime: () => this.runTime,
+      enemies: () => this.enemies,
+      members: () => this.members,
+      forward: () => ({ x: -Math.sin(this.heading), y: Math.cos(this.heading) }),
+      hit: (e, dmg, kx, ky, style, by, secondary) => {
+        const prev = this.secondary, pb = this.hitBy;
+        this.secondary = secondary; this.hitBy = by;
+        try { this.hit(e, dmg, kx, ky, style); } finally { this.secondary = prev; this.hitBy = pb; }
+      },
+      label: (x, y, t, c) => this.fx.label(x, y, t, c),
+      shake: (i, ms) => this.fx.shake(i, ms),
+    });
+    this.events.once('shutdown', () => { this.noah?.destroy(); this.noah = null; });
+  }
   /** Navidad y Reyes: one engine every run, like the Christmas one; the cooldowns it touches are the field slots (never the ultimate) */
   private setupReyes() {
     this.reyes?.destroy();
@@ -842,6 +867,7 @@ export class ArenaScene extends Phaser.Scene {
     this.setupAlius();
     this.setupXmas();
     this.setupReyes();
+    this.setupNoah();
     setLowPower(false); setNatureLowPower(false); this.lowFps = 0; this.synergySeen.clear();
     this.xp = Math.floor(this.xpNext() * this.cfg.perks.startXpFrac); // «Ventaja inicial»
     this.cameras.main.setBounds(0, 0, this.arena.widthPx, this.arena.heightPx).setZoom(this.zoomFor()).setBackgroundColor(map.ambience);
@@ -1098,7 +1124,7 @@ export class ArenaScene extends Phaser.Scene {
       * (this.cfg.sector ? (this.cfg.sector.elementMult[String(t.element) as Elem] ?? 1) * this.cfg.sector.allMult : 1); // 2.2: the Sector's decrees
     const build = softCap(m.damageMult * boost * talent * affinity * this.mods.damage * (1 + this.cfg.perks.synergy * allies) * this.teamDamageBonus() * this.heroAura()
       * chemistry(this.cfg.kitTeam ?? '', this.members.map((x) => x.entry)));
-    const s = techStats(t, this.techLevel(m, i), build * statDamage(m.entry, t.type) * (this.xmas?.damageMult(m) ?? 1) * (this.buffOn('dano') ? 1 + (this.cfg.perks.damageBuff ?? 0.5) : 1) * this.formationDamage() * (t.type === 'parada' ? 1 + fx.keeper : 1));
+    const s = techStats(t, this.techLevel(m, i), build * statDamage(m.entry, t.type) * (this.xmas?.damageMult(m) ?? 1) * (this.noah?.shotMult(m, t.type) ?? 1) * (this.buffOn('dano') ? 1 + (this.cfg.perks.damageBuff ?? 0.5) : 1) * this.formationDamage() * (t.type === 'parada' ? 1 + fx.keeper : 1));
     if (t.type === 'parada' && fx.keeper) { s.heal *= 1 + fx.keeper; s.shield = Math.min(0.6, s.shield * (1 + fx.keeper)); } // Portero+
     if (t.type === 'parada' && m.entry.rarity === 'leyenda') { s.damage = Math.round(s.damage * LEGEND_SAVE_DAMAGE); s.heal *= LEGEND_SAVE_HEAL; } // 1.76
     s.cooldownMs = Math.round(s.cooldownMs * capCooldown(this.mods.cooldown * this.cfg.perks.cooldownMult * (1 - fx.cooldown) * statCooldown(m.entry)) * (this.buffOn('recarga') ? 1 - (this.cfg.perks.cooldownBuff ?? 0.4) : 1) * FORMATIONS[this.formation].cooldownMult);
@@ -1134,6 +1160,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     if (this.coop?.role === 'guest') this.updateMirrors(dt); else this.updateEnemies(dt);
     this.xmas?.tick(dt); // Temporada 2
+    this.noah?.tick(dt); // 3.2: Noah Froste
     this.xmas?.intercept(); // Saco de Santa, before the rival balls reach the captain
     this.reyes?.tick(dt); // Navidad y Reyes (Guardia de la corona also cuts rival balls here)
     this.updateShots(dt);
@@ -1455,6 +1482,7 @@ export class ArenaScene extends Phaser.Scene {
       if (t.aura !== undefined) this.auraTechUses++;
       this.alius?.onAttack(m); // 3.0
       if (i !== ULT) this.reyes?.onCast(m, t.type); // Navidad y Reyes: the Kings' offerings and Jude's clock, once a launch
+      this.noah?.onShot(m, t.type, s.damage, ox, oy); // 3.2: Pupilas de Escarcha's second wave
     };
     if (this.reyes && i !== ULT && this.reyes.wantsCombined(m, t.type)) { // Navidad y Reyes: the chest is full, Robingo's next shot is the Kings' play
       const cd = this.reyes.combined(m, s, lv, s.cooldownMs);
@@ -1469,6 +1497,13 @@ export class ArenaScene extends Phaser.Scene {
       const cd = this.reyes.cast(m, t.id, s, lv, s.cooldownMs, ox, oy);
       if (cd === null) { m.cds[i] = 150; return; }
       if (dribble && captain) { m.guardUntil = this.runTime + 0.26; m.guardLock = m.guardUntil + GUARD_LOCKOUT_SEC; }
+      used();
+      m.cds[i] = m.maxCd[i] = Math.round(cd);
+      return;
+    }
+    if (this.noah && isNoahTech(t.id)) { // 3.2: Noah Froste's Ventisca del Ocaso (game/noahEngine.ts)
+      const cd = this.noah.cast(m, t.id, s, lv, s.cooldownMs, ox, oy);
+      if (cd === null) { m.cds[i] = 150; return; }
       used();
       m.cds[i] = m.maxCd[i] = Math.round(cd);
       return;
@@ -3621,6 +3656,7 @@ export class ArenaScene extends Phaser.Scene {
     const by = this.alius && !this.secondary ? this.hitBy : null; // 3.0: a passive's own hits never trigger passives
     if (by) dmg *= this.alius!.damageMult(by, e);
     if (this.reyes && !this.secondary && this.hitBy) dmg = this.reyes.crownHit(e, dmg); // Navidad y Reyes: Juego sucio de Gaspar
+    if (this.noah && !this.secondary && this.hitBy) this.noah.onHit(this.hitBy, e); // 3.2: Pupilas de Escarcha tells his slows
     const p = this.cfg.perks;
     const tf = this.talents();
     if (this.rng.frac() < capCrit(p.critChance + tf.crit)) { dmg *= 1.8 + Math.min(1.2, tf.critDamage); crit = true; }
@@ -4415,6 +4451,7 @@ export class ArenaScene extends Phaser.Scene {
       buffs: [...this.buffs].filter(([, b]) => b.until > this.runTime).map(([id, b]) => ({ id, left: b.until - this.runTime, total: b.total, label: this.boostLabel(id) })),
       alius: this.alius?.hud() ?? [], // 3.0
       reyes: this.reyes?.hud(), // Navidad y Reyes
+      noah: this.noah?.hud() ?? null, // 3.2
       endless: this.endless ? { mult: this.endlessScaleNow().hp, sec: this.runTime - this.endless.since, phase: endlessPhase(this.endlessMin()).name } : null,
       combos: [...this.combos].map(([id, s]) => { const d = COMBOS.find((x) => x.id === id)!; return { name: d.name, level: s.level, cd: Math.max(0, Math.min(1, s.cd / d.cooldownMs)) }; }),
       comboGoals: goals.map((g) => ({ id: g.combo.id, name: g.combo.name, complete: g.complete, ready: g.ready, parts: g.parts })),

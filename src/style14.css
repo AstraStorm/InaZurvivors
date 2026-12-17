@@ -1707,3 +1707,32 @@ body.lowfx .frame.fr-art *, body.lowfx .fr-spin, body.lowfx .pnr-shine-art, body
 body.lowfx .cd30, body.lowfx .m5-bg, body.lowfx .pna-anim { animation: none !important; }
 body.lowfx .frame.fr-art .fa-img { filter: drop-shadow(0 0 3px var(--ac)); }
 body.lowfx .pnr-shine-art, body.lowfx .m5-shine { display: none; }
+
+/* gacha: a footballer who plays in the Modo Duelo shows its seal under his card (author) */
+.reveal-card .duel-tag{display:flex;align-items:center;gap:6px;margin:6px auto 0;padding:4px 12px 4px 6px;width:max-content;border-radius:99px;background:linear-gradient(135deg,#1d4c9c,#0b2152);border:2px solid #ffd23a;box-shadow:0 0 12px #ffb02088,0 4px 10px #000a;animation:duelTag .5s .25s cubic-bezier(.2,1.6,.4,1) backwards}
+.reveal-card .duel-tag img{width:20px;height:auto;filter:drop-shadow(0 0 3px #ffd23a)}
+.reveal-card .duel-tag b{font:900 italic 14px/1 'Arial Black','Segoe UI Black',sans-serif;letter-spacing:.05em;color:#ffe9a8;text-shadow:0 1px 0 #7a3a00,0 0 6px #ff8a1a}
+@keyframes duelTag{from{transform:scale(0) rotate(-8deg);opacity:0}}
+
+/* 3.2: the Mejoras del clan */
+.cl-upgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin:10px 0}
+.cl-upg{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:10px 12px;border-radius:12px;background:#0a1438cc;border:1px solid #4fb3ff44}
+.cl-upg.top{border-color:#ffd23a88;box-shadow:inset 0 0 12px #ffd23a22}
+.cl-upg-ic{grid-row:span 2;display:grid;place-items:center}
+.cl-upg-tx b em{font-style:normal;font-size:.8em;color:#ffd23a;margin-left:4px}
+.cl-upg-tx small{display:block;opacity:.85;margin-top:2px}
+.cl-upg-lv{display:flex;gap:3px;margin-top:3px}
+.cl-upg-lv i{width:16px;height:6px;border-radius:3px;background:#ffffff22}
+.cl-upg-lv i.on{background:linear-gradient(90deg,#ffd23a,#ff8a1a)}
+.cl-upg .cl-off-cost,.cl-upg .btn,.cl-upg .cl-pend{grid-column:1/-1;justify-self:start}
+.cl-upg .cl-off-cost{display:flex;gap:6px;flex-wrap:wrap}
+.cl-off-ic.alius,.cl-off-ic.awaken,.cl-off-ic.train,.cl-off-ic.swap{display:grid;place-items:center;font-size:28px;color:#ffd23a}
+
+/* 3.2: Noah Froste's Pupilas de Escarcha in the HUD: a six-pointed flake next to his portrait */
+.noah-flake{position:absolute;left:30px;top:-6px;z-index:3;filter:drop-shadow(0 0 2px #000)}
+.noah-flake svg line{stroke:#3a5a70;stroke-width:1.8;stroke-linecap:round;transition:stroke .2s}
+.noah-flake svg g.on line{stroke:#3ee8e0;filter:drop-shadow(0 0 2px #3ee8e0)}
+.noah-flake svg .c{fill:#1a2a3a;stroke:#3ee8e0;stroke-width:1}
+.noah-flake.full svg .c{fill:#ff8a2a;stroke:#ffd0a0}
+.noah-flake.full{animation:noahFlake 1s ease-in-out infinite}
+@keyframes noahFlake{50%{transform:scale(1.18) rotate(30deg)}}

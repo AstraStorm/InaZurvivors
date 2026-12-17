@@ -92,6 +92,7 @@ export const PENNANTS: PennantDef[] = [
   { id: 't1-top8', name: tr('Top 8 de la Temporada 1'), rarity: 'epico', source: 'temporada', how: tr('Top 8 del ranking de la Temporada 1'), c1: '#5a2ad8', c2: '#100430', accent: '#ffcc2a', pattern: 'rayos', emblem: 'rayo', tagline: tr('Entre los ocho mejores del mundo en la Temporada 1.') },
   { id: 't1-top15', name: tr('Top 15 de la Temporada 1'), rarity: 'raro', source: 'temporada', how: tr('Top 15 del ranking de la Temporada 1'), c1: '#1a5ad8', c2: '#041030', accent: '#7fd3ff', pattern: 'diagonal', emblem: 'balon', tagline: tr('En la tabla de honor de la Temporada 1.') },
   { id: 'clan-cerezo', name: tr('Banderín del Cerezo'), rarity: 'epico', source: 'clan', how: tr('Tienda del clan'), c1: '#ffb8d8', c2: '#7a1a4a', accent: '#ffffff', pattern: 'copos', emblem: 'balon', tagline: tr('Pétalos sobre el balón: la Colina de los Cerezos.') },
+  { id: 'clan-fortaleza', name: tr('Banderín de la Fortaleza'), rarity: 'legendario', source: 'clan', how: tr('Tienda del clan'), c1: '#ffd56a', c2: '#1a2a6a', accent: '#ffffff', pattern: 'rejilla', emblem: 'corona', tagline: tr('Las murallas del clan, con su corona en lo alto.') },
 ];
 
 /**
@@ -124,6 +125,7 @@ export const FRAMES: PennantDef[] = [
   { id: 'marco-supernova', kind: 'marco', name: tr('Marco Supernova Oscura'), rarity: 'mitico', source: 'evento', wings: true, c1: '#5a1a9a', c2: '#050010', accent: '#ff3a1a', pattern: 'nebulosa', emblem: 'ojo', tagline: tr('Alas de materia oscura y un ojo rojo. Solo en el evento, 3%.') },
   // ---- 1.93 (author): only in the clan shop, the weeks the author puts it there (systems/clans.ts CLAN_SHOP_WEEKS)
   { id: 'marco-cerezo', kind: 'marco', name: tr('Marco del Cerezo'), rarity: 'epico', source: 'clan', how: tr('Tienda del clan'), c1: '#ffb8d8', c2: '#7a1a4a', accent: '#ffffff', pattern: 'copos', emblem: 'espiral', tagline: tr('Pétalos de la colina donde juegan los clanes.') },
+  { id: 'marco-fortaleza', kind: 'marco', name: tr('Marco de la Fortaleza'), rarity: 'legendario', source: 'clan', how: tr('Tienda del clan'), c1: '#ffd56a', c2: '#1a2a6a', accent: '#ffffff', pattern: 'rejilla', emblem: 'corona', tagline: tr('El oro de las murallas, alrededor de tu icono.') },
   // ---- 2.1 (author): the season pass, Temporada 1
   { id: 'marco-dominio', kind: 'marco', name: tr('Marco del Dominio'), rarity: 'epico', source: 'pase', how: tr('Pase de la Temporada 1, nivel 60'), c1: '#0f6a72', c2: '#021a1e', accent: '#ff3a5a', pattern: 'diagonal', emblem: 'cuernos', tagline: tr('Rayos rojos alrededor del retrato, como los ojos de Zanark.') },
   { id: 'marco-cagatio', kind: 'marco', name: tr('Marco del Caga Tió'), rarity: 'raro', source: 'pase', how: tr('Pase de la Temporada 2 (fila gratuita)'), c1: '#c86a1a', c2: '#3a1a06', accent: '#ffd23f', pattern: 'copos', emblem: 'arbol', tagline: tr('Farolillos, regalos y el Tió asomado bajo el retrato.') },

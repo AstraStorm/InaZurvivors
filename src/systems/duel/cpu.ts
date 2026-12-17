@@ -1,7 +1,7 @@
 /**
  * Modo Duelo: the CPU rival. Each action it tries every card it can use on every target (and every move that makes a
  * fusion) on a copy of the match, scores what happened (damage done and taken, knock-outs, fusions, gauge, ultis
- * ready) and plays the best one; it stops when nothing is worth an action. «fácil» sometimes takes a worse move.
+ * ready) and plays the best one; it stops when nothing is worth an action. «fácil» often takes a worse move or stops early.
  */
 import { act, cloneDuel, illegal, onPitch, standing, unit, type Action, type DuelState, type Side } from './rules';
 
@@ -48,8 +48,10 @@ export function cpuAction(s: DuelState, level: CpuLevel = 'normal', roll: () => 
     return { a, v };
   }).filter((x) => x.v > 0).sort((x, y) => y.v - x.v);
   if (!tried.length) return { do: 'end' };
-  if (level === 'facil' && tried.length > 1 && roll() < 0.4) return tried[Math.min(tried.length - 1, 1 + Math.floor(roll() * 3))].a;
-  if (level === 'normal' && tried.length > 1 && roll() < 0.12) return tried[1].a;
+  // «fácil» misses the best move most of the time and now and then ends its turn early; «normal» slips once in a while
+  if (level === 'facil' && roll() < 0.15) return { do: 'end' };
+  if (level === 'facil' && tried.length > 1 && roll() < 0.65) return tried[Math.min(tried.length - 1, 1 + Math.floor(roll() * 4))].a;
+  if (level === 'normal' && tried.length > 1 && roll() < 0.2) return tried[1].a;
   return tried[0].a;
 }
 

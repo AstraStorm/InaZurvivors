@@ -2,7 +2,7 @@
  *  options, profile, HUD, level-up, pause and results. */
 import { artUrl as duelArt } from './duelArt';
 import { duelOpen, setDuelAdmin } from '../systems/duel/open';
-import { DUEL_BY_ID } from '../systems/duel/cards';
+import { DUEL_BY_ID, DUEL_PLAYERS } from '../systems/duel/cards';
 import type Phaser from 'phaser';
 import { rankMark, zEmblem } from './rankZ';
 import type { Manifest, MapInfo, Rarity, RosterEntry, Technique } from '../data/manifest';
@@ -17,7 +17,7 @@ import { LOSE_PRIZE, matchDecree, paySectorPrize, REBEL_ENEMY_HP, REBEL_POINTS, 
 import { activeSeason, addRunXp, adoptServerSeason, buyNormalKey, payLevel, canClaim as canClaimLevel, claimable, claimLevel, daysTo, giveGoldKey, goldKeyChance, levelOf, levelProgress, rowOpen, seasonEnd, seasonOf, seasonStart, upcomingSeason,
   GOLD_KEY_CHANCE, GOLD_KEY_COOP, LEVEL_XP, LEVELS, PASS_SERVER_AT, MULTI_FICHAS, NORMAL_KEY_PRICE, RANK_PRIZES, RANK_XP, SEASONS, XP_PER_MIN, passPlayersHidden, payRankPrize, type Granted, type SeasonDef, type SeasonReward, type SeasonTrack } from '../systems/seasonPass';
 import { claimSeasonRewards, duelFinish, duelPvpEnd, duelPvpJoin, duelPvpLeave, duelPvpMove, duelPvpPoll, duelPvpSync, duelRanking, duelStart, type PvpPlate } from '../online/client';
-import { clearRoad, compensateJaden202, compensateJaden3, jadenProgress, JADEN_EVERY, JADEN_FIRST, JADEN_ID, ROAD_BY_ID, ROAD_DIFFS, ROAD_SQUAD, roadEligible, roadMatchSec, roadOf, type RoadDiff } from '../systems/road';
+import { clearRoad, compensateJaden202, compensateJaden3, jadenProgress, JADEN_EVERY, JADEN_FIRST, JADEN_ID, ROAD_JADEN_ON, ROAD_PRIZE_ID, ROAD_BY_ID, ROAD_DIFFS, ROAD_SQUAD, roadEligible, roadMatchSec, roadOf, type RoadDiff } from '../systems/road';
 import { BANNERS, BANNER_ORDER, bannerPool, bannerPrice, eraOf, featured, featuredMachine, FEATURED_BOOST, perPlayerOdds, rarityOdds, teamChoices, type BannerId } from '../systems/banners';
 import { exportSave, importSave, remapIds, remapTechSlots, storeSave, type SaveData, type ParticleLevel, type Rank } from '../systems/save';
 import { addCopy, eligibleTeams, pull, recordHistory, DUPLICATE_REFUND_BY, PULL_COST, MAX_STARS, starBonus, onboardingPull, type PullResult } from '../systems/gacha';
@@ -70,14 +70,14 @@ import { BLUELOCK_EVENT, BLUELOCK_WINS_FOR_BANNER, SENDOKAI_EVENT, bluelockActiv
 import { gtsDeposit, gtsFeed, gtsMine, gtsSearch, gtsTake, gtsWithdraw, type GtsOffer } from '../online/client';
 import { submitTierlist, tierlistFeed, type TierlistRow } from '../online/client';
 import { championOfRows, clanInfo, clanOf, clanAnswer, clanCancelRequest, clanClaimMission, clanClaimPrizes, clanCreate, clanKick, clanLastWeek, clanLeave, clanRanking, clanRequest, clanRequests, clanSearch, clanSetRole, clanSubmitRun, clanUpdate, myClan, myClanRequests, type ClanMember, type ClanMission, type ClanPrize, type ClanRole, type MyClan } from '../online/client';
-import { addBag, boughtThisWeek, canPay, CLAN_COST, CLAN_ERRORS, CLAN_ITEMS, CLAN_MAX, CLAN_MISSION_TEXT, CLAN_PRIZES, CLAN_REWARD_MULT, CLAN_ROLE_LABEL, CLAN_RUNS_PER_DAY, clanDrops, clanError, clanNameProblem, clanPlayer, clanShop, clanWeekKey, clanWeekLeftMs, payBag, recordBuy, tierOfPos, type ClanBag, type ClanOffer, type ClanTier } from '../systems/clans';
+import { addBag, buyClanUpg, CLAN_UPGRADES, clanUpg, type ClanUpgId, boughtThisWeek, canPay, CLAN_COST, CLAN_ERRORS, CLAN_ITEMS, CLAN_MAX, CLAN_MISSION_TEXT, CLAN_PRIZES, CLAN_REWARD_MULT, CLAN_ROLE_LABEL, CLAN_RUNS_PER_DAY, clanDrops, clanError, clanNameProblem, clanPlayer, clanShop, clanWeekKey, clanWeekLeftMs, payBag, recordBuy, tierOfPos, type ClanBag, type ClanOffer, type ClanTier } from '../systems/clans';
 import { cleanTiers, placeIn, tierCount, topicLabel, TIER_COLOR, TIER_MAX, TIER_MIN, TIER_TOPICS, TIERS, type Tier, type Tiers } from '../systems/tierlist';
 import { CoopLink, type CoopMsg } from '../online/coop';
 import { coopInvite, coopInvitesClaim, coopStatus, type CoopStatus, friendHeartbeat, friendList, friendRemove, friendRequest, friendRespond, lobbyInfo, type FriendRow, type LobbyInfo } from '../online/client';
 import type { CoopRun } from '../game/coopArena';
 import { ALIUS, ALIUS_BY_ID, ALIUS_BY_KEY, ALIUS_CONFIG, ALIUS_EXCLUSIVE, ALIUS_PASSIVES, ALIUS_OPEN_AT, ALIUS_TEAM, TIER_LABEL, aliusLeftMs, aliusOpen, TIER_SHORT, isAliusId, passiveTextAt, recolourTorsoSkin, type AliusDef, type AliusPassiveId, type AliusTier } from '../data/alius';
 import { aliusRun, aliusStatus, originalOk, resonanceState, unlockedCount, type AliusStatus } from '../systems/alius';
-import { aliusStones, aliusTier, aliusTierUp, awardAliusStones, originalSpares, tierCost, unlockAlius, undoUnlock } from '../systems/aliusSave';
+import { aliusState, aliusStones, aliusTier, aliusTierUp, awardAliusStones, originalSpares, tierCost, unlockAlius, undoUnlock } from '../systems/aliusSave';
 import { applyCoachPerks, COACH_BY_ID, COACH_PULL_CHANCE, COACHES, coachesOfMachine, rewardCoachesDue, coachRun, PASSIVE_ICON, passiveText as coachPassiveText, type CoachDef } from '../data/coaches';
 import { NAVIDAD_EXCLUSIVE, NAVIDAD_PLAYERS, navidadHidden } from '../systems/navidad';
 import { REYES_COACH, REYES_EXCLUSIVE } from '../systems/reyes';
@@ -1446,6 +1446,8 @@ export class App {
     if (onlineConfigured() && signedIn()) void this.gtsSync().catch(() => undefined); // 1.8: a trade that happened while away arrives here
     document.getElementById('wpclaim')?.addEventListener('click', (e) => { (e.target as HTMLButtonElement).disabled = true; this.claimPassNow(() => this.mainMenu()); });
     if (this.save.tutorial === 'pendiente' && this.save.onboardingDone) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.tutorial(); }, 400);
+    // 3.2 (author: «cambia la forma de anunciar noticias, los pop-ups del principio»): a big news item comes as a special edition, once
+    else if (this.save.onboardingDone && this.newsToAnnounce()) this.afterIntros(() => { const n = this.newsToAnnounce(); if (n) this.newsAnnounce(n); });
     // 2.9 (author: «que avise, próximamente nuevo banner, a la gente que entra»): once per visit while it is still a secret
     else if (sendokaiUpcoming(serverNow()) && this.save.onboardingDone && this.sdTeaserPending()) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.sendokaiTeaser(); }, 700);
     // Navidad y Reyes: the gift, offered once when the menu opens while the Kings are still to be collected
@@ -1568,8 +1570,8 @@ export class App {
     slides.push({ kicker: tr('MÁQUINA DESTACADA DE HOY'), title: BANNERS[b].label, text: BANNERS[b].tagline, cta: tr('¡A fichar!'), color: BANNERS[b].color, tag: tr('HOY'),
       art: art(featured(bannerPool(this.m.roster, b), 3).map((p) => p.id)), act: () => { this.gachaBanner = b; this.gacha(); } });
     if (eventActive(now)) slides.push({ kicker: tr('EVENTO'), title: tr('Banners de leyenda'), text: tr('Banners y marcos de perfil por tiempo limitado.'), cta: tr('Ver el evento'), color: '#ffd84a', tag: tr('EVENTO'), art: `<span class="m5-big m5-mis">${this.misArt('event')}</span>`, act: () => this.pennantEvent() });
-    if (this.byId.has(JADEN_ID)) slides.push({ kicker: tr('MODO DESAFÍO'), title: tr('Road to Fútbol Frontier'), text: tr('Gana en Máxima y llévate a Jaden Evans.'), cta: tr('Jugar el camino'), color: '#ff8a2a', tag: tr('EXCLUSIVO'),
-      art: art([JADEN_ID], 160), act: () => this.roadScreen() });
+    if (this.byId.has(ROAD_PRIZE_ID)) slides.push({ kicker: tr('MODO DESAFÍO'), title: tr('Road to Fútbol Frontier'), text: tr('Gana en Máxima y llévate a Noah Froste.'), cta: tr('Jugar el camino'), color: '#ff8a2a', tag: tr('EXCLUSIVO'),
+      art: art([ROAD_PRIZE_ID], 160), act: () => this.roadScreen() });
     slides.push({ kicker: tr('NUEVO · CLANES'), title: tr('Juegos del Clan'), text: this.save.clanSeen ? tr('{clanSeenName}: 1 partida al día en la Colina de los Cerezos. Premios cada lunes.', { clanSeenName: this.save.clanSeen.name }) : tr('Funda o únete a un clan, jugad 1 partida al día cada uno y ganad premios cada semana.'),
       cta: this.save.clanSeen ? tr('Jugar por el clan') : tr('Ver los clanes'), color: '#3fd07a', tag: tr('NUEVO'), art: `<span class="m5-big">${uiIcon('team')}</span>`, act: () => void this.clanScreen(this.save.clanSeen ? 'juegos' : undefined) });
     slides.push({ kicker: tr('NUEVO · COMUNIDAD'), title: tr('Crea tu tierlist'), text: tr('Ordena a tus futbolistas favoritos de S a D y publícala: todo el mundo la verá en el menú.'), cta: tr('Crear la mía'), color: '#ff4f6a', tag: tr('NUEVO'),
@@ -1662,7 +1664,7 @@ export class App {
   private clanMap: MapInfo | null = null;
   private clanMatch = false;
   private clanData: MyClan | null | undefined;
-  private clanTab: 'clan' | 'juegos' | 'ranking' | 'tienda' | 'admin' = 'clan';
+  private clanTab: 'clan' | 'juegos' | 'ranking' | 'tienda' | 'mejoras' | 'admin' = 'clan';
   private clanQuery = '';
 
   private clanCrest(crest: string, size = 40) {
@@ -1779,7 +1781,7 @@ export class App {
     const manager = c.me === 'lider' || c.me === 'oficial';
     if (this.clanTab === 'admin' && !manager) this.clanTab = 'clan';
     const left = Math.max(0, CLAN_RUNS_PER_DAY - c.runsToday);
-    const tabs: [App['clanTab'], string, number][] = [['clan', 'Clan', 0], ['juegos', tr('Juegos del Clan'), left], ['ranking', 'Ranking', 0], ['tienda', 'Tienda', 0], ...(manager ? [['admin', 'Administrar', c.requests] as [App['clanTab'], string, number]] : [])];
+    const tabs: [App['clanTab'], string, number][] = [['clan', 'Clan', 0], ['juegos', tr('Juegos del Clan'), left], ['ranking', 'Ranking', 0], ['tienda', 'Tienda', 0], ['mejoras', tr('Mejoras'), 0], ...(manager ? [['admin', 'Administrar', c.requests] as [App['clanTab'], string, number]] : [])];
     const sample = this.unlockedRoster()[0];
     this.show(`<div class="screen clan-screen">${this.titlebar(tr('Mi clan'), 'Menú')}
       <div class="cl-head"><div class="cl-head-art">${this.clanCrest(c.crest, 84)}${sample ? `<span class="cl-head-kit">${charCanvas(sample.id, 3, 12, '', c.kit)}</span>` : ''}</div>
@@ -1796,6 +1798,7 @@ export class App {
     else if (this.clanTab === 'juegos') this.clanTabGames(body);
     else if (this.clanTab === 'ranking') void this.clanTabRanking(body);
     else if (this.clanTab === 'tienda') this.clanTabShop(body);
+    else if (this.clanTab === 'mejoras') this.clanTabUpgrades(body);
     else void this.clanTabAdmin(body);
   }
 
@@ -1862,12 +1865,16 @@ export class App {
 
   private clanTabShop(body: HTMLElement) {
     const week = clanWeekKey(serverNow());
-    const offers = clanShop(week);
+    const offers = clanShop(week, clanUpg(this.save, 'almacen'));
     const bag = this.save.clanItems ?? {};
     const costHtml = (cost: ClanBag) => CLAN_ITEMS.filter((it) => cost[it.id]).map((it) => `<span class="cl-item${(bag[it.id] ?? 0) >= (cost[it.id] ?? 0) ? '' : ' short'}" title="${esc(it.name)}">${this.icon(it.icon, 1.25)}<b>${cost[it.id]}</b></span>`).join('');
     const art = (o: ClanOffer) => o.kind === 'monedas' ? `<span class="cl-off-ic coins">◉</span><b>${tr('{x1} monedas', { x1: o.coins.toLocaleString(locale()) })}</b>`
       : o.kind === 'fichas' ? `<span class="cl-off-ic tokens">${uiIcon('capsule')}</span><b>${tr('{tokens} fichas', { tokens: o.tokens })}</b><small>${tr('un ×10')}</small>`
       : o.kind === 'eg' ? `<span class="cl-off-ic eg">${tr('EG')}</span><b>${tr('{egTokens} Ficha EG', { egTokens: o.egTokens })}</b><small>${tr('Espíritus Guerreros')}</small>`
+      : o.kind === 'alius' ? `<span class="cl-off-ic alius">${this.stoneIcon(34)}</span><b>${tr('{n} Piedra Alius', { n: o.stones })}</b><small>${tr('Altar Alius')}</small>`
+      : o.kind === 'train' ? `<span class="cl-off-ic train">${uiIcon('perks')}</span><b>${tr('{n} fichas de entrenamiento', { n: o.train })}</b>`
+      : o.kind === 'despertar' ? `<span class="cl-off-ic awaken">✦</span><b>${tr('{n} Moneda de Despertar', { n: o.awaken })}</b><small>${tr('Despierta a un futbolista')}</small>`
+      : o.kind === 'cambio' ? `<span class="cl-off-ic swap">${CLAN_ITEMS.filter((it) => o.give[it.id]).map((it) => this.icon(it.icon, 2)).join('')}</span><b>${CLAN_ITEMS.filter((it) => o.give[it.id]).map((it) => `${o.give[it.id]} ${esc(it.name)}`).join(' · ')}</b><small>${tr('Cambio de objetos')}</small>`
       : o.kind === 'pennant' ? (() => { const d = PENNANT_BY_ID.get(o.pennant)!; return `${isFrame(d) ? `<span class="fr-prev">${this.framed(this.frameFace(), d.id)}</span>` : `<span class="pn-prev">${pennantRibbon(d)}</span>`}<b>${esc(d.name)}</b><small>${tr('{x1} exclusivo', { x1: isFrame(d) ? 'Marco' : 'Banner' })}</small>`; })()
       : `<span class="cl-off-ic r-${o.rarity}" style="--rc:${RARITY_COLOR[o.rarity]}">${uiIcon('cards')}</span><b>${tr('Futbolista')}</b><small>${esc(o.label)}</small>`;
     body.innerHTML = `<div class="panel cl-shop"><h3>${tr('{x1}Tienda del clan', { x1: uiIcon('shop') })} <small>${tr('se renueva en {x1}', { x1: this.leftText(clanWeekLeftMs(serverNow())) })}</small></h3>
@@ -1882,12 +1889,35 @@ export class App {
       if (o.kind === 'monedas') { this.save.coins += o.coins; this.toast(`+${o.coins.toLocaleString(locale())} ◉`); }
       else if (o.kind === 'fichas') { this.save.tokens += o.tokens; this.toast(tr('+{tokens} fichas', { tokens: o.tokens })); }
       else if (o.kind === 'eg') { this.save.egTokens = (this.save.egTokens ?? 0) + o.egTokens; this.toast(tr('+{egTokens} Ficha EG', { egTokens: o.egTokens })); }
+      else if (o.kind === 'alius') { aliusState(this.save).stones += o.stones; this.toast(tr('+{n} Piedra Alius', { n: o.stones })); }
+      else if (o.kind === 'train') { this.save.trainTokens = (this.save.trainTokens ?? 0) + o.train; this.toast(tr('+{n} fichas de entrenamiento', { n: o.train })); }
+      else if (o.kind === 'despertar') { this.save.awakenCoins = (this.save.awakenCoins ?? 0) + o.awaken; this.toast(tr('+{n} Moneda de Despertar', { n: o.awaken })); }
+      else if (o.kind === 'cambio') { addBag(this.save, o.give); this.toast(tr('Objetos cambiados')); }
       else if (o.kind === 'pennant') { givePennant(this.save, o.pennant); this.toast(tr('¡{x1}! Póntelo en tu Perfil.', { x1: PENNANT_BY_ID.get(o.pennant)?.name })); }
       this.persist(); sfx('powerup');
       if (o.kind === 'jugador') {
         const p = clanPlayer(this.m.roster, o.odds, Math.random);
         if (p) { const res = addCopy(this.save, p); this.persist(); void this.capsuleShow([{ player: p, ...res }], tr('Tienda del clan')).then(() => void this.clanScreen('tienda')); return; }
       }
+      this.clanHome();
+    }, body);
+  }
+
+  /** 3.2 (author: «añade mejoras»): the Mejoras del clan, bought level by level with the clan items */
+  private clanTabUpgrades(body: HTMLElement) {
+    const bag = this.save.clanItems ?? {};
+    const costHtml = (cost: ClanBag) => CLAN_ITEMS.filter((it) => cost[it.id]).map((it) => `<span class="cl-item${(bag[it.id] ?? 0) >= (cost[it.id] ?? 0) ? '' : ' short'}" title="${esc(it.name)}">${this.icon(it.icon, 1.25)}<b>${cost[it.id]}</b></span>`).join('');
+    body.innerHTML = `<div class="panel cl-shop"><h3>${tr('{x1}Mejoras del clan', { x1: uiIcon('perks') })} <small>${tr('son tuyas: se quedan aunque cambies de clan')}</small></h3>
+      <div class="cl-bag small">${this.clanBagHtml(bag, `<span class="note">${tr('Aún no tienes objetos: juega los Juegos del Clan.')}</span>`)}</div>
+      <div class="cl-upgs">${CLAN_UPGRADES.map((u) => { const lv = clanUpg(this.save, u.id), top = lv >= u.max, cost = top ? {} : u.cost(lv);
+        return `<div class="cl-upg${top ? ' top' : ''}"><span class="cl-upg-ic">${this.icon(u.icon, 2.5)}</span><div class="cl-upg-tx"><b>${esc(u.name)} <em>${tr('Nv. {lv}/{max}', { lv, max: u.max })}</em></b>
+          <span class="cl-upg-lv">${Array.from({ length: u.max }, (_x, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span>
+          <small>${lv ? esc(u.text(lv)) : tr('Sin mejorar')}${top ? '' : ` → <b>${esc(u.text(lv + 1))}</b>`}</small></div>
+          ${top ? `<em class="cl-pend">${tr('Al máximo')}</em>` : `<div class="cl-off-cost">${costHtml(cost)}</div><button class="btn small" data-clupg="${u.id}" ${canPay(this.save, cost) ? '' : 'disabled'}>${tr('Mejorar')}</button>`}</div>`; }).join('')}</div>
+      <p class="note">${tr('Los objetos del clan caen en los Juegos del Clan. Con las mejoras caen más y mejores, la tienda tiene más existencias y las partidas del clan pagan más.')}</p></div>`;
+    this.on('[data-clupg]', 'click', (_e, el) => {
+      if (!buyClanUpg(this.save, el.dataset.clupg as ClanUpgId)) return;
+      this.persist(); sfx('powerup'); this.toast(tr('¡Mejora comprada!'));
       this.clanHome();
     }, body);
   }
@@ -1959,7 +1989,7 @@ export class App {
     r.runId ??= `${Date.now()}`;
     this.results(r);
     this.clanMatch = false;
-    const bag = clanDrops({ kills: r.kills, victory: r.victory, rank: r.rank }, Math.random);
+    const bag = clanDrops({ kills: r.kills, victory: r.victory, rank: r.rank }, Math.random, { botin: clanUpg(this.save, 'botin'), suerte: clanUpg(this.save, 'suerte') });
     addBag(this.save, bag);
     this.persist();
     const box = document.createElement('div');
@@ -2520,7 +2550,7 @@ export class App {
     box.className = 'modal road-intro';
     box.innerHTML = `<div class="panel road-intro-card"><small>${tr('¡NUEVO MODO!')}</small><h2>${tr('Road to Fútbol Frontier')}</h2>
       <p>${tr('Elige a <b>5 futbolistas del Raimon o de Inazuma Japan</b> (sin Auras; tu entrenador sí cuenta) y supera <b>3, 4 o 5 partidos seguidos</b> hasta la final del Estadio Zeus. Si pierdes uno, se acaba el camino.')}</p>
-      <ul><li>${tr('En <b>Máxima</b>, un <b>Legendario o mejor</b> asegurado al completarlo.')}</li><li>${tr('{x1} <b>{x2}</b> {x3} <b>{x4}</b>{x5}; cada {JADEN_EVERY} más, otra copia suya.', { x1: tr('Complétalo en Máxima'), x2: tr('{JADEN_FIRST} veces', { JADEN_FIRST }), x3: tr('y ficharás a la Leyenda'), x4: tr('Jaden Evans'), x5: jaden ? ` <span class="road-jmug">${this.mug(JADEN_ID, 40)}</span>` : '', JADEN_EVERY })}</li><li>${tr('Nuevos logros en Misiones.')}</li></ul>
+      <ul><li>${tr('En <b>Máxima</b>, un <b>Legendario o mejor</b> asegurado al completarlo.')}</li>${ROAD_JADEN_ON ? `<li>${tr('{x1} <b>{x2}</b> {x3} <b>{x4}</b>{x5}; cada {JADEN_EVERY} más, otra copia suya.', { x1: tr('Complétalo en Máxima'), x2: tr('{JADEN_FIRST} veces', { JADEN_FIRST }), x3: tr('y ficharás a la Leyenda'), x4: tr('Jaden Evans'), x5: jaden ? ` <span class="road-jmug">${this.mug(JADEN_ID, 40)}</span>` : '', JADEN_EVERY })}</li>` : `<li>${tr('{x1} <b>{x2}</b> {x3} <b>{x4}</b>{x5}; cada {JADEN_EVERY} más, otra copia suya.', { x1: tr('Complétalo en Máxima'), x2: tr('{JADEN_FIRST} veces', { JADEN_FIRST }), x3: tr('y ficharás al Mítico'), x4: 'Noah Froste', x5: this.byId.has(ROAD_PRIZE_ID) ? ` <span class="road-jmug">${this.mug(ROAD_PRIZE_ID, 40)}</span>` : '', JADEN_EVERY })}</li>`}<li>${tr('Nuevos logros en Misiones.')}</li></ul>
       <div class="cp-actions"><button class="btn big" id="rdgo">${tr('¡Vamos!')}</button><button class="btn blue" id="rdlater">${tr('Más tarde')}</button></div></div>`;
     this.root.appendChild(box);
     const done = () => { box.remove(); this.save.roadIntroSeen = true; this.persist(); };
@@ -2535,8 +2565,9 @@ export class App {
     const pool = this.unlockedRoster().filter(roadEligible).sort((a, b2) => this.meanOf(b2) - this.meanOf(a));
     this.roadPick = this.roadPick.filter((id) => pool.some((p) => p.id === id)).slice(0, ROAD_SQUAD);
     const coach = this.benchCoach();
-    const maxClears = road.clears.maxima ?? 0, { left: toJaden, frac: jadenFrac } = jadenProgress(maxClears);
-    const ownsJaden = !!this.save.owned[String(JADEN_ID)];
+    // 3.2: the way to the road's prize (Noah Froste), counted from 3.2 on
+    const { left: toJaden, frac: jadenFrac } = jadenProgress(road.prize ?? 0);
+    const ownsJaden = !!this.save.owned[String(ROAD_PRIZE_ID)];
     const mapName = (id: string) => this.m.maps.find((m) => m.id === id)?.name ?? id;
     const diffs = ROAD_DIFFS.map((d) => `<button class="rd-diff${d.id === this.roadDiff ? ' on' : ''} d-${d.id}" data-rdiff="${d.id}" ${active ? 'disabled' : ''}>
         <small>${tr('{mapsLength} PARTIDOS · RANGO {rank}', { mapsLength: d.maps.length, rank: d.rank })}</small><b>${d.label}</b>
@@ -2549,7 +2580,7 @@ export class App {
     const act = active ? ROAD_BY_ID.get(active.diff)! : null;
     this.show(`<div class="screen road-screen">${this.titlebar(tr('Road to Fútbol Frontier'), 'Menú')}
       <div class="rd-hero"><div><small>${tr('MODO DESAFÍO')}</small><b>${tr('Road to Fútbol Frontier')}</b><span>${tr('5 futbolistas del Raimon o de Inazuma Japan, sin Auras, partido tras partido hasta la final del Estadio Zeus. Si pierdes uno, se acaba el camino.')}</span></div>
-        <div class="rd-jaden${ownsJaden ? ' own' : ''}"><span class="rd-jart">${this.mug(JADEN_ID, 80)}${ownsJaden ? '' : '<i class="rd-lock">🔒</i>'}</span><span><small>${ownsJaden ? tr('OTRA COPIA DE JADEN EN') : tr('JADEN EVANS EN')}</small><b>${tr('{toJaden} {x1} en Máxima', { toJaden, x1: toJaden === 1 ? 'victoria' : 'victorias' })}</b><i style="width:${jadenFrac * 100}%"></i></span></div></div>
+        <div class="rd-jaden noah${ownsJaden ? ' own' : ''}"><span class="rd-jart">${this.mug(ROAD_PRIZE_ID, 80)}${ownsJaden ? '' : '<i class="rd-lock">🔒</i>'}</span><span><small>${ownsJaden ? tr('OTRA COPIA DE NOAH EN') : tr('NOAH FROSTE EN')}</small><b>${tr('{toJaden} {x1} en Máxima', { toJaden, x1: toJaden === 1 ? 'victoria' : 'victorias' })}</b><i style="width:${jadenFrac * 100}%"></i></span></div></div>
       ${active && act ? `<div class="panel rd-active"><h3>${tr('{x1}Camino en curso · {label}', { x1: uiIcon('trophy'), label: act.label })}</h3>
           <span class="rd-path big">${act.maps.map((m, i) => `<i class="${i < active.level ? 'done' : i === active.level ? 'now' : ''}" title="${esc(mapName(m))}">${i < active.level ? '✔' : i + 1}</i>`).join('<em></em>')}</span>
           <p class="note">${tr('{x1} <b>{x2}</b> (partido {x3} de {mapsLength}, {x4} min).', { x1: tr('Siguiente:'), x2: esc(mapName(act.maps[active.level])), x3: active.level + 1, mapsLength: act.maps.length, x4: active.level + 1 })}</p>
@@ -2620,7 +2651,7 @@ export class App {
       return;
     }
     // the road is cleared
-    const { jaden, clears } = clearRoad(this.save, m.diff);
+    const { jaden, prize, clears } = clearRoad(this.save, m.diff);
     this.save.coins += d.coins; this.save.tokens += d.tokens;
     addCounter(this.save, `road_${m.diff}`, 1);
     const prizes: PullResult[] = [];
@@ -2630,13 +2661,15 @@ export class App {
     }
     const j = jaden ? this.byId.get(JADEN_ID) : undefined;
     if (j) prizes.push({ player: j, ...addCopy(this.save, j) });
+    const np = prize ? this.byId.get(ROAD_PRIZE_ID) : undefined; // 3.2: Noah Froste
+    if (np) prizes.push({ player: np, ...addCopy(this.save, np) });
     this.persist();
     if (this.save.settings.particles !== 'desactivado') confetti(120);
     sfx('legend');
     finish(`<small>${tr('ROAD TO FÚTBOL FRONTIER · {toUpperCase}', { toUpperCase: d.label.toUpperCase() })}</small><h2>${tr('¡Camino completado!')}</h2>
       <p>${tr('Habéis ganado los {mapsLength} partidos hasta la final del Estadio Zeus. Completado', { mapsLength: d.maps.length })} <b>${clears} ${clears === 1 ? 'vez' : 'veces'}</b> ${tr('en {label}.', { label: d.label })}</p>
-      <p class="rd-prize big">${tr('+{x1} ◉ · +{tokens} fichas{x2}{x3}', { x1: d.coins.toLocaleString(locale()), tokens: d.tokens, x2: d.legendary ? tr(' · un Legendario o mejor') : '', x3: jaden ? ` · ${jaden === 'new' ? tr('¡JADEN EVANS!') : tr('otra copia de Jaden Evans')}` : '' })}</p>
-      ${m.diff === 'maxima' && !jaden ? `<p class="note">${tr('{x1} en {left} victorias más en Máxima.', { x1: this.save.owned[String(JADEN_ID)] ? tr('Otra copia de Jaden Evans') : tr('Jaden Evans'), left: jadenProgress(clears).left })}</p>` : ''}`,
+      <p class="rd-prize big">${tr('+{x1} ◉ · +{tokens} fichas{x2}{x3}', { x1: d.coins.toLocaleString(locale()), tokens: d.tokens, x2: d.legendary ? tr(' · un Legendario o mejor') : '', x3: prize ? ` · ${prize === 'new' ? tr('¡NOAH FROSTE!') : tr('otra copia de Noah Froste')}` : jaden ? ` · ${jaden === 'new' ? tr('¡JADEN EVANS!') : tr('otra copia de Jaden Evans')}` : '' })}</p>
+      ${m.diff === 'maxima' && !prize ? `<p class="note">${tr('{x1} en {left} victorias más en Máxima.', { x1: this.save.owned[String(ROAD_PRIZE_ID)] ? tr('Otra copia de Noah Froste') : 'Noah Froste', left: jadenProgress(roadOf(this.save).prize ?? 0).left })}</p>` : ''}`,
       () => { if (prizes.length) void this.capsuleShow(prizes, tr('Road to Fútbol Frontier')).then(() => this.roadScreen()); else this.roadScreen(); }, prizes.length ? tr('¡Abrir premios!') : 'Genial');
   }
 
@@ -3241,6 +3274,10 @@ export class App {
   private launch20(version = PUBLIC_VERSION) {
     if (version === '2.8') { this.launch28(); return; }
     if (version === '3.0') { this.launch30(false); return; }
+    // 3.2 (author: «cambia los pop-ups del principio, cúrratelo»): a version whose news is marked `announce` comes as the
+    // special edition of La Gaceta instead of the spirits' ring (it was the same ring for every version)
+    const special = allNews(onlineConfigured(), serverNow()).find((n) => n.announce && n.date === PUBLIC_RELEASES.find((r) => r.version === version)?.date);
+    if (special) { try { localStorage.setItem(`iz-launch-${version}`, '1'); } catch { /* private window */ } this.newsAnnounce(special, version); return; }
     try { localStorage.setItem(`iz-launch-${version}`, '1'); } catch { /* private window: it may show again */ }
     const rel = PUBLIC_RELEASES.find((r) => r.version === version) ?? PUBLIC_RELEASES[0];
     const spirits = version === '2.0';
@@ -4774,6 +4811,48 @@ export class App {
     this.on('[data-nf]', 'click', (_e, el) => { this.newsFilter = el.dataset.nf as typeof this.newsFilter; sfx('click'); this.devlog(); });
   }
 
+  /** 3.2: the newest news item marked `announce` that this save has not been shown yet */
+  private newsToAnnounce(): NewsItem | null {
+    const seen = new Set(this.save.newsAnnounced ?? []);
+    return allNews(onlineConfigured(), serverNow()).find((n) => n.announce && !seen.has(n.id)) ?? null;
+  }
+  /**
+   * 3.2 (author: «cambia la forma de enseñar y anunciar noticias, cúrratelo»): the announcement over the menu, a special
+   * edition of La Gaceta: the paper spins in like in the films, «¡ÚLTIMA HORA!» is stamped on it, its footballers step
+   * forward one by one and the sections of the news show what it brings. «Leer la noticia» opens it in Noticias.
+   */
+  private newsAnnounce(n: NewsItem, version?: string) {
+    if (document.querySelector('.na-layer')) return;
+    this.save.newsAnnounced = [...(this.save.newsAnnounced ?? []), n.id].slice(-50);
+    this.persist();
+    const C: Record<string, string> = { actualizacion: '#2fbf62', fix: '#ff9a2a', novedad: '#3a7bff', aviso: '#e8484e', evento: '#b36bff' };
+    const ac = n.accent ?? C[n.kind] ?? '#3a7bff';
+    const art = (n.art ?? []).filter((id) => this.byId.has(id)).slice(0, 5);
+    const parts = n.blocks.filter((b): b is { h: string; icon?: string } => 'h' in b).slice(0, 4);
+    const long = new Date(`${n.date}T12:00:00`).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const box = document.createElement('div');
+    box.className = 'na-layer';
+    box.style.setProperty('--ac', ac);
+    box.innerHTML = `<i class="na-rays"></i>${Array.from({ length: 18 }, (_, i) => `<i class="na-flake" style="--x:${(i * 53) % 100}%;--d:${(i * 0.37) % 4}s;--s:${0.6 + ((i * 7) % 5) / 6}"></i>`).join('')}
+      <div class="na-paper" role="dialog" aria-label="${esc(n.title)}">
+        <header class="na-mast"><svg viewBox="0 0 60 100" aria-hidden="true"><polygon points="38,0 6,56 26,56 16,100 56,38 34,38"/></svg>
+          <div><b>${tr('LA GACETA {x1}', { x1: '<span>INAZURVIVORS</span>' })}</b><small>${esc(long)} · ${esc(VERSION_LABEL)}</small></div><em class="na-ed">${tr('EDICIÓN ESPECIAL')}</em></header>${version ? `<span class="na-ver"><small>${tr('NUEVA VERSIÓN')}</small><b>${esc(version)}</b></span>` : ''}
+        <span class="na-stamp">${tr('¡ÚLTIMA HORA!')}</span>
+        <h2 class="na-head">${esc(n.title)}</h2>
+        <p class="na-deck">${newsText(n.summary)}</p>
+        ${art.length ? (() => { const fig = (id: number, i: number) => { const p = this.byId.get(id)!; return `<figure class="na-fig${i === 0 ? ' hero' : ''}" style="--i:${i};--rc:${RARITY_COLOR[p.rarity]}"><span class="na-mug">${this.mug(id, i === 0 ? 112 : 64)}</span><figcaption>${esc(p.nickname ?? p.name)}</figcaption></figure>`; };
+          return `<div class="na-art${art.length > 1 ? '' : ' solo'}">${fig(art[0], 0)}${art.length > 1 ? `<div class="na-crew">${art.slice(1).map((id, i) => fig(id, i + 1)).join('')}</div>` : ''}</div>`; })() : ''}
+        ${parts.length ? `<div class="na-parts"><small>${tr('En esta edición')}</small>${parts.map((b, i) => `<span class="na-part" style="--i:${i}">${b.icon ? `<i>${esc(b.icon)}</i>` : ''}${newsText(b.h)}</span>`).join('')}</div>` : ''}
+        <div class="na-actions"><button class="btn big" id="naread">${tr('Leer la noticia completa ▶')}</button><button class="btn blue" id="nalater">${tr('Más tarde')}</button></div>
+      </div>`;
+    this.root.appendChild(box);
+    sfx('reveal');
+    window.setTimeout(() => { if (box.isConnected) sfx('legend'); }, 950); // the stamp
+    const close = (then?: () => void) => { box.classList.add('out'); window.setTimeout(() => { box.remove(); then?.(); }, 260); };
+    box.querySelector('#naread')!.addEventListener('click', () => { sfx('click'); close(() => this.devlog(n.id)); });
+    box.querySelector('#nalater')!.addEventListener('click', () => { sfx('whoosh'); close(); });
+  }
+
   /**
    * v1.4: the logo of a news item, an original crest per kind: updates carry the InaZurvivors bolt and their version,
    * news a newspaper, notices an exclamation mark and events a star.
@@ -6211,7 +6290,7 @@ export class App {
   private afterIntros(show: () => void, tries = 90) {
     window.setTimeout(() => {
       if (this.screenKey !== 'menu-mode') return;
-      if ((document.querySelector('.launch20, .l30, .ldu, .tut-modal, .eg-intro, .modal, .gd-layer, #tut, #zabel') || this.game.scene.isActive('Arena')) && tries) { this.afterIntros(show, tries - 1); return; }
+      if ((document.querySelector('.launch20, .l30, .ldu, .na-layer, .tut-modal, .eg-intro, .modal, .gd-layer, #tut, #zabel') || this.game.scene.isActive('Arena')) && tries) { this.afterIntros(show, tries - 1); return; }
       show();
     }, tries === 90 ? 700 : 1000);
   }
@@ -8125,7 +8204,7 @@ export class App {
         const card = document.createElement('div');
         card.className = 'reveal-card';
         card.innerHTML = `<div class="rarity-big t${tier}" style="color:${RARITY_COLOR[p.rarity]}">${RARITY_LABEL[p.rarity].toUpperCase()}</div>
-          ${this.pcard(p, { anim: 12, big: true })}<div class="${r.isNew ? 'newtag' : 'stars'}">${r.isNew ? tr('¡NUEVO FICHAJE!') : r.refund ? tr('Al máximo: +{refund} monedas', { refund: r.refund }) : r.starReady ? tr('¡Estrella {starReady} lista para subir!', { starReady: r.starReady }) : r.toStar ? tr('Duplicado · {x1}/{x2} para la siguiente ★', { x1: r.toStar[0], x2: r.toStar[1] }) : r.forAscension ? tr('Duplicado · +1 para ascender') : tr('Duplicado · {x1}', { x1: '★'.repeat(r.stars) })}</div>
+          ${this.pcard(p, { anim: 12, big: true })}${duelOpen() && DUEL_PLAYERS.some((d) => d.id === p.id) ? `<div class="duel-tag"><img src="${duelArt('carta-reverso')}" alt=""><b>${tr('MODO DUELO')}</b></div>` : ''}<div class="${r.isNew ? 'newtag' : 'stars'}">${r.isNew ? tr('¡NUEVO FICHAJE!') : r.refund ? tr('Al máximo: +{refund} monedas', { refund: r.refund }) : r.starReady ? tr('¡Estrella {starReady} lista para subir!', { starReady: r.starReady }) : r.toStar ? tr('Duplicado · {x1}/{x2} para la siguiente ★', { x1: r.toStar[0], x2: r.toStar[1] }) : r.forAscension ? tr('Duplicado · +1 para ascender') : tr('Duplicado · {x1}', { x1: '★'.repeat(r.stars) })}</div>
           <button class="btn big">${multi ? tr('Siguiente ▶') : 'Aceptar'}</button>`;
         ov.appendChild(card);
         if (special) card.classList.add('from-scene');
@@ -9027,6 +9106,28 @@ export class App {
     if (el.innerHTML !== html) el.innerHTML = html;
   }
 
+  /** 3.2: Pupilas de Escarcha's snowflake next to Noah's portrait: one point lit in turquoise per charge, an orange
+   *  centre when the six are there (his next shot sends the second wave) */
+  private renderNoahHud(s: HudState) {
+    const n = s.noah;
+    const plate = n ? document.querySelector(`#hudteam [data-m="${n.id}"] .pl-head`) : null;
+    let el = document.getElementById('noahflake');
+    if (!n || !plate) { el?.remove(); return; }
+    if (!el || el.parentElement !== plate) { el?.remove(); el = document.createElement('span'); el.id = 'noahflake'; el.className = 'noah-flake'; plate.appendChild(el); }
+    const sig = `${n.charges}/${n.max}`;
+    if (el.dataset.sig === sig) return;
+    el.dataset.sig = sig;
+    const full = n.charges >= n.max;
+    const arm = (k: number) => {
+      const a = (k * 60 - 90) * Math.PI / 180, x = 12 + Math.cos(a) * 10, y = 12 + Math.sin(a) * 10, on = k < n.charges;
+      const bx = 12 + Math.cos(a) * 6, by = 12 + Math.sin(a) * 6, b1 = a + 0.7, b2 = a - 0.7;
+      return `<g class="${on ? 'on' : ''}"><line x1="12" y1="12" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/><line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${(bx + Math.cos(b1) * 3).toFixed(1)}" y2="${(by + Math.sin(b1) * 3).toFixed(1)}"/><line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${(bx + Math.cos(b2) * 3).toFixed(1)}" y2="${(by + Math.sin(b2) * 3).toFixed(1)}"/></g>`;
+    };
+    el.classList.toggle('full', full);
+    el.title = tr('Pupilas de Escarcha: {x1}/{x2} cargas', { x1: n.charges, x2: n.max });
+    el.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22">${Array.from({ length: 6 }, (_, k) => arm(k)).join('')}<circle cx="12" cy="12" r="2.6" class="c"/></svg>`;
+  }
+
   private renderHud(s: HudState) {
     this.lastHud = s;
     const ch = document.getElementById('combohud');
@@ -9097,6 +9198,7 @@ export class App {
       if (el.innerHTML !== html) el.innerHTML = html;
     }
     this.renderReyesHud(s); // Navidad y Reyes
+    this.renderNoahHud(s); // 3.2: Noah Froste's snowflake
     stat('runtokens', s.runTokens ? `+${s.runTokens}` : '');
     // Fix 1.31: the synergies as big chips (icon, bonus, progress to the next step); a chip pops when it goes up
     const syn = s.synergies ?? [];
@@ -9559,7 +9661,8 @@ export class App {
     document.getElementById('lvl')?.remove();
     document.getElementById('pause')?.remove();
     const effects = perkEffects(this.save);
-    const clanMul = this.clanMatch ? CLAN_REWARD_MULT : 1; // 1.93: the Juegos del Clan paid half; full since the 1-a-day limit
+    // 1.93: the Juegos del Clan paid half; full since the 1-a-day limit; 3.2: the Premio upgrade adds 5 % a level
+    const clanMul = this.clanMatch ? CLAN_REWARD_MULT * (1 + 0.05 * clanUpg(this.save, 'premio')) : 1;
     const { rewards, total, records, tokens, tokenTotal: tokens0, training, trainTotal, eg, egTotal: eg0 } = applyRun(this.save, r, effects.coinMult, effects.rewardMult * clanMul, effects.extraTokens, effects.egChance);
     let tokenTotal = tokens0;
     if (this.clanMatch) {

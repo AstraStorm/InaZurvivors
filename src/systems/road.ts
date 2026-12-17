@@ -9,6 +9,7 @@ import type { RosterEntry } from '../data/manifest';
 import type { Rank, SaveData } from './save';
 import { addCopy } from './gacha';
 import { tr } from '../i18n/i18n';
+import { NOAH_ID } from './noah';
 
 export type RoadDiff = 'facil' | 'normal' | 'maxima';
 export interface RoadDiffDef { id: RoadDiff; label: string; rank: Rank; maps: string[]; coins: number; tokens: number; legendary: boolean }
@@ -26,6 +27,12 @@ export const ROAD_TEAMS = new Set(['Raimon', 'First_Raimon', 'Raimon_Soccer_Club
 export const roadEligible = (p: RosterEntry) => p.teams.some((t) => ROAD_TEAMS.has(t)) && !p.exclusive;
 /** Jaden Evans: the reward of 3 clears on the maximum difficulty, then a copy every 3 more (2.3; every 5 in 2.02) */
 export const JADEN_ID = 900100;
+/** 3.2 (author: «quita a Jaden del modo Road to FF, meteremos uno nuevo»): Máxima no longer pays him; the road's new
+ *  footballer comes later (the clears keep counting) */
+export const ROAD_JADEN_ON = false;
+/** 3.2 (author: «Noah Froste será el siguiente en el Road FF»): the road's prize now, with Jaden's rule (3 clears on Máxima,
+ *  then a copy every 3) counted from 3.2 on (RoadSave.prize), so nobody gets him for the clears that paid Jaden */
+export const ROAD_PRIZE_ID = NOAH_ID;
 export const JADEN_FIRST = 3;
 export const JADEN_EVERY = 3;
 /** how many Jadens (him + copies) a number of clears on Máxima has earned */
@@ -37,17 +44,22 @@ export function jadenProgress(clears: number) {
   return { left: JADEN_EVERY - done, frac: done / JADEN_EVERY };
 }
 
-export interface RoadSave { active?: { diff: RoadDiff; level: number; squad: number[] }; clears: Partial<Record<RoadDiff, number>> }
+export interface RoadSave { active?: { diff: RoadDiff; level: number; squad: number[] }; clears: Partial<Record<RoadDiff, number>>; /** 3.2: Máxima clears since Noah is the prize */ prize?: number }
 export const roadOf = (s: SaveData): RoadSave => (s.road ??= { clears: {} });
 
 /** a cleared road: counts it and says whether this clear brings Jaden (the first time) or a copy of him */
-export function clearRoad(s: SaveData, diff: RoadDiff): { jaden: 'new' | 'copy' | null; clears: number } {
+export function clearRoad(s: SaveData, diff: RoadDiff): { jaden: 'new' | 'copy' | null; prize: 'new' | 'copy' | null; clears: number } {
   const r = roadOf(s);
   const clears = (r.clears[diff] ?? 0) + 1;
   r.clears[diff] = clears;
   delete r.active;
-  const jaden = diff === 'maxima' && jadensFor(clears) > jadensFor(clears - 1) ? (s.owned[String(JADEN_ID)] ? 'copy' : 'new') : null;
-  return { jaden, clears };
+  const jaden = ROAD_JADEN_ON && diff === 'maxima' && jadensFor(clears) > jadensFor(clears - 1) ? (s.owned[String(JADEN_ID)] ? 'copy' : 'new') : null;
+  let prize: 'new' | 'copy' | null = null;
+  if (diff === 'maxima') {
+    const n = r.prize = (r.prize ?? 0) + 1;
+    if (jadensFor(n) > jadensFor(n - 1)) prize = s.owned[String(ROAD_PRIZE_ID)] ? 'copy' : 'new';
+  }
+  return { jaden, prize, clears };
 }
 
 /**

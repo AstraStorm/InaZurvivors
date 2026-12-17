@@ -150,6 +150,10 @@ export interface SaveData {
   /** 1.93: clan items from the Juegos del Clan and this week's clan shop purchases (systems/clans.ts) */
   clanItems?: Partial<Record<'pinchito' | 'galletas' | 'nectar' | 'chapa' | 'artefacto', number>>;
   clanShop?: { week: string; bought: Record<string, number> };
+  /** 3.2: the Mejoras del clan bought (clans.ts CLAN_UPGRADES): level of each */
+  clanUpg?: Partial<Record<'botin' | 'suerte' | 'almacen' | 'premio', number>>;
+  /** 3.2: the news already announced as a special edition over the menu (news.ts announce) */
+  newsAnnounced?: string[];
   /** 1.93: the player's clan as last seen (menu chip while the server answers) */
   clanSeen?: { name: string; crest: string; pos: number | null; points: number } | null;
   /** Fix 1.32: ids of the news items already opened (news board) */

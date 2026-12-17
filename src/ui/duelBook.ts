@@ -9,7 +9,7 @@
  */
 import { tr } from '../i18n/i18n';
 import { sfx } from '../game/sfx';
-import { ART, ART_V } from './duelArt';
+import { ART, ART_V, artUrl } from './duelArt';
 import { pctOf, techInfo } from './duelText';
 import { DUEL_PLAYERS, duelStats } from '../systems/duel/cards';
 
@@ -66,7 +66,7 @@ function content(h?: BookHost): { pages: string[]; chapters: Chapter[] } {
     const mult = ulti ? t.mults[0] : t.mults[Math.min(t.mults.length, rank) - 1];
     const icon = ulti ? (t.area ? 'tipo-area' : 'tipo-ataque') : `tipo-${t.kind}`;
     const lw = Math.max(...t.tech.split(/\s+/).map((w) => w.length));
-    return `<span class="db-mc ${cls}"><span class="db-mcf">${h.mug(pid, 60)}</span>${img(ulti ? 'carta-ulti' : `carta-r${rank}`, 'db-mcfr')}${img(icon, 'db-mci')}
+    return `<span class="db-mc ${cls}"><span class="db-mcf" style="--mk:url(${artUrl(`mask-${ulti ? 'carta-ulti' : `carta-r${rank}`}`)})">${h.mug(pid, 60)}</span>${img(ulti ? 'carta-ulti' : `carta-r${rank}`, 'db-mcfr')}${img(icon, 'db-mci')}
       <span class="db-mct" style="--lw:${lw}">${esc(t.tech)}</span>${mult ? `<span class="db-mcm">${pctOf(mult)}</span>` : ''}</span>`;
   };
   // the stats chapter: Axel's real ones, each with what it does
@@ -261,7 +261,7 @@ function style() {
 .db-mc{position:relative;display:block;width:24%;aspect-ratio:263/360;flex:none;container-type:inline-size;filter:drop-shadow(0 4px 6px #0006);transition:transform .25s cubic-bezier(.2,1.6,.4,1)}
 .db-mc:hover{transform:translateY(-4px) scale(1.07) rotate(-2deg)}
 .db-mc .db-img{position:absolute;max-width:none;transition:none}.db-mc .db-img:hover{transform:none;filter:none}
-.db-mcf{position:absolute;left:21%;top:16%;width:58%;height:47%;display:flex;justify-content:center;align-items:center;overflow:hidden;background:radial-gradient(circle at 50% 38%,#4a74d0,#101a44 75%)}
+.db-mcf{position:absolute;left:21%;top:16%;width:58%;height:47%;-webkit-mask:var(--mk) 50% 30.2%/172.4% 212.8% no-repeat;mask:var(--mk) 50% 30.2%/172.4% 212.8% no-repeat;display:flex;justify-content:center;align-items:center;overflow:hidden;background:radial-gradient(circle at 50% 38%,#4a74d0,#101a44 75%)}
 .db-mcf>*,.db-sm>:first-child,.db-exm>:first-child,.db-cmugs>*{flex:none;margin:0!important;image-rendering:pixelated}
 .db-mc .db-mcfr{inset:0;width:100%;height:100%}
 .db-mc .db-mci{left:12%;top:9%;width:26%;z-index:2}

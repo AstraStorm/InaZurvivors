@@ -8,6 +8,7 @@ import { tr } from '../i18n/i18n';
 import { tEl } from '../i18n/data';
 import { XMAS_TALENTS } from './navidad';
 import { REYES_TALENTS } from './reyes';
+import { NOAH_TALENTS } from './noah';
 
 export interface TalentFx {
   speed: number; regen: number; crit: number; luck: number; xp: number; cooldown: number; shield: number; elemental: number;
@@ -85,6 +86,9 @@ export const TALENTS: Record<number, Effect> = {
   ...Object.fromEntries(Object.entries(XMAS_TALENTS).map(([id, t]) => [id, { name: t.name, text: t.text(1), apply: XMAS_FX[Number(id)], custom: t.text }])),
   // Navidad y Reyes: the same for Tom, Xavier and the Kings (systems/reyes.ts), effects in game/reyesEngine.ts
   ...Object.fromEntries(Object.entries(REYES_TALENTS).map(([id, t]) => [id, { name: t.name, text: t.text(1), apply: REYES_FX[Number(id)], custom: t.text }])),
+  // 3.2: Noah Froste's Pupilas de Escarcha: the charges and the wave live in game/noahEngine.ts; like the Christmas talents,
+  // a small passive of its own besides (his shots)
+  ...Object.fromEntries(Object.entries(NOAH_TALENTS).map(([id, t]) => [id, { name: t.name, text: t.text(1), apply: (f: TalentFx, k: number) => { addType(f, 'tiro', 0.04 * k); addElem(f, 'Aire', 0.02 * k); }, custom: t.text }])),
 };
 
 /** Technique level adds a quarter of the base effect per level. */

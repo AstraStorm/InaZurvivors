@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import '@fontsource/press-start-2p';
 import './style.css';
 import './style14.css';
+import './styleNews32.css';
 import './styleMapPath.css';
 import './styleThanks.css';
 import './styleGts.css';

@@ -35,6 +35,23 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // (author: «añade un anuncio nuevo de la nueva versión con las cartas nuevas y lo del clan»)
+  {
+    version: '3.2', date: '2026-12-17',
+    title: tr("InaZurvivors 3.2 — Duelo navideño y clanes"),
+    tagline: tr("15 cartas nuevas en el Modo Duelo y un clan con mejoras"),
+    intro: tr("Llegan 15 futbolistas al Modo Duelo, entre ellos 7 de Navidad y Reyes, y el clan estrena mejoras y una tienda mucho más grande."),
+    features: [
+      { icon: '❄️', title: tr("Noah Froste en Road to FF"), text: tr("El hijo de Shawn, Mítico de Aire con Chione, Ventisca del Ocaso y Pupilas de Escarcha: completa Máxima 3 veces para ficharlo.") },
+      { icon: '🃏', title: tr("15 futbolistas nuevos en el Modo Duelo"), text: tr("Shawn Reno, Gazelle Cascanueces, Shadow Robanavidades, Kevin Dragón de Canela, Tom Tió, Xavier Flor de Nochebuena y Caleb Gaspar, más Endou Mamoru, Archer Hawkins, Sael, Destra, Astaroth, Janus, Yurika y Dvalin.") },
+      { icon: '❄️', title: tr("Técnicas con sus efectos"), text: tr("Cada carta hace lo que su supertécnica en el campo: el Vals de cristal congela, el Aliento de canela quema, la Raíz escarlata aturde y ¡Caga, Tió! te deja una carta de regalo.") },
+      { icon: '📊', title: tr("Tier list al día"), text: tr("Los 67 futbolistas del modo, equilibrados y ordenados de mejor a peor.") },
+      { icon: '🛡️', title: tr("Mejoras del clan"), text: tr("Botín, Suerte, Almacén y Premio: más objetos y mejores, más existencias en la tienda y más monedas en los Juegos del Clan. Se compran con objetos del clan y son tuyas.") },
+      { icon: '🏪', title: tr("Tienda del clan ampliada"), text: tr("Piedras Alius (caras), Moneda de Despertar, fichas de entrenamiento, más monedas y fichas, cambio de objetos, un futbolista Leyenda y el Banderín y el Marco de la Fortaleza.") },
+      { icon: '🤖', title: tr("Duelo contra la CPU más justo"), text: tr("En Fácil el rival llega sin entrenador, más débil y falla más; en Normal, un poco más débil. Y el modo historia ya no se queda sin actualizar.") },
+    ],
+    start: [tr("Abre el Modo Duelo y prueba a los nuevos en tu equipo."), tr("Entra en tu clan y mira la pestaña Mejoras.")],
+  },
   // (author: «prepáralo para que salga el anuncio y así el 12 se activa»): out when the first season of the pass ends
   {
     version: '3.1', date: '2026-12-12', from: '2026-12-12T15:00:00+01:00',

@@ -1,0 +1,71 @@
+/* 3.2 (author: «cambia la forma de anunciar noticias, los pop-ups del principio, cúrratelo»): the special edition of La
+   Gaceta over the menu (app.ts newsAnnounce). The paper spins in like in the films, the stamp falls on it, the
+   footballers step forward one by one; --ac is the news' colour. */
+.na-layer{position:fixed;inset:0;z-index:9600;display:grid;place-items:center;padding:16px;box-sizing:border-box;overflow:hidden;
+  background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--ac) 35%,#06102a) 0%,#030716ee 60%,#010208f5 100%);animation:naIn .3s ease-out}
+.na-layer.out{animation:naOut .26s ease-in forwards}
+@keyframes naIn{from{opacity:0}}
+@keyframes naOut{to{opacity:0;transform:scale(1.04)}}
+.na-rays{position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--ac) 22%,transparent) 0 6deg,transparent 6deg 18deg);animation:naRays 40s linear infinite;opacity:.55;pointer-events:none}
+@keyframes naRays{to{transform:rotate(360deg)}}
+.na-flake{position:absolute;top:-4%;left:var(--x);width:6px;height:6px;border-radius:50%;background:#fff;opacity:.7;box-shadow:0 0 6px var(--ac);transform:scale(var(--s));animation:naSnow 6s linear var(--d) infinite;pointer-events:none}
+@keyframes naSnow{to{top:104%;translate:40px 0}}
+
+.na-paper{position:relative;width:min(760px,100%);max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;padding:18px 24px 20px;color:#1d1a14;
+  background:linear-gradient(#fbf6e8,#f1e6c8);border-radius:6px;box-shadow:0 0 0 3px #1d1a14,0 0 0 7px #fbf6e8,0 0 40px color-mix(in srgb,var(--ac) 60%,transparent),0 30px 60px #000c;
+  font-family:Georgia,'Times New Roman',serif;animation:naSpin .9s cubic-bezier(.2,.9,.3,1.05) backwards}
+@keyframes naSpin{from{transform:rotate(-720deg) scale(.05);opacity:0}70%{opacity:1}}
+.na-paper::before{content:'';position:absolute;inset:0;border-radius:6px;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 3px,#0000000a 3px 4px);mix-blend-mode:multiply}
+
+.na-mast{display:flex;align-items:center;gap:12px;padding-bottom:8px;border-bottom:3px double #1d1a14}
+.na-mast svg{width:26px;flex:none;fill:var(--ac);stroke:#1d1a14;stroke-width:3}
+.na-mast div{flex:1;min-width:0}
+.na-mast b{display:block;font:900 clamp(18px,3.6vw,30px)/1 'Arial Black','Segoe UI Black',sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.na-mast b span{color:var(--ac);-webkit-text-stroke:1px #1d1a14}
+.na-mast small{display:block;margin-top:3px;font-size:12px;opacity:.75}
+.na-ed{flex:none;padding:5px 10px;font:800 normal 11px/1 'Segoe UI',sans-serif;letter-spacing:.12em;color:#fff;background:#1d1a14;border-radius:3px;transform:rotate(2deg)}
+
+.na-stamp{position:absolute;right:22px;top:66px;z-index:2;padding:6px 14px;font:900 clamp(16px,3vw,24px)/1 'Arial Black',sans-serif;color:#d0141e;border:4px solid #d0141e;border-radius:6px;
+  transform:rotate(-12deg);opacity:.9;mix-blend-mode:multiply;animation:naStamp .35s cubic-bezier(.3,1.6,.5,1) .85s backwards}
+@keyframes naStamp{from{transform:rotate(-30deg) scale(3.2);opacity:0}}
+
+.na-ver{position:absolute;left:-14px;top:84px;z-index:2;display:flex;flex-direction:column;align-items:center;padding:6px 12px 8px;background:var(--ac);color:#06102a;border:3px solid #1d1a14;border-radius:4px;transform:rotate(-6deg);box-shadow:3px 3px 0 #1d1a14;animation:naStamp .35s cubic-bezier(.3,1.6,.5,1) 1.05s backwards}
+.na-ver small{font:800 9px/1 'Segoe UI',sans-serif;letter-spacing:.12em}
+.na-ver b{font:900 30px/1 'Arial Black',sans-serif}
+.na-ver~.na-head{margin-left:64px}
+.na-head{margin:16px 120px 8px 0;font:900 clamp(22px,4.4vw,38px)/1.08 Georgia,'Times New Roman',serif;letter-spacing:-.01em}
+.na-deck{margin:0 0 14px;font-size:clamp(14px,2.2vw,17px);line-height:1.45;font-style:italic;border-left:4px solid var(--ac);padding-left:10px}
+.na-deck b{font-style:normal}
+
+.na-art{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:14px;margin:6px 0 14px;padding:14px 14px 10px;border-radius:8px;
+  background:radial-gradient(circle at 50% 80%,color-mix(in srgb,var(--ac) 55%,#0a1a3a),#06102a 75%);box-shadow:inset 0 0 0 2px #1d1a14}
+.na-art.solo{grid-template-columns:1fr;justify-items:center}
+.na-crew{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:8px;min-width:0}
+.na-fig{margin:0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;animation:naFig .45s cubic-bezier(.2,1.6,.4,1) backwards;animation-delay:calc(1.05s + var(--i) * .12s)}
+@keyframes naFig{from{transform:translateY(26px) scale(.6);opacity:0}}
+.na-mug{display:grid;place-items:center;border-radius:10px;padding:4px;background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 70%,#fff),var(--rc));box-shadow:0 0 0 2px #fff,0 6px 12px #0009}
+.na-mug .mug{display:block;image-rendering:pixelated}
+.na-fig.hero .na-mug{box-shadow:0 0 0 3px #fff,0 0 22px var(--ac),0 8px 16px #000a;animation:naHero 2.4s ease-in-out 1.6s infinite}
+@keyframes naHero{50%{transform:translateY(-4px)}}
+.na-fig figcaption{font:800 12px/1 'Segoe UI',sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+.na-fig.hero figcaption{font-size:14px;color:#fff6c8}
+
+.na-parts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:16px}
+.na-parts>small{width:100%;font:800 11px/1 'Segoe UI',sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
+.na-part{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:#fff;border:2px solid #1d1a14;font:700 13px/1.1 'Segoe UI',sans-serif;
+  box-shadow:3px 3px 0 var(--ac);animation:naPart .35s ease-out backwards;animation-delay:calc(1.4s + var(--i) * .1s)}
+@keyframes naPart{from{transform:translateX(-14px);opacity:0}}
+.na-part i{font-style:normal}
+
+.na-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.na-actions .btn{font-family:'Segoe UI',system-ui,sans-serif}
+@media (max-width:560px){
+  .na-paper{padding:14px 14px 16px}
+  .na-head{margin-right:0;margin-top:44px}
+  .na-stamp{top:58px;right:12px}
+  .na-ed{display:none}
+  .na-ver{top:52px;left:8px}.na-ver b{font-size:22px}
+  .na-ver~.na-head{margin-left:0}
+  .na-art{grid-template-columns:1fr;justify-items:center}
+}
+@media (prefers-reduced-motion:reduce){.na-paper,.na-stamp,.na-fig,.na-part,.na-rays,.na-flake{animation:none}}

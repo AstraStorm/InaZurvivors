@@ -15,6 +15,10 @@
  *     { callout: 'aviso' | 'nuevo' | 'info', text: '…' }   coloured box with its label
  *     { divider: true }                       rainbow separator
  *     { link: 'https://…', label: 'Text' }    button that opens the link in a new tab
+ *   3.2 (author: «cambia la forma de enseñar y anunciar noticias, cúrratelo»):
+ *   art      footballers (ids) shown in the news' cover, the list and the announcement
+ *   accent   the cover's colour (CSS), else the kind's
+ *   announce true: the first time the menu opens after it is out, it comes as a «special edition» over the menu (once)
  */
 import { PUBLIC_RELEASES, type PublicRelease } from './release';
 import { tr } from '../i18n/i18n';
@@ -28,11 +32,33 @@ export type NewsBlock =
   | { divider: true }
   | { link: string; label: string };
 export interface NewsItem { id: string; kind: NewsKind; date: string; title: string; summary: string; icon?: string; pinned?: boolean; blocks: NewsBlock[]; version?: string;
-  /** (author) hidden until this moment (ISO date with its zone; the game passes the server's clock) */ from?: string }
+  /** (author) hidden until this moment (ISO date with its zone; the game passes the server's clock) */ from?: string;
+  /** 3.2: footballers on its cover, its colour, and whether the menu announces it once as a special edition */
+  art?: number[]; accent?: string; announce?: boolean }
 
 export const NEWS_KIND_LABEL: Record<NewsKind, string> = { novedad: tr('NOVEDAD'), aviso: tr('AVISO'), actualizacion: tr('ACTUALIZACIÓN'), fix: tr('FIX'), evento: tr('EVENTO') };
 
 export const AUTHOR_NEWS: NewsItem[] = [
+  // (author: «añade un anuncio nuevo de la nueva versión con las cartas nuevas y lo del clan»): the 3.2
+  {
+    id: 'llega-3-2', kind: 'novedad', date: '2026-12-17', icon: '🃏', pinned: true, from: '2026-12-17T00:00:00+01:00', announce: true, accent: '#3ee8e0',
+    art: [900900, 900700, 900703, 900710, 100303],
+    title: tr("Ya está aquí la 3.2: Noah Froste, 15 cartas nuevas en el Modo Duelo y mejoras para el clan"),
+    summary: tr("Noah Froste, el hijo de Shawn, es el nuevo premio de Road to FF. Shawn Reno, Shadow Robanavidades, Tom Tió y 12 más llegan al Modo Duelo, y el clan estrena mejoras."),
+    blocks: [
+      { callout: 'nuevo', text: tr("La **3.2** ya está aquí: **15 futbolistas nuevos** en el Modo Duelo y el **clan** con **mejoras** y una **tienda** mucho más grande.") },
+      { h: tr("15 futbolistas nuevos en el Modo Duelo"), icon: '🃏' },
+      { p: tr("Siete de **Navidad y Reyes** (Shawn Reno, Gazelle Cascanueces, Shadow Robanavidades, Kevin Dragón de Canela, Tom Tió, Xavier Flor de Nochebuena y Caleb Gaspar) y ocho que faltaban: **Endou Mamoru, Archer Hawkins, Sael, Destra, Astaroth, Janus, Yurika** y **Dvalin**.") },
+      { list: [tr("Cada carta hace lo que su técnica en el campo: el **Vals de cristal** y el **Aullido de lobo** congelan, el **Aliento de canela** quema, la **Raíz escarlata** aturde."), tr("**Tezcat** cambia: **El ojo del huracán** pasa a ser su carta y su ulti es el **Hacha del Azote Negro**."), tr("Al tirar del gacha, los futbolistas que juegan en el Modo Duelo llevan su **sello**. La **tier list** ya tiene a los 67.")] },
+      { h: tr("Noah Froste, el Heredero del Invierno"), icon: '❄️' },
+      { p: tr("El hijo de **Shawn Froste** y sobrino de **Aiden** llega como **Mítico**: un centrocampista de **Aire** con la elegancia de su padre, el instinto de su tío y unas pupilas en forma de copo de nieve. Es el **nuevo premio de Road to Fútbol Frontier**.") },
+      { list: [tr("**Ventisca del Ocaso**, su técnica: un balón de hielo con grietas naranjas que atraviesa y ralentiza, y al final estalla en un gran copo que se rompe en **seis esquirlas**."), tr("**Pupilas de Escarcha**, su talento: cada rival que ralentiza o congela le da una carga (hasta 6, +3 % a sus tiros cada una). Con las seis, su siguiente tiro lanza una **segunda onda de hielo**."), tr("Su Espíritu Guerrero es **Chione**, como el de su padre. Consíguelo completando **Road to Fútbol Frontier en Máxima 3 veces**; cada 3 más, otra copia.")] },
+      { h: tr("El clan, mejor"), icon: '🛡️' },
+      { p: tr("Nueva pestaña **Mejoras**: cuatro mejoras con niveles que compras con los objetos del clan y que se quedan contigo aunque cambies de clan.") },
+      { list: [tr("**Botín** (más objetos), **Suerte** (mejores objetos), **Almacén** (más existencias en la tienda) y **Premio** (más monedas y fichas en los Juegos del Clan)."), tr("Tienda del clan con **Piedras Alius** (3 a la semana, caras), **Moneda de Despertar**, **fichas de entrenamiento**, más monedas y fichas, **cambio de objetos** y un futbolista **Leyenda**."), tr("El **Banderín** y el **Marco de la Fortaleza**, nuevos y exclusivos del clan.")] },
+      { callout: 'info', text: tr("Además: el duelo contra la CPU en **Fácil** ya es fácil de verdad, y el **modo historia** se actualiza sin tener que salir.") },
+    ],
+  },
   // (author: «añade como un anuncio sobre el world sim para que si la gente lo quiere probar que lo descargue»): the
   // author's other game, on itch.io
   {

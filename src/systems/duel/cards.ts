@@ -8,7 +8,7 @@ import type { Rarity } from '../../data/manifest';
 
 export type CardKind = 'ataque' | 'area' | 'debilitar' | 'mejora' | 'recuperacion' | 'postura' | 'especial';
 export type StatusId = 'quemadura' | 'congelado' | 'electrizado' | 'aturdido' | 'provocar';
-export type Cond = 'targetHasStatus' | 'targetFrozen' | 'targetElectrified' | 'targetGK' | 'targetLowestHp' | 'lastEnemy'
+export type Cond = 'targetHasStatus' | 'targetFrozen' | 'targetElectrified' | 'targetBurned' | 'targetGK' | 'targetLowestHp' | 'lastEnemy'
   | 'targetTaunt' | 'selfHpBelow50' | 'selfHpAbove70' | 'firstCard' | 'lastAction' | 'fwCardsInHand2';
 export type Per = 'ownCardsInHand' | 'groupCardsInHand' | 'r3InHand' | 'alliesAlive' | 'ownCardsUsedThisTurn';
 
@@ -120,6 +120,22 @@ export const DUEL_PASSIVE: Record<number, Passive[]> = {
   100979: [{ do: 'lifesteal', pct: 10 }, { do: 'critDmg', pct: 15 }], // Haizaki
   100905: [{ do: 'enemyUltiGauge', n: 2 }], // Nosaka: reads the rival
   100907: [{ do: 'crit', pct: 15 }], // Kira
+  // the 15 of 2026-12-17
+  900700: [{ do: 'vsStatus', pct: 25 }, { do: 'statusImmune', s: 'congelado' }], // Shawn Reno: Nariz guía finds the slowed
+  900701: [{ do: 'everyThird' }, { do: 'vsStatus', pct: 15 }], // Gazelle Cascanueces: Al tercer compás
+  900703: [{ do: 'critSteal', n: 1 }, { do: 'lifesteal', pct: 8 }], // Shadow Robanavidades: steals all he can
+  900705: [{ do: 'doubleStatus' }, { do: 'hp', pct: 10 }], // Kevin Dragón de Canela: Recién horneado, the burns last
+  900710: [{ do: 'turnHeal', pct: 3 }, { do: 'thorns', pct: 10 }], // Tom Tió: El último regalo; hit the Tió and it hits back
+  900711: [{ do: 'koHealTeam', pct: 8 }, { do: 'ultiPlus', pct: 15 }], // Xavier Flor de Nochebuena: Segunda floración
+  900713: [{ do: 'shieldBreaker', pct: 25 }, { do: 'koGauge', n: 1 }], // Caleb Gaspar: Juego sucio de Gaspar
+  100234: [{ do: 'guardian', pct: 10 }, { do: 'turnShield', pct: 4 }], // Endou Mamoru: the coach still covers them all
+  100519: [{ do: 'thorns', pct: 8 }, { do: 'def', pct: 10 }], // Archer Hawkins
+  102014: [{ do: 'turnHeal', pct: 3 }, { do: 'crit', pct: 10 }], // Sael: the angel
+  102025: [{ do: 'lowHpAtk', pct: 20 }, { do: 'lifesteal', pct: 10 }], // Destra: the devil
+  102015: [{ do: 'secondWind', heal: 10, shield: 15 }, { do: 'teamDef', pct: 4 }], // Astaroth: ¡Resurgir!
+  1382: [{ do: 'firstCard', pct: 15 }, { do: 'resist', pct: 15 }], // Janus
+  100475: [{ do: 'vsGK', pct: 15 }, { do: 'critDmg', pct: 20 }], // Yurika
+  1384: [{ do: 'areaLess', pct: 20 }, { do: 'hp', pct: 10 }], // Dvalin
   // the story's own rivals
   1406: [{ do: 'firstCard', pct: 20 }, { do: 'critDmg', pct: 20 }], // Xene: the captain of Génesis
   1405: [{ do: 'execute', pct: 20, below: 40 }, { do: 'crit', pct: 8 }], // Bellatrix
@@ -207,8 +223,11 @@ export const DUEL_PLAYERS: DuelPlayer[] = [
     c('Proyectil de ozono', 'area', { do: 'debuff', stat: 'def', pct: 15, area: true }), u('Despliegue de señuelos', 0, { do: 'decoys', n: 2 }, { do: 'seal', n: 2 })),
   P(100944, 'Zero y Zan', c('Ciclón blanco', 'area', { do: 'gale', min: 2 }),
     c('Regate supersónico', 'postura', { do: 'dodge', n: [1, 1, 1] }), u('Rizo de dragón', 5, { do: 'gaugeTo', pid: 100303, n: 2 })),
+  // 2026-12-17 (author: «a Tezcat cámbiale lo del ojo del huracán como 2.ª técnica (balancéala) y la ulti que sea Hacha
+  // del Azote Negro»): the hurricane hits them all and, gold, takes an orb from each; the ulti is his Espíritu Guerrero's
   P(100303, 'Zero y Zan', c('Ceniza negra', 'debilitar', { do: 'noHeal' }),
-    c('Salto dimensional', 'especial', { do: 'freeSwap' }), ua('El ojo del huracán', 3, { do: 'stealGauge', n: 1, each: true })),
+    c('El ojo del huracán', 'area', { do: 'stealGauge', n: 1, each: true, min: 3 }),
+    u('Hacha del Azote Negro', 6, { do: 'ignoreStance' }, { do: 'vulnerable', pct: 20 })),
   P(100242, 'Zero y Zan', c('Caída planetaria', 'area', { do: 'status', s: 'aturdido', min: 3 }),
     c('Salto explosivo', 'ataque', { do: 'bonusIf', cond: 'selfHpBelow50', pct: 40 }), u('Golpe cataclismo', 6, { do: 'selfStun' }), { family: 100242 }),
   P(102307, 'Protocolo Omega', c('Barrena voladora', 'ataque', { do: 'pierce', pct: 25, min: 2 }),
@@ -247,6 +266,54 @@ export const DUEL_PLAYERS: DuelPlayer[] = [
     c('Golpe de la luna creciente', 'ataque', { do: 'rankDown', who: 'target', min: 2 }), u('Lanza real', 5, { do: 'chooseNext', n: 2 })),
   P(100907, 'Ares y Orion', c('Zigzag veloz', 'ataque', { do: 'hits', n: 2, each: 0.6 }),
     c('Ataque meteorito', 'area', { do: 'bonusIf', cond: 'firstCard', pct: 0 }), u('El detonador', 5, { do: 'destroy', minRank: 2 })),
+  // 2026-12-17 (author: «añade cerca de 15 nuevos, alguno de evento de navidad»): 7 of Navidad y Reyes (their own
+  // moves, the statuses as their talents work in the arena: snow and crystal freeze, cinnamon and coal burn, roots and
+  // gravity hold) and 8 known footballers the mode lacked
+  P(900700, 'Inazuma Japan', c('Zancada de Rodolfo', 'postura', { do: 'dodge', n: [1, 1, 2], gaugeSelf: 1 }, { do: 'gale', min: 3 }),
+    c('Cometa de Nochebuena', 'ataque', { do: 'pierce', pct: 20 }, { do: 'bonusIf', cond: 'targetHasStatus', pct: 40, min: 2 }),
+    ua('Aullido de lobo', 3, { do: 'status', s: 'congelado' }, { do: 'gale' }), { family: 1513 }),
+  P(900701, 'Alius y Zeus', c('Marcha de plomo', 'postura', { do: 'block', who: 'team', n: [1, 1, 2] }, { do: 'reduce', scope: 'area', pct: 25, min: 2 }),
+    c('Vals de cristal', 'ataque', { do: 'hits', n: 3, each: 0.4 }, { do: 'status', s: 'congelado', min: 2 }),
+    u('Balón Iceberg', 5, { do: 'bonusIf', cond: 'targetFrozen', pct: 30 }, { do: 'status', s: 'congelado', sure: true }), { family: 1370 }),
+  P(900703, 'Inazuma Japan', c('Robo de la estrella', 'especial', { do: 'stealGauge', n: 1 }, { do: 'decoys', n: 1, min: 2 }),
+    c('Carbón de medianoche', 'area', { do: 'debuff', stat: 'atk', pct: 15, area: true }, { do: 'status', s: 'quemadura', min: 3 }),
+    u('Tornado oscuro', 5, { do: 'dispel' }, { do: 'stealGauge', n: 2 })),
+  P(900705, 'Inazuma Japan', c('Aliento de canela', 'area', { do: 'status', s: 'quemadura', min: 2 }),
+    c('Colmillo de jengibre', 'ataque', { do: 'bonusIf', cond: 'targetBurned', pct: 60 }),
+    u('Remate dragón', 5, { do: 'bonusIf', cond: 'targetBurned', pct: 40 }, { do: 'status', s: 'quemadura', turns: 3 })),
+  P(900710, 'Inazuma Japan', c('Tronco de Navidad', 'postura', { do: 'taunt', turns: [1, 1, 2], defPct: 25 }, { do: 'counter', mult: 1.2, guardsTaunt: true, min: 2 }),
+    c('¡Caga, Tió!', 'area', { do: 'createCard', rank: 2 }, { do: 'gaugeAllies', n: 1, min: 3 }),
+    u('Rodillo de Tronco', 4, { do: 'ignoreStance' }, { do: 'heal', who: 'all', pct: [12, 12, 12] })),
+  P(900711, 'Alius y Zeus', c('Cometa de Pascua', 'area', { do: 'pierce', pct: 20 }, { do: 'status', s: 'quemadura', min: 3 }),
+    c('Raíz escarlata', 'debilitar', { do: 'debuff', stat: 'atk', pct: 20 }, { do: 'status', s: 'aturdido', min: 3 }),
+    u('Descenso Estelar', 5, { do: 'status', s: 'quemadura', sure: true }, { do: 'heal', who: 'all', pct: [10, 10, 10] }), { family: 101722 }),
+  P(900713, 'Royal Academy', c('Incensario real', 'debilitar', { do: 'blind', pct: 40 }, { do: 'debuff', stat: 'def', pct: 15, min: 2 }),
+    c('Asistencia a contrapié', 'especial', { do: 'rankUp', which: 'right' }, { do: 'freeMoves', n: 1, min: 2 }),
+    u('Engaño yoyó', 4, { do: 'seal', n: 2 }, { do: 'vulnerable', pct: 20 }), { family: 1541 }),
+  P(100234, 'Inazuma Japan', c('Brazo de Diamante', 'postura', { do: 'block', who: 'ally', n: [1, 1, 2] }, { do: 'counter', mult: 1.2, min: 3 }),
+    c('Mano Celestial de la Amistad', 'recuperacion', { do: 'shield', who: 'all', pct: [12, 20, 32] }, { do: 'cleanse', min: 2 }),
+    u('Ultra Manos Mágicas', 0, { do: 'shield', who: 'all', pct: [35, 35, 35] }, { do: 'taunt', turns: [2, 2, 2] }, { do: 'gaugeAllies', n: 1 }), { family: 1 }),
+  P(100519, 'Selecciones', c('Golpe de vacío', 'debilitar', { do: 'vulnerable', pct: 15 }, { do: 'seal', n: 1, min: 3 }),
+    c('Estrella de roca', 'area', { do: 'status', s: 'aturdido', min: 3 }),
+    u('Túnel tornado', 4, { do: 'ignoreTaunt' }, { do: 'stealGauge', n: 1 })),
+  P(102014, 'Selecciones', c('Remate celestial', 'ataque', { do: 'bonusIf', cond: 'targetLowestHp', pct: 30 }, { do: 'ignoreStance', min: 2 }),
+    c('Hora celestial', 'especial', { do: 'seal', n: 1 }, { do: 'gaugeSelf', n: 1, min: 2 }),
+    u('Balón Angelical', 6, { do: 'critBonus', pct: 20 }, { do: 'heal', who: 'self', pct: [15, 15, 15] })),
+  P(102025, 'Selecciones', c('Carga Negativa', 'ataque', { do: 'bonusIf', cond: 'targetElectrified', pct: 30 }, { do: 'status', s: 'electrizado', min: 2 }),
+    c('Lecho de lava', 'debilitar', { do: 'status', s: 'quemadura' }, { do: 'noHeal', min: 3 }),
+    u('Corte Diabólico', 5, { do: 'vulnerable', pct: 25 }, { do: 'status', s: 'aturdido' })),
+  P(102015, 'Selecciones', c('Muro Dimensional', 'postura', { do: 'block', who: 'team', n: [1, 1, 2], gaugeSelf: 1 }),
+    c('Centro de gravedad', 'debilitar', { do: 'debuff', stat: 'atkdef', pct: 15 }, { do: 'status', s: 'aturdido', min: 3 }),
+    u('El Olvido', 0, { do: 'shield', who: 'all', pct: [30, 30, 30] }, { do: 'seal', n: 2 })),
+  P(1382, 'Alius y Zeus', c('Teleportación', 'postura', { do: 'dodge', n: [1, 1, 1] }, { do: 'freeSwap', min: 2 }),
+    c('Disparo cósmico', 'ataque', { do: 'hits', n: 2, each: 0.6 }, { do: 'status', s: 'electrizado', min: 3 }),
+    u('Remate de Gaia', 5, { do: 'status', s: 'aturdido' }, { do: 'rankDown', who: 'target' })),
+  P(100475, 'Ares y Orion', c('Víbora de Orión', 'ataque', { do: 'noHeal' }, { do: 'critBonus', pct: 20, min: 2 }),
+    c('Lluvia de Meteoros', 'area', { do: 'status', s: 'aturdido', min: 3 }),
+    u('Campo Umbrío', 5, { do: 'ignoreStance' }, { do: 'blind', pct: 50 })),
+  P(1384, 'Alius y Zeus', c('Agujero de gusano', 'postura', { do: 'block', who: 'ally', n: [1, 1, 2], gaugeSelf: 1 }),
+    c('Gravitación', 'debilitar', { do: 'debuff', stat: 'atk', pct: 15 }, { do: 'status', s: 'aturdido', min: 2 }),
+    u('Destrozataladros', 0, { do: 'shield', who: 'all', pct: [30, 30, 30] }, { do: 'block', who: 'team', n: [2, 2, 2], rankDownAttacker: true })),
 ];
 /** rivals of the story only (not in your teams, the tier list or the balance): Génesis as it was (author: «en la
  *  temporada 2, en el Génesis han de estar Xene, Bellatrix y Nero»), with kits of their own techniques in the game */
@@ -303,8 +370,9 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
  *  los de tier C»), then (2026-11-19) by tools/duel_balance.ts, 6 rounds of 4200 CPU «difícil» matches towards a 50 %
  *  win share for everyone: the spread went from 36-71 % to 45-57 % (Nathan's kit was changed instead, see above);
  *  2026-11-20 again with the passives on and King / Samford Royal in (6 rounds of 4200): 43-57 %; and again with
- *  the passives remade (each his own, none tied to team mates) */
-export const DUEL_TUNE: Record<number, number> = {1: 1.496, 2: 1.221, 3: 2.095, 10: 0.74, 20: 2.2, 29: 1.567, 30: 1.54, 157: 0.761, 1024: 1.855, 1370: 0.82, 1371: 0.581, 1513: 1.139, 1532: 0.837, 1541: 0.909, 1542: 0.713, 1548: 2.2, 1567: 0.954, 100242: 0.566, 100303: 1.006, 100382: 0.769, 100405: 2.2, 100427: 1.194, 100487: 1.192, 100538: 1.793, 100562: 0.781, 100580: 0.935, 100728: 1.261, 100739: 0.858, 100773: 0.58, 100797: 1.823, 100905: 1.156, 100907: 0.704, 100944: 0.729, 100952: 0.488, 100979: 0.674, 101004: 0.486, 101308: 1.425, 101488: 0.991, 101504: 0.93, 101505: 0.882, 101520: 0.584, 101572: 1.168, 101719: 0.924, 101722: 0.708, 101775: 0.865, 101791: 0.736, 101838: 1.059, 101855: 0.981, 101871: 1.017, 101894: 1.144, 102185: 1.905, 102307: 0.754};
+ *  the passives remade (each his own, none tied to team mates); 2026-12-17 with the 15 new ones (3 rounds of 1500, the
+ *  last outliers by hand) */
+export const DUEL_TUNE: Record<number, number> = {1: 1.541, 2: 1.221, 3: 2.117, 10: 0.609, 20: 2.2, 29: 1.723, 30: 1.582, 157: 0.748, 1024: 1.948, 1370: 0.82, 1371: 0.517, 1382: 1.021, 1384: 1.108, 1513: 1.135, 1532: 0.899, 1541: 0.95, 1542: 0.727, 1548: 2.2, 1567: 0.902, 100234: 0.883, 100242: 0.554, 100303: 0.95, 100382: 0.769, 100405: 2.2, 100427: 1.232, 100475: 0.63, 100487: 1.192, 100519: 1.05, 100538: 1.826, 100562: 0.816, 100580: 0.905, 100728: 1.206, 100739: 0.788, 100773: 0.517, 100797: 1.823, 100905: 1.195, 100907: 0.672, 100944: 0.747, 100952: 0.451, 100979: 0.662, 101004: 0.501, 101308: 1.462, 101488: 0.991, 101504: 0.93, 101505: 0.882, 101520: 0.603, 101572: 1.168, 101719: 0.964, 101722: 0.643, 101775: 0.898, 101791: 0.721, 101838: 1.114, 101855: 0.946, 101871: 1.067, 101894: 1.144, 102014: 0.75, 102015: 1.182, 102025: 0.846, 102185: 2.2, 102307: 0.776, 900700: 0.974, 900701: 0.839, 900703: 0.62, 900705: 0.833, 900710: 1.0, 900711: 0.835, 900713: 1.216};
 export function duelStats(p: { id?: number; rarity: Rarity; position: string; stats: Record<string, number>; techniques: { type: string; power?: number }[] }): DuelStats {
   // the balance multiplier works in full on ATQ and DEF and half on PV: weak kits were made up for with huge PV bars
   // (author: «no sé por qué King tiene tanta vida»: 3697 PV, after a ×1.58)

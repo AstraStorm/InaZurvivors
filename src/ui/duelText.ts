@@ -11,7 +11,7 @@ import { passivesOf, type Cond, type Fx, type Passive, type Per } from '../syste
 import { specOf, unit, type Card, type DuelState, type Unit } from '../systems/duel/rules';
 
 const COND = (): Record<Cond, string> => ({
-  targetHasStatus: tr('el rival tiene un estado'), targetFrozen: tr('el rival está congelado'), targetElectrified: tr('el rival está electrizado'),
+  targetHasStatus: tr('el rival tiene un estado'), targetFrozen: tr('el rival está congelado'), targetElectrified: tr('el rival está electrizado'), targetBurned: tr('el rival tiene una quemadura'),
   targetGK: tr('el rival es portero'), targetLowestHp: tr('el rival es el que menos PV tiene'), lastEnemy: tr('es el último rival en pie'),
   targetTaunt: tr('el rival está provocando'), selfHpBelow50: tr('le queda menos de la mitad de PV'), selfHpAbove70: tr('tiene más del 70 % de PV'),
   firstCard: tr('es la primera carta del turno'), lastAction: tr('es tu última acción'), fwCardsInHand2: tr('tienes 2 cartas de delanteros o más'),

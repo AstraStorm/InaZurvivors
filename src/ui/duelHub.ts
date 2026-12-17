@@ -90,6 +90,15 @@ function rivalTeam(h: DuelHubHost, not: number[]): { pids: number[]; coach: Coac
   return { pids, coach: DUEL_COACHES[Math.floor(Math.random() * DUEL_COACHES.length)].id };
 }
 
+/** the CPU's team by level (author: «el modo fácil parece muy chungo»): the same random four, weaker on «fácil» (no
+ *  coach, 72 % of their PV and ATQ) and a little on «normal» (88 %); «difícil» as they are */
+const CPU_K: Record<string, number> = { facil: 0.72, normal: 0.88 };
+function cpuRival(t: TeamCfg, m: 'tutorial' | CpuLevel): TeamCfg {
+  const k = CPU_K[m];
+  if (!k) return t;
+  return { ...t, coach: m === 'facil' ? null : t.coach, units: t.units.map((u) => ({ ...u, stats: { ...u.stats, hp: Math.round(u.stats.hp * k), atk: Math.round(u.stats.atk * k) } })) };
+}
+
 export type DuelNav = { from: HTMLElement | null; dir: 1 | -1 };
 export function openDuelHub(h: DuelHubHost, nav?: DuelNav) {
   document.querySelector('.dh:not(.dn-out)')?.remove();
@@ -183,12 +192,12 @@ export function startDuel(h: DuelHubHost, m: 'tutorial' | CpuLevel, online?: { r
     const match = {
       ...h,
       reward: (won: boolean, tutorial: boolean, stats: DuelSummary) => h.pay?.(won, tutorial, stats, t, level) ?? Promise.resolve(null),
-      done: (won: boolean, tutorial: boolean) => { h.finished(won, tutorial); openDuelHub({ ...h, progress: { tutorial: h.progress.tutorial || (tutorial && won), wins: (h.progress.wins ?? 0) + (!tutorial && won ? 1 : 0) } }); },
+      done: (won: boolean, tutorial: boolean) => { h.finished(won, tutorial); openDuelHub({ ...h, progress: { ...h.progress, tutorial: h.progress.tutorial || (tutorial && won), wins: (h.progress.wins ?? 0) + (!tutorial && won ? 1 : 0) } }); }, // keeps the story's chapters (they were lost until the mode was reopened)
     };
     if (m === 'tutorial') { openDuelMatch(match, { tutorial: true }); return; }
     const mine = teamOf(h.byId, team.pids, team.coach);
     if (online) { openDuelMatch(match, { teams: [mine, online.rival], level: 'normal', seed: online.seed, first: online.first, remote: online.remote }); return; }
-    openDuelMatch(match, { teams: [mine, teamOf(h.byId, rival.pids, rival.coach)], level: m });
+    openDuelMatch(match, { teams: [mine, cpuRival(teamOf(h.byId, rival.pids, rival.coach), m)], level: m });
   });
 }
 

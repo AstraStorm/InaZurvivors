@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearRoad, compensateJaden202, compensateJaden3, jadenProgress, jadensFor, JADEN_ID } from '../src/systems/road';
+import { clearRoad, compensateJaden202, compensateJaden3, jadenProgress, jadensFor, JADEN_ID, ROAD_PRIZE_ID } from '../src/systems/road';
 import type { SaveData } from '../src/systems/save';
 
 const jaden = { id: JADEN_ID, rarity: 'leyenda' as const };
@@ -13,12 +13,22 @@ describe('Jaden: 3 clears on Máxima, then a copy every 3 (2.3; every 5 in 2.02)
     expect(jadenProgress(4)).toEqual({ left: 2, frac: 1 / 3 });
   });
 
-  it('clearRoad gives him on the 3rd clear and a copy on the 6th', () => {
+  it('3.2 (author): the road gives no Jaden any more; the clears still count', () => {
     const s = save(0);
     const got = [];
-    for (let i = 0; i < 6; i++) { const r = clearRoad(s, 'maxima'); got.push(r.jaden); if (r.jaden === 'new') s.owned[String(JADEN_ID)] = { stars: 0, copies: 1 } as never; }
-    expect(got).toEqual([null, null, 'new', null, null, 'copy']);
+    for (let i = 0; i < 6; i++) got.push(clearRoad(s, 'maxima').jaden);
+    expect(got).toEqual([null, null, null, null, null, null]);
+    expect(s.road!.clears.maxima).toBe(6);
     expect(clearRoad(s, 'normal').jaden).toBeNull();
+  });
+
+  it('3.2 (author): Noah Froste is the prize, from the 3rd Máxima clear after 3.2 and a copy every 3 more', () => {
+    const s = save(40); // Jaden-era clears don't count for him
+    const got = [];
+    for (let i = 0; i < 6; i++) { const r = clearRoad(s, 'maxima'); got.push(r.prize); if (r.prize === 'new') s.owned[String(ROAD_PRIZE_ID)] = { stars: 0, copies: 1 } as never; }
+    expect(got).toEqual([null, null, 'new', null, null, 'copy']);
+    expect(clearRoad(s, 'normal').prize).toBeNull();
+    expect(ROAD_PRIZE_ID).toBe(900900);
   });
 
   it('old clears are made up once: what the new rule gives minus one every 10', () => {

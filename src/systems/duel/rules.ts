@@ -542,6 +542,7 @@ function cond(c: Ctx, k: Cond, t: Unit): boolean {
     case 'targetHasStatus': return Object.keys(t.status).some((x) => x !== 'provocar');
     case 'targetFrozen': return !!t.status.congelado;
     case 'targetElectrified': return !!t.status.electrizado;
+    case 'targetBurned': return !!t.status.quemadura;
     case 'targetGK': return t.position === 'GK';
     case 'targetLowestHp': return onPitch(s.sides[t.side]).every((e) => e.hp >= t.hp);
     case 'lastEnemy': return standing(s.sides[t.side]).length === 1;

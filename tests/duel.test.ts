@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DUEL_BY_ID, DUEL_COMBOS, DUEL_PLAYERS, DUEL_STORY_ONLY, duelStats } from '../src/systems/duel/cards';
+import { KESHINS } from '../src/systems/keshin';
 
 const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'public', 'generated', 'manifest.json'), 'utf-8')) as {
   roster: { id: number; name: string; rarity: string; position: string; exclusive?: string; stats: Record<string, number>; techniques: { name: string; type: string; power?: number }[] }[];
@@ -9,20 +10,20 @@ const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'publi
 const byId = new Map(manifest.roster.map((p) => [p.id, p]));
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9áéíóúüñ]/g, '');
 
-describe('Modo Duelo: the 52 footballers', () => {
-  it('52 different, Legendario or higher, none exclusive to an event', () => {
-    expect(DUEL_PLAYERS).toHaveLength(52);
-    expect(new Set(DUEL_PLAYERS.map((p) => p.id)).size).toBe(52);
+describe('Modo Duelo: the 67 footballers', () => {
+  it('67 different, Legendario or higher, none exclusive to an event but Navidad y Reyes (author, 2026-12-17)', () => {
+    expect(DUEL_PLAYERS).toHaveLength(67);
+    expect(new Set(DUEL_PLAYERS.map((p) => p.id)).size).toBe(67);
     for (const d of DUEL_PLAYERS) {
       const p = byId.get(d.id);
       expect(p, String(d.id)).toBeTruthy();
       expect(['legendario', 'mitico', 'leyenda'], p!.name).toContain(p!.rarity);
-      expect(p!.exclusive, p!.name).toBeFalsy();
+      if (p!.exclusive) expect(['navidad', 'reyes'], p!.name).toContain(p!.exclusive);
     }
   });
-  it('every card is a technique that footballer really has (the story-only rivals too)', () => {
+  it('every card is a technique that footballer really has (the story-only rivals too), or his Espíritu Guerrero\'s', () => {
     for (const d of [...DUEL_PLAYERS, ...DUEL_STORY_ONLY]) {
-      const own = new Set(byId.get(d.id)!.techniques.map((t) => norm(t.name)));
+      const own = new Set([...byId.get(d.id)!.techniques.map((t) => norm(t.name)), ...KESHINS.filter((k) => k.holders.some((h) => h.id === d.id)).map((k) => norm(k.tech.name))]);
       for (const t of [...d.cards.map((c) => c.tech), d.ulti.tech]) expect(own.has(norm(t)), `${byId.get(d.id)!.name}: ${t}`).toBe(true);
     }
   });

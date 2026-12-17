@@ -139,7 +139,7 @@ export function openDuelTeam(h: DuelTeamHost, start: DuelTeam, save: (t: DuelTea
       const top = ulti ? t.mults[0] : t.mults[t.mults.length - 1];
       const lw = Math.max(...t.tech.split(/\s+/).map((w) => w.length));
       return `<div class="dt-tt${ulti ? ' ulti' : ''}" style="--kc:${KIND_COL[kind] ?? '#4fb3ff'}">
-        <div class="dt-mc"><span class="dt-mcf">${h.mug(pid, 62)}</span><img class="dt-mcfr" src="${artUrl(ulti ? 'carta-ulti' : 'carta-r3')}" alt=""><img class="dt-mci" src="${artUrl(icon)}" alt="">
+        <div class="dt-mc"><span class="dt-mcf" style="--mk:url(${artUrl(`mask-${ulti ? 'carta-ulti' : 'carta-r3'}`)})">${h.mug(pid, 62)}</span><img class="dt-mcfr" src="${artUrl(ulti ? 'carta-ulti' : 'carta-r3')}" alt=""><img class="dt-mci" src="${artUrl(icon)}" alt="">
           <span class="dt-mct" style="--lw:${lw}">${esc(t.tech)}</span>${top ? `<span class="dt-mcm">${pctOf(top)}</span>` : ''}${ulti ? '<i class="dt-mcs"></i>' : ''}</div>
         <em class="dt-kind">${esc(KIND()[kind] ?? kind)}</em>
         ${mults ? `<div class="dt-ttm">${mults}</div>` : ''}
@@ -383,7 +383,7 @@ const CSS = `${DUEL_STATS_CSS}
 .dt-mc{position:relative;width:100%;aspect-ratio:263/360;container-type:inline-size;filter:drop-shadow(0 4px 6px #000c);animation:dtMc .35s cubic-bezier(.2,1.5,.4,1) backwards}
 .dt-tt:nth-child(2) .dt-mc{animation-delay:.05s}.dt-tt:nth-child(3) .dt-mc{animation-delay:.1s}
 @keyframes dtMc{from{transform:translateY(10px) rotate(-6deg) scale(.8);opacity:0}}
-.dt-mcf{position:absolute;left:21%;top:16%;width:58%;height:47%;display:flex;justify-content:center;align-items:center;overflow:hidden;background:radial-gradient(circle at 50% 38%,#4a74d0,#101a44 75%)}
+.dt-mcf{position:absolute;left:21%;top:16%;width:58%;height:47%;-webkit-mask:var(--mk) 50% 30.2%/172.4% 212.8% no-repeat;mask:var(--mk) 50% 30.2%/172.4% 212.8% no-repeat;display:flex;justify-content:center;align-items:center;overflow:hidden;background:radial-gradient(circle at 50% 38%,#4a74d0,#101a44 75%)}
 .dt-mcf>*{flex:none;margin:0!important;image-rendering:pixelated}
 .dt-mcfr{position:absolute;inset:0;width:100%;height:100%}
 .dt-mci{position:absolute;left:12%;top:9%;width:26%;z-index:2;filter:drop-shadow(0 1px 2px #000)}

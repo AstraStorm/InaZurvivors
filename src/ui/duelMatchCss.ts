@@ -67,7 +67,7 @@ const CSS_RAW = `
 .dm-unit.s1{transform:translate(-50%,-74%)}
 .dm-unit.bench{filter:brightness(.7) saturate(.8);z-index:1;cursor:pointer}
 .dm-card{position:relative;width:100%;aspect-ratio:299/480;filter:drop-shadow(0 .5cqw .6cqw #000b)}
-.dm-port{position:absolute;left:22.5%;top:16%;width:55%;height:41%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#4a74d0,#14205a 70%)}
+.dm-port{position:absolute;left:22.5%;top:16%;width:55%;height:41%;overflow:hidden;-webkit-mask:var(--mk) 50% 27.1%/181.8% 243.9% no-repeat;mask:var(--mk) 50% 27.1%/181.8% 243.9% no-repeat;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#4a74d0,#14205a 70%)}
 .dm-port .mug{display:block;image-rendering:pixelated}
 .dm-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .dm-el{position:absolute;left:20%;top:13%;width:12.4%;aspect-ratio:1;display:grid;place-items:center;filter:drop-shadow(0 0 .15cqw #000)}
@@ -237,7 +237,7 @@ const CSS_RAW = `
 @keyframes dmMerged{30%{filter:brightness(1.8) drop-shadow(0 0 1.5cqw #ffd76a)}}
 .dm-hc.ulti:not(.willfuse)::after,.dm-hc.combo:not(.willfuse)::after{content:'';position:absolute;inset:6% 8%;border-radius:.6cqw;background:linear-gradient(115deg,#fff0 35%,#fffa 50%,#fff0 65%) -150% 0/250% 100% no-repeat;animation:dmShine 2.4s ease-in-out 1 both;pointer-events:none;z-index:3}
 @keyframes dmShine{60%,100%{background-position:150% 0}}
-.dm-hface{position:absolute;left:21%;top:16%;width:58%;height:47%;display:flex;justify-content:center;align-items:center;overflow:hidden;background:radial-gradient(circle at 50% 38%,#4a74d0,#101a44 75%)}
+.dm-hface{position:absolute;left:21%;top:16%;width:58%;height:47%;-webkit-mask:var(--mk) 50% 30.2%/172.4% 212.8% no-repeat;mask:var(--mk) 50% 30.2%/172.4% 212.8% no-repeat;display:flex;justify-content:center;align-items:center;overflow:hidden;background:radial-gradient(circle at 50% 38%,#4a74d0,#101a44 75%)}
 .dm-hface .mug{display:block;image-rendering:pixelated;flex:none}
 .dm-hc.combo .dm-hface .mug+.mug{margin-left:-14%}
 .dm-hframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
