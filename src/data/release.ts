@@ -42,7 +42,8 @@ const ALL_RELEASES: PublicRelease[] = [
     tagline: tr("15 cartas nuevas en el Modo Duelo y un clan con mejoras"),
     intro: tr("Llegan 15 futbolistas al Modo Duelo, entre ellos 7 de Navidad y Reyes, y el clan estrena mejoras y una tienda mucho más grande."),
     features: [
-      { icon: '❄️', title: tr("Noah Froste en Road to FF"), text: tr("El hijo de Shawn, Mítico de Aire con Chione, Ventisca del Ocaso y Pupilas de Escarcha: completa Máxima 3 veces para ficharlo.") },
+      { icon: '🎄', title: tr("Bonus de Navidad hasta el 24"), text: tr("×2 Piedras Alius, ×1,5 monedas, ×1,25 fichas de evento y ×1,5 de experiencia del pase hasta el 24 de diciembre incluido.") },
+      { icon: '❄️', title: tr("Noah Froste en Road to FF"), text: tr("El hijo de Shawn, Leyenda de Aire con Chione, Ventisca del Ocaso y Pupilas de Escarcha: completa Máxima 3 veces para ficharlo.") },
       { icon: '🃏', title: tr("15 futbolistas nuevos en el Modo Duelo"), text: tr("Shawn Reno, Gazelle Cascanueces, Shadow Robanavidades, Kevin Dragón de Canela, Tom Tió, Xavier Flor de Nochebuena y Caleb Gaspar, más Endou Mamoru, Archer Hawkins, Sael, Destra, Astaroth, Janus, Yurika y Dvalin.") },
       { icon: '❄️', title: tr("Técnicas con sus efectos"), text: tr("Cada carta hace lo que su supertécnica en el campo: el Vals de cristal congela, el Aliento de canela quema, la Raíz escarlata aturde y ¡Caga, Tió! te deja una carta de regalo.") },
       { icon: '📊', title: tr("Tier list al día"), text: tr("Los 67 futbolistas del modo, equilibrados y ordenados de mejor a peor.") },

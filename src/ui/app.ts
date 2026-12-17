@@ -64,6 +64,7 @@ import { USERNAME_MAX, validateUsername } from '../systems/username';
 import { ALTAR_COLOR, ALTAR_ICON, ALTAR_INFO, ALTAR_LABEL, ALTAR_MODE, ALTAR_REWARD } from '../systems/altars';
 import { adaptedPassive, passiveText, talentChanges, talentText } from '../systems/talents';
 import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, mySuggestions, redeemCode, submitSuggestion, type SuggestionRow } from '../online/client';
+import { boostLabel, boostOf } from '../systems/xmasBoost';
 import { THANKS_EVENT, addThanksTokens, thanksActive, thanksLeftMs, thanksTokens } from '../systems/thanksEvent';
 import { GTA_EVENT, GTA_HEIST, GTA_WINS_FOR_BANNER, gtaActive, gtaDaysToStart, gtaDuo, gtaLeftMs, gtaOwned, gtaUpcoming, recordGtaWin } from '../systems/collabEvent';
 import { BLUELOCK_EVENT, BLUELOCK_WINS_FOR_BANNER, SENDOKAI_EVENT, bluelockActive, bluelockDaysToStart, bluelockLeftMs, bluelockUpcoming, recordBluelockWin, sendokaiActive, sendokaiDaysToStart, sendokaiLeftMs, sendokaiLineup, sendokaiOwned, sendokaiUpcoming, recordSendokaiWin, SENDOKAI_WINS_FOR_BANNER } from '../systems/collabEvent';
@@ -2550,7 +2551,7 @@ export class App {
     box.className = 'modal road-intro';
     box.innerHTML = `<div class="panel road-intro-card"><small>${tr('¡NUEVO MODO!')}</small><h2>${tr('Road to Fútbol Frontier')}</h2>
       <p>${tr('Elige a <b>5 futbolistas del Raimon o de Inazuma Japan</b> (sin Auras; tu entrenador sí cuenta) y supera <b>3, 4 o 5 partidos seguidos</b> hasta la final del Estadio Zeus. Si pierdes uno, se acaba el camino.')}</p>
-      <ul><li>${tr('En <b>Máxima</b>, un <b>Legendario o mejor</b> asegurado al completarlo.')}</li>${ROAD_JADEN_ON ? `<li>${tr('{x1} <b>{x2}</b> {x3} <b>{x4}</b>{x5}; cada {JADEN_EVERY} más, otra copia suya.', { x1: tr('Complétalo en Máxima'), x2: tr('{JADEN_FIRST} veces', { JADEN_FIRST }), x3: tr('y ficharás a la Leyenda'), x4: tr('Jaden Evans'), x5: jaden ? ` <span class="road-jmug">${this.mug(JADEN_ID, 40)}</span>` : '', JADEN_EVERY })}</li>` : `<li>${tr('{x1} <b>{x2}</b> {x3} <b>{x4}</b>{x5}; cada {JADEN_EVERY} más, otra copia suya.', { x1: tr('Complétalo en Máxima'), x2: tr('{JADEN_FIRST} veces', { JADEN_FIRST }), x3: tr('y ficharás al Mítico'), x4: 'Noah Froste', x5: this.byId.has(ROAD_PRIZE_ID) ? ` <span class="road-jmug">${this.mug(ROAD_PRIZE_ID, 40)}</span>` : '', JADEN_EVERY })}</li>`}<li>${tr('Nuevos logros en Misiones.')}</li></ul>
+      <ul><li>${tr('En <b>Máxima</b>, un <b>Legendario o mejor</b> asegurado al completarlo.')}</li>${ROAD_JADEN_ON ? `<li>${tr('{x1} <b>{x2}</b> {x3} <b>{x4}</b>{x5}; cada {JADEN_EVERY} más, otra copia suya.', { x1: tr('Complétalo en Máxima'), x2: tr('{JADEN_FIRST} veces', { JADEN_FIRST }), x3: tr('y ficharás a la Leyenda'), x4: tr('Jaden Evans'), x5: jaden ? ` <span class="road-jmug">${this.mug(JADEN_ID, 40)}</span>` : '', JADEN_EVERY })}</li>` : `<li>${tr('{x1} <b>{x2}</b> {x3} <b>{x4}</b>{x5}; cada {JADEN_EVERY} más, otra copia suya.', { x1: tr('Complétalo en Máxima'), x2: tr('{JADEN_FIRST} veces', { JADEN_FIRST }), x3: tr('y ficharás a la Leyenda'), x4: 'Noah Froste', x5: this.byId.has(ROAD_PRIZE_ID) ? ` <span class="road-jmug">${this.mug(ROAD_PRIZE_ID, 40)}</span>` : '', JADEN_EVERY })}</li>`}<li>${tr('Nuevos logros en Misiones.')}</li></ul>
       <div class="cp-actions"><button class="btn big" id="rdgo">${tr('¡Vamos!')}</button><button class="btn blue" id="rdlater">${tr('Más tarde')}</button></div></div>`;
     this.root.appendChild(box);
     const done = () => { box.remove(); this.save.roadIntroSeen = true; this.persist(); };
@@ -9663,7 +9664,7 @@ export class App {
     const effects = perkEffects(this.save);
     // 1.93: the Juegos del Clan paid half; full since the 1-a-day limit; 3.2: the Premio upgrade adds 5 % a level
     const clanMul = this.clanMatch ? CLAN_REWARD_MULT * (1 + 0.05 * clanUpg(this.save, 'premio')) : 1;
-    const { rewards, total, records, tokens, tokenTotal: tokens0, training, trainTotal, eg, egTotal: eg0 } = applyRun(this.save, r, effects.coinMult, effects.rewardMult * clanMul, effects.extraTokens, effects.egChance);
+    const { rewards, total, records, tokens, tokenTotal: tokens0, training, trainTotal, eg, egTotal: eg0 } = applyRun(this.save, r, effects.coinMult, effects.rewardMult * clanMul, effects.extraTokens, effects.egChance, undefined, this.lastRunTraining ? undefined : { mult: boostOf('coins', serverNow()), label: boostLabel() });
     let tokenTotal = tokens0;
     if (this.clanMatch) {
       // every line of fichas at half (the coins were already halved through rewardMult)
@@ -9673,7 +9674,8 @@ export class App {
       eg.length = 0;
       if (this.save.clearedRanks) delete this.save.clearedRanks[r.mapId];
     }
-    const evTokens = thanksTokens(r.rank, tokenTotal, serverNow()); // 1.75: Rango S / X while the Banner de agradecimiento is open
+    // 1.75: Rango S / X while the Banner de agradecimiento is open; 3.2: ×1,25 at Christmas
+    const evTokens = Math.floor(thanksTokens(r.rank, tokenTotal, serverNow()) * boostOf('eventTokens', serverNow()));
     addThanksTokens(this.save, evTokens);
     if (r.victory) recordBluelockWin(this.save, serverNow()); // (author) 3 wins while it is open: the BlueLock banner
     if (r.victory) recordSendokaiWin(this.save, serverNow()); // 2.9: and the Desafío Sendokai one
@@ -9694,7 +9696,7 @@ export class App {
       window.setTimeout(() => { sfx('legend'); this.toast(tr('¡Comodín del Bingo conseguido! Úsalo para marcar el número que quieras.'), 6000); }, 2400);
     }
     // 3.0: Piedras Alius for a won arena (by rank, a daily cap; never in the Juegos del Clan or training)
-    const aliusGot = this.clanMatch || this.lastRunTraining || !aliusOpen(serverNow()) ? 0 : awardAliusStones(this.save, r, dayKey(new Date(serverNow())));
+    const aliusGot = this.clanMatch || this.lastRunTraining || !aliusOpen(serverNow()) ? 0 : awardAliusStones(this.save, r, dayKey(new Date(serverNow())), boostOf('alius', serverNow()));
     const cap = this.byId.get(r.teamIds?.[0] ?? -1);
     r.captainEra = cap ? eraOf(cap) : undefined;
     r.favoriteOnPitch = (r.teamIds ?? []).filter((id) => this.save.favoriteTeam && this.byId.get(id)?.teams.includes(this.save.favoriteTeam)).length;

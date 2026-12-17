@@ -2,6 +2,7 @@
  * The online migrations (supabase/migrations, in order: what the real project has) run for real on PGlite (PostgreSQL in WebAssembly). Supabase's auth schema is
  * stubbed: auth.uid() reads a session setting, so each "request" acts as one account.
  */
+import { boostOf } from '../src/systems/xmasBoost';
 import fs from 'node:fs';
 import { scoreOf } from '../src/systems/leaderboard';
 import path from 'node:path';
@@ -996,20 +997,22 @@ describe('3.0 season pass on the server (forging the key, the EXP and the claims
     await back(uuid(1), '10 minutes');
     // the client says 4 hours at rank X: the server lived 10 minutes (+30 s)
     const f = ((await api('pase_b', `select public.season_run_finish($1, 14400, 'X', 100) as f`, [uuid(1)])).rows[0] as { f: { gained: number; xp: number } }).f;
-    expect(f.gained).toBeGreaterThanOrEqual(Math.floor(10.5 * 30 * 2.1) - 1);
-    expect(f.gained).toBeLessThanOrEqual(Math.floor(10.6 * 30 * 2.1));
+    // 3.2: the Christmas ×1,5 of the pass EXP (xmasBoost.ts), when the test runs inside its dates
+    const k = boostOf('passXp', new Date());
+    expect(f.gained).toBeGreaterThanOrEqual(Math.floor(10.5 * 30 * 2.1 * k) - 1);
+    expect(f.gained).toBeLessThanOrEqual(Math.floor(10.6 * 30 * 2.1 * k));
     expect(f.xp).toBe(f.gained);
     // honest: 5 minutes of game in 10 real ones
     await api('pase_b', 'select public.season_run_start($1, false)', [uuid(2)]);
     await back(uuid(2), '10 minutes');
-    expect(((await api('pase_b', `select public.season_run_finish($1, 300, 'X', 100) as f`, [uuid(2)])).rows[0] as { f: { gained: number } }).f.gained).toBe(315);
+    expect(((await api('pase_b', `select public.season_run_finish($1, 300, 'X', 100) as f`, [uuid(2)])).rows[0] as { f: { gained: number } }).f.gained).toBe(Math.floor(5 * 30 * 2.1 * k));
     expect(((await api('pase_b', `select public.season_run_finish($1, 300, 'X', 100) as f`, [uuid(2)])).rows[0] as { f: { gained: number; duplicate: boolean } }).f).toMatchObject({ gained: 0, duplicate: true });
     // two runs at once: the first only counts until the second began
     await api('pase_b', 'select public.season_run_start($1, false)', [uuid(3)]);
     await back(uuid(3), '1 hour');
     await api('pase_b', 'select public.season_run_start($1, false)', [uuid(4)]);
     await db.query(`update private.season_runs set superseded_at = started_at + interval '1 minute' where run_id = $1`, [uuid(3)]);
-    expect(((await api('pase_b', `select public.season_run_finish($1, 3600, 'C', 100) as f`, [uuid(3)])).rows[0] as { f: { gained: number } }).f.gained).toBeLessThanOrEqual(45);
+    expect(((await api('pase_b', `select public.season_run_finish($1, 3600, 'C', 100) as f`, [uuid(3)])).rows[0] as { f: { gained: number } }).f.gained).toBeLessThanOrEqual(45 * k);
     // somebody else's run is not yours; a made-up rank is refused
     await expect(api('pase_c', 'select public.season_run_start($1, false)', [uuid(4)])).rejects.toThrow(/run_taken/);
     await expect(api('pase_c', `select public.season_run_finish($1, 10, 'Q', 1)`, [uuid(4)])).rejects.toThrow(/invalid_rank/);

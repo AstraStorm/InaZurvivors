@@ -1,6 +1,6 @@
 /**
  * 3.2 (author): Noah Froste, «Heredero del Invierno» — an original footballer, son of Shawn Froste and nephew of Aiden. A
- * Mítico midfielder of Aire with Chione as his Espíritu Guerrero and the next prize of Road to Fútbol Frontier (road.ts).
+ * Leyenda midfielder of Aire with Chione as his Espíritu Guerrero and the next prize of Road to Fútbol Frontier (road.ts).
  * Three of his moves are the game's own (Regate aurora, Paisaje helado, Ventisca eterna) and work as they always do; his
  * own shot, Ventisca del Ocaso, and his talent, Pupilas de Escarcha, live in game/noahEngine.ts. tools/noah_player.py
  * writes him into the manifest.

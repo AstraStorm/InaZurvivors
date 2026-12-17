@@ -132,7 +132,7 @@ export function egRewards(r: RunResult, _newRankClear: boolean): Reward[] {
   return r.rank === 'X' ? [{ label: tr('Mapa superado en rango X'), coins: EG_X_WIN }] : [];
 }
 
-export function applyRun(save: SaveData, r: RunResult, coinMult = 1, rewardMult = 1, extraTokens = 0, egChance = 0, rng: () => number = Math.random): { save: SaveData; rewards: Reward[]; total: number; records: string[]; tokens: Reward[]; tokenTotal: number; training: Reward[]; trainTotal: number; eg: Reward[]; egTotal: number } {
+export function applyRun(save: SaveData, r: RunResult, coinMult = 1, rewardMult = 1, extraTokens = 0, egChance = 0, rng: () => number = Math.random, event?: { mult: number; label: string }): { save: SaveData; rewards: Reward[]; total: number; records: string[]; tokens: Reward[]; tokenTotal: number; training: Reward[]; trainTotal: number; eg: Reward[]; egTotal: number } {
   const rewards = computeRewards(r, rewardMult);
   if (coinMult > 1) {
     const base = rewards.reduce((a, x) => a + x.coins, 0);
@@ -142,6 +142,11 @@ export function applyRun(save: SaveData, r: RunResult, coinMult = 1, rewardMult 
   if (rank.reward > 1) {
     const base = rewards.reduce((a, x) => a + x.coins, 0);
     rewards.push({ label: `${rank.label} (×${rank.reward})`, coins: Math.round(base * (rank.reward - 1)) });
+  }
+  // 3.2: an event's boost of the coins (xmasBoost.ts), on all of the match's
+  if (event && event.mult > 1) {
+    const base = rewards.reduce((a, x) => a + x.coins, 0);
+    rewards.push({ label: event.label, coins: Math.round(base * (event.mult - 1)) });
   }
   const total = rewards.reduce((a, x) => a + x.coins, 0);
   const tokens = tokenRewards(r, r.victory && !save.clearedMaps.includes(r.mapId), save.stats.runs);

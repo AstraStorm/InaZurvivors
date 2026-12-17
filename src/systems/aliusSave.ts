@@ -142,13 +142,14 @@ export function undoUnlock(s: SaveData, key: string, cost = ALIUS_CONFIG.unlockC
 }
 
 /** Piedras Alius for a won arena (ALIUS_CONFIG.stones), at most dailyCap per day of `day` (YYYY-MM-DD, server clock). */
-export function awardAliusStones(s: SaveData, r: { victory: boolean; rank?: string }, day: string): number {
+export function awardAliusStones(s: SaveData, r: { victory: boolean; rank?: string }, day: string, mult = 1): number {
   if (!r.victory) return 0;
-  const want = ALIUS_CONFIG.stones.perWin[r.rank ?? 'C'] ?? 0;
+  // 3.2: `mult` (the Christmas ×2, xmasBoost.ts) doubles what a win gives and the day's cap with it
+  const want = (ALIUS_CONFIG.stones.perWin[r.rank ?? 'C'] ?? 0) * mult;
   if (want <= 0) return 0;
   const st = aliusState(s);
   if (st.day?.key !== day) st.day = { key: day, got: 0 };
-  const got = Math.max(0, Math.min(want, ALIUS_CONFIG.stones.dailyCap - st.day.got));
+  const got = Math.max(0, Math.min(want, ALIUS_CONFIG.stones.dailyCap * mult - st.day.got));
   st.day.got += got;
   st.stones += got;
   return got;

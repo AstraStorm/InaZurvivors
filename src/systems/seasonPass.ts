@@ -19,6 +19,7 @@ import type { Rank, SaveData, SeasonSave } from './save';
 import { addCopy } from './gacha';
 import { givePennant, hasPennant } from './pennants';
 import { tr } from '../i18n/i18n';
+import { boostOf } from './xmasBoost';
 
 const DAY = 86_400_000;
 
@@ -187,7 +188,8 @@ export const runXp = (timeSec: number, rank: Rank) => Math.max(0, Math.floor((ti
 export function addRunXp(s: SaveData, timeSec: number, rank: Rank, now: number | Date): { xp: number; from: number; to: number } | null {
   const def = activeSeason(now);
   if (!def) return null;
-  const st = seasonOf(s, def), from = levelOf(st.xp), xp = runXp(timeSec, rank);
+  // 3.2: the Christmas ×1,5 (xmasBoost.ts; the server's pass the same, migration xmas_boost)
+  const st = seasonOf(s, def), from = levelOf(st.xp), xp = Math.floor(runXp(timeSec, rank) * boostOf('passXp', now));
   st.xp = Math.min(LEVELS * LEVEL_XP, st.xp + xp);
   return { xp, from, to: levelOf(st.xp) };
 }
