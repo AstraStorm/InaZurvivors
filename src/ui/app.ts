@@ -2105,27 +2105,29 @@ export class App {
   private tierFeedCache: TierlistRow[] | null = null;
 
   /** A tier list drawn like a screenshot: coloured tier labels and the bodyshots in each row. */
+  /** a footballer of a tierlist: the roster's, or one that only the Modo Duelo has (3.3: Discord, in the «Modo Duelo» topic) */
+  private tierById(id: number) { return this.byId.get(id) ?? (DUEL_ONLY_ENTRIES.find((d) => d.id === id) as RosterEntry | undefined); }
   private tierBoard(tiers: Tiers, size = 40, edit = false) {
     return `<div class="tl-board${edit ? ' edit' : ''}">${TIERS.map((k) => `<div class="tl-row" data-tier="${k}" style="--tc:${TIER_COLOR[k]}"><b class="tl-lab">${k}</b>
-      <div class="tl-cells">${(tiers[k] ?? []).filter((id) => this.byId.has(id)).map((id) => `<span class="tl-p${this.tierPick === id ? ' on' : ''}" data-tp="${id}" ${edit ? 'draggable="true"' : ''} title="${esc(this.byId.get(id)!.name)}">${this.mug(id, size as 64)}</span>`).join('')
+      <div class="tl-cells">${(tiers[k] ?? []).filter((id) => this.tierById(id)).map((id) => `<span class="tl-p${this.tierPick === id ? ' on' : ''}" data-tp="${id}" ${edit ? 'draggable="true"' : ''} title="${esc(this.tierById(id)!.name)}">${this.mug(id, size as 64)}</span>`).join('')
         || (edit ? `<em class="tl-empty">${tr('Toca un futbolista y luego esta fila')}</em>` : '')}</div></div>`).join('')}</div>`;
   }
   private tierCard(r: TierlistRow, size = 32) {
-    const tiers = cleanTiers(r.tiers, (id) => this.byId.has(id));
+    const tiers = cleanTiers(r.tiers, (id) => !!this.tierById(id));
     return `<div class="tl-card"><div class="tl-card-head"><b>${esc(topicLabel(r.topic))}</b><small>${tr('de')} <b>${esc(r.username)}</b> · ${new Date(r.updated_at).toLocaleDateString(locale())}</small></div>${this.tierBoard(tiers, size)}</div>`;
   }
 
   tierlistScreen() {
     setMusicContext('menu');
     const draft = this.save.tierDraft ?? { topic: 'general', tiers: {} };
-    const tiers = cleanTiers(draft.tiers, (id) => this.byId.has(id));
+    const tiers = cleanTiers(draft.tiers, (id) => !!this.tierById(id));
     // the Modo Duelo's topic only while the mode is open
     const topics = TIER_TOPICS.filter((t) => !t.duel || duelOpen());
     const topic = topics.find((t) => t.id === draft.topic) ?? topics[0];
     const placed = new Set(TIERS.flatMap((k) => tiers[k] ?? []));
     const q = this.tierQuery.trim().toLowerCase();
-    const owned = new Set(this.unlockedRoster().map((p) => p.id));
-    const pool = this.m.roster.filter((p) => !placed.has(p.id) && (!topic.pos || p.position === topic.pos) && (!topic.duel || DUEL_BY_ID.has(p.id)) && (!this.tierOwnedOnly || owned.has(p.id))
+    const owned = new Set([...this.unlockedRoster().map((p) => p.id), ...(this.save.duelPlayers ?? [])]);
+    const pool = [...this.m.roster, ...(topic.duel ? DUEL_ONLY_ENTRIES as unknown as RosterEntry[] : [])].filter((p) => !placed.has(p.id) && (!topic.pos || p.position === topic.pos) && (!topic.duel || DUEL_BY_ID.has(p.id)) && (!this.tierOwnedOnly || owned.has(p.id))
       && (!q || p.name.toLowerCase().includes(q))).sort((a, b) => Number(owned.has(b.id)) - Number(owned.has(a.id)) || this.meanOf(b) - this.meanOf(a)).slice(0, 80);
     const n = tierCount(tiers);
     const online = onlineConfigured() && signedIn();
@@ -2135,7 +2137,7 @@ export class App {
           <div class="tl-shot" id="tlshot"><div class="tl-card-head"><b>${esc(topic.label)}</b><small>${tr('de <b>{profileName}</b> · {n}/{TIER_MAX}', { profileName: esc(this.save.profile.name), n, TIER_MAX })}</small></div>${this.tierBoard(tiers, 44, true)}</div>
           <div class="cp-actions"><button class="btn big" id="tlpub" ${n >= TIER_MIN ? '' : 'disabled'}>${n >= TIER_MIN ? tr('Publicar para todos ▶') : tr('Coloca al menos {TIER_MIN}', { TIER_MIN })}</button><button class="btn blue" id="tlclear" ${n ? '' : 'disabled'}>${tr('Vaciar')}</button></div>
           ${online ? '' : `<p class="note">${tr('Para publicarla conéctate con tu cuenta (Perfil). Mientras, se guarda aquí.')}</p>`}</div>
-        <div class="panel"><h3>${tr('{x1}Futbolistas', { x1: uiIcon('team') })} <small>${this.tierPick ? `<b>${esc(this.byId.get(this.tierPick)?.name ?? '')}</b> ${tr('elegido: toca una fila')}` : tr('toca uno y luego una fila, o arrástralo')}</small></h3>
+        <div class="panel"><h3>${tr('{x1}Futbolistas', { x1: uiIcon('team') })} <small>${this.tierPick ? `<b>${esc(this.tierById(this.tierPick)?.name ?? '')}</b> ${tr('elegido: toca una fila')}` : tr('toca uno y luego una fila, o arrástralo')}</small></h3>
           <div class="filters"><input id="tlq" placeholder="${tr('Buscar futbolista')}" value="${esc(this.tierQuery)}"><button class="pill${this.tierOwnedOnly ? ' on' : ''}" id="tlowned">${tr('Solo los míos')}</button></div>
           <div class="tl-pool">${pool.map((p) => `<span class="tl-p${this.tierPick === p.id ? ' on' : ''}${owned.has(p.id) ? '' : ' nown'}" data-tp="${p.id}" draggable="true" title="${esc(p.name)}">${this.mug(p.id, 44)}<small>${esc(p.name)}</small></span>`).join('') || `<div class="note">${tr('Nadie con ese nombre.')}</div>`}</div></div>`;
     this.show(`<div class="screen tierlist-screen">${this.titlebar(tr('Tierlists'), tr('Menú'))}
