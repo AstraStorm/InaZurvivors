@@ -38,6 +38,19 @@
 .m4-tool[aria-pressed="false"] { color: #ff8a8a; }
 .m4-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--bad); border: 2px solid #0a1022; }
 .m4-tools .tiktok svg { width: 34px; height: 34px; border-radius: 8px; border-width: 1px; }
+.m5-dc { display: grid; place-items: center; } .m5-dc svg { width: 120px; height: 120px; fill: #fff; filter: drop-shadow(0 0 16px #5865f2) drop-shadow(3px 4px 0 #1e237a); }
+.m4-discord { text-decoration: none; background: #5865f2; border-color: #aab2ff; color: #fff; } .m4-discord:hover { background: #6d78ff; } .m4-discord svg { width: 18px; height: 18px; fill: currentColor; }
+/* 3.3: the invitation to the Discord server at the top of the menu */
+.m4-dcbar { position: relative; display: flex; align-items: center; margin: 6px 12px 0; border-radius: 12px; background: linear-gradient(90deg, #4752c4, #5865f2 55%, #7983ff); border: 2px solid #c4caff; box-shadow: 0 4px 0 #2a318a, 0 0 18px #5865f266; }
+.m4-dc-link { flex: 1; display: flex; align-items: center; gap: 12px; padding: 8px 44px 8px 12px; color: #fff; text-decoration: none; min-width: 0; }
+.m4-dc-ic { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #5865f2; }
+.m4-dc-ic svg { width: 24px; height: 24px; fill: currentColor; }
+.m4-dc-tx { display: grid; gap: 2px; min-width: 0; } .m4-dc-tx b { font-size: 12px; text-shadow: 2px 2px 0 #1e237a; } .m4-dc-tx small { font-size: 8px; color: #e4e7ff; }
+.m4-dc-go { flex: none; margin-left: auto; padding: 7px 12px; border-radius: 8px; background: #fff; color: #4752c4; font-size: 10px; font-weight: bold; box-shadow: 0 3px 0 #2a318a; }
+.m4-dc-link:hover .m4-dc-go { transform: translateY(-1px); }
+.m4-dc-x { position: absolute; top: 4px; right: 6px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: #0003; color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+.m4-dc-x:hover { background: #0006; }
+@media (max-width: 640px) { .m4-dc-tx small { display: none; } .m4-dc-go { padding: 6px 8px; } }
 .m4-kofi { text-decoration: none; background: #ff5e5b; border-color: #ffb3b1; color: #fff; } .m4-kofi:hover { background: #ff7a77; } .m4-kofi svg { width: 18px; height: 18px; fill: currentColor; }
 .m4-itch { text-decoration: none; } .m4-itch svg { width: 18px; height: 18px; fill: currentColor; }
 /* 2.02: narrower windows (the bar used to run off the right edge below ~900 px): icon-only tools, then two rows */

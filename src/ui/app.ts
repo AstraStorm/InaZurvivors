@@ -43,7 +43,7 @@ const TRAIN_TEAM = 5, TRAIN_SLOTS = 4;
 import { CLUB_CHEMISTRY, kitBonus } from '../systems/kitBonus';
 import { squadPotential } from '../systems/synergy';
 import { championsTable, recordTriumph } from '../systems/hallOfFame';
-import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, KOFI_URL, NEXT_RELEASE, PUBLIC_RELEASES, PUBLIC_VERSION, releaseByVersion, TIKTOK_30_URL, TIKTOK_DUEL_URL, TIKTOK_PATH, TIKTOK_URL, VERSION_LABEL } from '../data/release';
+import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, DISCORD_PATH, DISCORD_URL, KOFI_URL, NEXT_RELEASE, PUBLIC_RELEASES, PUBLIC_VERSION, releaseByVersion, TIKTOK_30_URL, TIKTOK_DUEL_URL, TIKTOK_PATH, TIKTOK_URL, VERSION_LABEL } from '../data/release';
 import { allNews, latestNewsId, NEWS_KIND_LABEL, type NewsItem, type NewsKind } from '../data/news';
 /** Fix 1.32: news text: escaped, **bold** allowed */
 const newsText = (t: string) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -1285,13 +1285,14 @@ export class App {
         <span class="spacer"></span>
         <div class="m4-wallet"><span class="tokens" title="${tr('Fichas de Fichaje')}">${this.save.tokens}</span><span class="coins" title="${tr('Monedas')}">${this.save.coins}</span><span class="egt" title="${tr('Fichas EG')}">${this.egIcon(16)}${egTokens(this.save)}</span>${awakenCoins(this.save) ? `<button class="awk-chip" id="m4awk" title="${tr('Monedas de Despertar')}">${this.awakenIcon(16)}${awakenCoins(this.save)}</button>` : ''}</div>
         <nav class="m4-tools">${this.tiktokLink()}
+          <a class="m4-tool m4-discord" href="${DISCORD_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Únete al Discord de InaZurvivors')}" aria-label="${tr('Únete al Discord de InaZurvivors (se abre en una pestaña nueva)')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DISCORD_PATH}"/></svg><span>Discord</span></a>
           <a class="m4-tool m4-kofi" href="${KOFI_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Apoyar al creador en Ko-fi')}" aria-label="${tr('Apoyar al creador en Ko-fi (se abre en una pestaña nueva)')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h13a3.5 3.5 0 0 1 0 7h-1v1a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V6Zm12 2v3h1a1.5 1.5 0 0 0 0-3h-1Zm-6 1.6c-.6-.9-2.4-.7-2.4.7 0 1.2 1.4 2.1 2.4 2.9 1-.8 2.4-1.7 2.4-2.9 0-1.4-1.8-1.6-2.4-.7Z"/></svg><span>${tr('Apoyar')}</span></a>
           <a class="m4-tool m4-itch" href="${CREATOR_GAMES_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Otros juegos del creador')}" aria-label="${tr('Otros juegos del creador (se abre en una pestaña nueva)')}">${GAMEPAD_SVG}</a>
           <button class="m4-tool" data-go="devlog" title="${tr('Noticias')}">${uiIcon('news')}<span>${tr('Noticias')}</span>${unseenLog ? '<i class="m4-dot"></i>' : ''}</button>
           <button class="m4-tool" data-go="options" title="${tr('Ajustes')}">${uiIcon('cog')}<span>${tr('Ajustes')}</span></button>
           <button class="m4-tool" id="mute" title="${tr('Sonido')}" aria-pressed="${!this.save.settings.muted}">${uiIcon(this.save.settings.muted ? 'soundOff' : 'soundOn')}</button>
           <button class="m4-tool" id="menubug" title="${tr('Reportar un bug')}">${uiIcon('bug')}</button></nav>
-      </header>${this.cd30Html()}
+      </header>${this.discordBar()}${this.cd30Html()}
       <div class="m4-stage">
         <section class="m4-left">
           ${this.promoHtml(promo)}
@@ -1359,13 +1360,9 @@ export class App {
     if (this.launchPending()) window.setTimeout(() => { if (this.screenKey === 'menu-mode' && !this.game.scene.isActive('Arena')) this.launch20(); }, 300); // 2.6 showed the Victory Road poster here (vrTeaserPoster)
     // 3.0: until the 25th, the meteor teaser once per browser (after the Sendokai one, which has the menu until it opens)
     else if (NEXT_RELEASE?.version === '3.0' && !aliusOpen(serverNow()) && !(sendokaiUpcoming(serverNow()) && this.sdTeaserPending()) && this.save.onboardingDone && this.teaser30Pending()) window.setTimeout(() => { if (this.screenKey === 'menu-mode' && !this.game.scene.isActive('Arena')) this.launch30(true); }, 300);
-    // 2.0: the Espíritus Guerreros are introduced once per save (no gift: Fichas EG are earned in rank X)
-    if (giveKeshinGift(this.save)) {
-      this.persist();
-      // after any other notice of the menu (Road, achievements): it waits until none is open, and never shows over a run
-      const show = (tries: number) => { if (this.screenKey !== 'menu-mode') return; if ((document.querySelector('.modal, .eg-intro, .launch20') || this.game.scene.isActive('Arena')) && tries) { window.setTimeout(() => show(tries - 1), 1000); return; } this.keshinIntro(); };
-      window.setTimeout(() => show(30), claims > 0 ? 4200 : 1200);
-    }
+    // 2.0: the Espíritus Guerreros were introduced once per save; 3.3 (author: «que deje de salir lo de los EG, hace ya la tira»):
+    // the flag is still set (KESHIN_GIFT is 0), but the 2.0 intro no longer shows
+    if (giveKeshinGift(this.save)) this.persist();
     // v1.5: an achievement just completed is announced once, with its medal (the claim itself stays in Recompensas)
     recordCollection(this.save, this.m.roster, this.m.mainTeams ?? [], this.auraMaxStat());
     const newFlags = grantAchievementPennants(this.save, this.m.roster); // v1.65: 200 footballers, a Leyenda
@@ -1377,6 +1374,10 @@ export class App {
       this.persist();
       window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.achPop(fresh.map((d) => d.label), fresh[0].tokens); }, claims > 0 ? 2600 : 900);
     }
+    document.getElementById('dcclose')?.addEventListener('click', () => { // 3.3: the Discord banner, hidden on this browser
+      try { localStorage.setItem('iz-discord-bar', 'off'); } catch { /* no storage: hidden until the menu redraws */ }
+      document.getElementById('dcbar')?.remove();
+    });
     this.on('[data-go]', 'click', (_e, el) => {
       const go = el.dataset.go;
       if (go === 'play') {
@@ -1580,9 +1581,7 @@ export class App {
       art: `<span class="m5-tiers">${TIERS.map((k) => `<i style="--tc:${TIER_COLOR[k]}">${k}</i>`).join('')}</span>`, act: () => { this.tierTab = 'crear'; this.tierlistScreen(); } });
     if (news) slides.push({ kicker: `NOTICIAS · ${VERSION_LABEL}`, title: news.title, text: news.summary, cta: tr('Leer más'), color: '#4fb3ff', tag: this.save.devlogSeen !== newsKey() ? tr('NUEVO') : undefined,
       art: `<span class="m5-big">${uiIcon('news')}</span>`, act: () => this.devlog() });
-    // 2.0 (author): the first slide of the menu explains the update and opens its news
-    slides.unshift({ kicker: tr('NUEVA VERSIÓN'), title: tr('InaZurvivors 2.0 · Espíritus Guerreros'), text: tr('19 espíritus con definitiva (R), Rango Z, 6 arenas nuevas, técnicas combinadas de leyenda y Fichas EG en clanes y códigos. Toca para verlo todo.'),
-      cta: tr('Ver novedades'), color: '#c45aff', tag: '2.0', art: `<span class="m5-big m5-v2">2.0</span>`, act: () => this.devlog('version-2-0-espiritus') });
+    // 2.0 (author) opened the carousel with the update's slide; 3.3 (author: «que deje de salir el anuncio de la 2.0 arriba»): gone
     // 2.2 (author): the Sector Quinto, first: choose a side for good; afterwards, the side's week
     if (sectorOpen(now)) {
       const sd = this.save.sector?.side, wk = weeklyDecree(now);
@@ -1609,9 +1608,9 @@ export class App {
     if (sd > 0) slides.unshift(...slides.splice(sd, 1));
     // 3.0 (author): La Piedra Alius, before anything else: «Próximamente» with the date, then the update itself
     const stoneArt = `<span class="m5-al">${this.stoneIcon(92)}<span class="m5-al-who">${['kira', 'byron', 'nosaka'].map((k, i) => { const a = ALIUS_BY_KEY.get(k); return a ? `<span style="--i:${i}">${this.aliusMug(a, 104)}</span>` : ''; }).join('')}</span></span>`;
-    if (aliusOpen(now)) slides.unshift({ kicker: tr('NUEVA VERSIÓN'), title: tr('InaZurvivors 3.0 · La Piedra Alius'), text: tr('29 transformaciones con su propia pasiva, rareza Alius con tres categorías y el Altar para desbloquearlas. Toca para verlo.'),
-      cta: tr('Ir al Altar'), color: '#9a4dff', tag: '3.0', art: stoneArt, act: () => this.aliusAltar() });
-    else slides.unshift({ kicker: tr('PRÓXIMAMENTE · 25 NOV 12:00'), title: tr('InaZurvivors 3.0 · La Piedra Alius'), text: tr('Algo ha caído del cielo y algunos futbolistas ya no son los mismos. Faltan {x1}.', { x1: this.leftText(aliusLeftMs(now)) }),
+    // 3.3 (author): the old «NUEVA VERSIÓN» slide of the 3.0 is gone too (the Altar has its own tile); only the teaser
+    // before the 25th stays, for an old clock
+    if (!aliusOpen(now)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 25 NOV 12:00'), title: tr('InaZurvivors 3.0 · La Piedra Alius'), text: tr('Algo ha caído del cielo y algunos futbolistas ya no son los mismos. Faltan {x1}.', { x1: this.leftText(aliusLeftMs(now)) }),
       cta: tr('Ver el avance'), color: '#9a4dff', tag: '3.0', art: stoneArt.replace('m5-al"', 'm5-al m5-al-soon"'), act: () => this.launch30(true) });
     // (author) the Banner de la comunidad: today 12:00, a week; its slide goes first while it is on (before: «hoy a las 12:00»)
     const cmArt = `<span class="m5-cm">${COMMUNITY_BANNER.players.slice(0, 5).map((id, i) => `<span class="m5-who" style="--i:${i}">${this.mug(id, 128 as 64)}</span>`).join('')}</span>`;
@@ -1624,6 +1623,10 @@ export class App {
     if (gi > 0) slides.unshift(...slides.splice(gi, 1));
     const ci = slides.findIndex((x) => x.art.includes('m5-cm')); // the community's week: it goes before everything
     if (ci > 0 && communityActive(now)) slides.unshift(...slides.splice(ci, 1));
+    // (author) 3.3: the Discord, the first slide of the version
+    slides.unshift({ kicker: tr('NUEVA VERSIÓN · 3.3'), title: tr('¡InaZurvivors tiene Discord!'), text: tr('Únete al servidor: novedades antes que nadie, ideas, bugs y la comunidad del juego.'),
+      cta: tr('Unirme'), color: '#5865f2', tag: '3.3', art: `<span class="m5-big m5-dc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DISCORD_PATH}"/></svg></span>`,
+      act: () => { window.open(DISCORD_URL, '_blank', 'noopener,noreferrer'); } });
     return slides;
   }
   private promoHtml(slides: ReturnType<App['promoSlides']>) {
@@ -3361,6 +3364,15 @@ export class App {
 
   /** 3.0 (author: «de mientras que salga un banner de contador»): the week before the 25th, a live countdown under the
    *  header that opens the teaser; from the 25th, for a week, «ya disponible» and it takes you to the author's TikTok video */
+  /** (author) 3.3: the invitation to the Discord server at the top of the menu; its × hides it on this browser */
+  private discordBar() {
+    try { if (localStorage.getItem('iz-discord-bar') === 'off') return ''; } catch { /* no storage: always shown */ }
+    return `<div class="m4-dcbar" id="dcbar"><a class="m4-dc-link" href="${DISCORD_URL}" target="_blank" rel="noopener noreferrer">
+      <span class="m4-dc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DISCORD_PATH}"/></svg></span>
+      <span class="m4-dc-tx"><b>${tr('¡Únete al Discord de InaZurvivors!')}</b><small>${tr('Novedades antes que nadie, ideas, bugs y la comunidad del juego.')}</small></span>
+      <span class="m4-dc-go">${tr('Unirme')} ›</span></a>
+      <button class="m4-dc-x" id="dcclose" title="${tr('Ocultar')}" aria-label="${tr('Ocultar el aviso de Discord')}">×</button></div>`;
+  }
   private cd30Html() {
     const now = serverNow(), left = aliusLeftMs(now);
     if (left > 8 * 86_400_000 || (left === 0 && +now - Date.parse(ALIUS_OPEN_AT) > 7 * 86_400_000)) return '';
@@ -3699,20 +3711,6 @@ export class App {
     box.querySelector('[data-ldu1]')?.addEventListener('click', () => close(() => this.launch30()));
   }
 
-
-  private keshinIntro() {
-    const box = document.createElement('div');
-    box.className = 'eg-intro';
-    box.innerHTML = `<div class="eg-intro-card"><i class="eg-head-glow"></i><small>${tr('INAZURVIVORS 2.0')}</small><b>${tr('¡Llegan los Espíritus Guerreros!')}</b>
-      <div class="eg-intro-row">${KESHINS.map((k, i) => `<span style="--kc:${k.color};--d:${i * 70}ms">${this.egArt(k)}</span>`).join('')}</div>
-      <p>${tr('{x1} <b>{x2}</b> para darle su pasiva, más estadísticas y su supertécnica. Los que lo tienen llevan esta insignia: {x3}', { x1: tr('Algunos futbolistas llevan dentro un espíritu guerrero. Despiértalo con'), x2: tr('Fichas EG'), x3: this.m.eg ? `<img class="eg-inline" src="${this.m.eg.insignia}" alt="">` : '' })}</p>
-      <div class="eg-gift">${this.egIcon(34)}<small>${tr('Fichas EG: <b>1</b> por mapa en rango X y <b>3</b> en rango Z · <b>3</b> con el código EGu3rr3r0 · hasta <b>6</b> por semana en la tienda del clan · <b>12 / 8 / 5 / 2</b> en los premios semanales del clan')}</small></div>
-      <p class="tut-nav"><button class="btn blue" data-close>${tr('Luego')}</button><span class="spacer"></span><button class="btn big" data-go-eg>${tr('Ver espíritus ▶')}</button></p></div>`;
-    document.body.appendChild(box);
-    sfx('legend');
-    box.querySelector('[data-close]')!.addEventListener('click', () => box.remove());
-    box.querySelector('[data-go-eg]')!.addEventListener('click', () => { box.remove(); this.keshinScreen(); });
-  }
 
   // ------------------------------------------------------------- pre-2.0 co-op
   private coop: CoopLink | null = null;
@@ -4813,10 +4811,12 @@ export class App {
     this.on('[data-nf]', 'click', (_e, el) => { this.newsFilter = el.dataset.nf as typeof this.newsFilter; sfx('click'); this.devlog(); });
   }
 
-  /** 3.2: the newest news item marked `announce` that this save has not been shown yet */
+  /** 3.2: the newest news item marked `announce`, if this save has not been shown it yet. 3.3 (author: «solo la 3.3»):
+   *  only the newest one: older announcements (3.2, the bingo…) no longer queue up behind it for a new profile */
   private newsToAnnounce(): NewsItem | null {
     const seen = new Set(this.save.newsAnnounced ?? []);
-    return allNews(onlineConfigured(), serverNow()).find((n) => n.announce && !seen.has(n.id)) ?? null;
+    const n = allNews(onlineConfigured(), serverNow()).find((x) => x.announce);
+    return n && !seen.has(n.id) ? n : null;
   }
   /**
    * 3.2 (author: «cambia la forma de enseñar y anunciar noticias, cúrratelo»): the announcement over the menu, a special

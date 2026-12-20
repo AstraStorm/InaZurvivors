@@ -20,7 +20,7 @@
  *   accent   the cover's colour (CSS), else the kind's
  *   announce true: the first time the menu opens after it is out, it comes as a «special edition» over the menu (once)
  */
-import { PUBLIC_RELEASES, type PublicRelease } from './release';
+import { DISCORD_URL, PUBLIC_RELEASES, type PublicRelease } from './release';
 import { tr } from '../i18n/i18n';
 
 export type NewsKind = 'novedad' | 'aviso' | 'actualizacion' | 'fix' | 'evento';
@@ -39,6 +39,18 @@ export interface NewsItem { id: string; kind: NewsKind; date: string; title: str
 export const NEWS_KIND_LABEL: Record<NewsKind, string> = { novedad: tr('NOVEDAD'), aviso: tr('AVISO'), actualizacion: tr('ACTUALIZACIÓN'), fix: tr('FIX'), evento: tr('EVENTO') };
 
 export const AUTHOR_NEWS: NewsItem[] = [
+  // (author: «tenemos discord, añade un botón y un banner arriba invitando al discord»): the 3.3, only that
+  {
+    id: 'llega-3-3', kind: 'novedad', date: '2026-12-20', icon: '💬', pinned: true, from: '2026-12-20T00:00:00+01:00', announce: true, accent: '#5865f2',
+    title: tr("Ya está aquí la 3.3: ¡InaZurvivors tiene Discord!"),
+    summary: tr("Abrimos el servidor de Discord de InaZurvivors: novedades antes que nadie, ideas, bugs y la comunidad del juego."),
+    blocks: [
+      { callout: 'nuevo', text: tr("La **3.3** trae el **Discord de InaZurvivors**: un sitio para hablar del juego con la comunidad.") },
+      { list: [tr("Entérate de las **novedades** antes que nadie."), tr("Propón **ideas** y avisa de **bugs**."), tr("Encuentra compañeros para el **coop** y presume de tus marcas.")] },
+      { p: tr("Tienes el botón **Discord** en la barra del menú y un aviso arriba para unirte con un toque.") },
+      { link: DISCORD_URL, label: tr("Unirme al Discord") },
+    ],
+  },
   // (author: «añade un anuncio nuevo de la nueva versión con las cartas nuevas y lo del clan»): the 3.2
   {
     id: 'llega-3-2', kind: 'novedad', date: '2026-12-17', icon: '🃏', pinned: true, from: '2026-12-17T00:00:00+01:00', announce: true, accent: '#3ee8e0',
