@@ -11,6 +11,7 @@ export const DISCORD_ART = 'art/duel/jugador-discord.png';
 /** a Mítico's budget (Byron 502, Fey 494): control and speed first, the one who keeps the team connected */
 export const DISCORD_ENTRY = {
   id: DISCORD_ID, name: 'Discord', nickname: 'Discord', position: 'MF' as const, element: 'Aire', rarity: 'mitico' as const,
+  teams: [] as string[], // no club: the collection's card draws no crest
   stats: { kick: 70, body: 66, guard: 68, control: 80, speed: 76, guts: 68, stamina: 70 },
   techniques: [
     { id: 990901, name: '@everyone', type: 'tiro', element: 'Aire', power: 104 },

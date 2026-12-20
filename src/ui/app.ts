@@ -2749,7 +2749,8 @@ export class App {
       team: this.save.duel?.team,
       saveTeam: (t) => { (this.save.duel ??= {}).team = t; this.persist(); },
       storyCleared: (id) => { const d = (this.save.duel ??= {}); if (!(d.story ??= []).includes(id)) d.story.push(id); addCounter(this.save, 'duel_story', 1); this.persist(); },
-      card: (pid) => { const p = this.byId.get(pid); return p ? this.pcard(p) : ''; },
+      // the collection's card; a duel-only footballer (Discord) gets the same card from his own entry
+      card: (pid) => { const p = this.byId.get(pid) ?? (DUEL_ONLY_ENTRIES.find((d) => d.id === pid) as RosterEntry | undefined); return p ? this.pcard(p) : ''; },
       ranking: (week) => (onlineConfigured() ? duelRanking(week) : Promise.resolve(null)),
       rankPlates: async (names) => {
         await this.loadFlags(names);
