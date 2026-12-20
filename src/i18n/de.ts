@@ -5317,4 +5317,9 @@ export const DE: Record<string, string> = {
   "NUEVA VERSIÓN · 3.3": "NEUE VERSION · 3.3",
   "¡InaZurvivors tiene Discord!": "InaZurvivors hat einen Discord!",
   "Únete al servidor: novedades antes que nadie, ideas, bugs y la comunidad del juego.": "Tritt dem Server bei: Neuigkeiten als Erstes, Ideen, Bugs und die Community des Spiels.",
+  "Entra con Google (en Perfil) para vincular tu cuenta de Discord.": "Melde dich mit Google an (im Profil), um dein Discord-Konto zu verknüpfen.",
+  "¡Cuenta de Discord vinculada ({name})! Los regalos de Discord llegarán aquí.": "Discord-Konto verknüpft ({name})! Geschenke aus Discord kommen hier an.",
+  "El enlace de Discord caducó: vuelve a usar /vincular en Discord.": "Der Discord-Link ist abgelaufen: nutze /vincular in Discord erneut.",
+  "🎁 Regalo de Discord: {x1}": "🎁 Geschenk aus Discord: {x1}",
+  "¡Discord, Mítico del Modo Duelo!": "Discord, Mythisch im Duellmodus!",
 };

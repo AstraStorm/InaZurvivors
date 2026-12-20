@@ -27,6 +27,18 @@ describe('Modo Duelo: the 67 footballers', () => {
       for (const t of [...d.cards.map((c) => c.tech), d.ulti.tech]) expect(own.has(norm(t)), `${byId.get(d.id)!.name}: ${t}`).toBe(true);
     }
   });
+  it('3.3: the duel-only footballers (Discord) play only their own moves, are in no other list and never in the manifest', async () => {
+    const { DUEL_REWARD_ONLY } = await import('../src/systems/duel/cards');
+    const { DUEL_ONLY_ENTRIES } = await import('../src/systems/duel/discordPlayer');
+    for (const d of DUEL_REWARD_ONLY) {
+      const e = DUEL_ONLY_ENTRIES.find((x) => x.id === d.id);
+      expect(e, String(d.id)).toBeTruthy();
+      expect(byId.has(d.id)).toBe(false);
+      expect(DUEL_PLAYERS.some((p) => p.id === d.id) || DUEL_STORY_ONLY.some((p) => p.id === d.id)).toBe(false);
+      const own = new Set(e!.techniques.map((t) => norm(t.name)));
+      for (const t of [...d.cards.map((c) => c.tech), d.ulti.tech]) expect(own.has(norm(t)), `${e!.name}: ${t}`).toBe(true);
+    }
+  });
   it('combined techniques only name footballers of the list', () => {
     for (const c of DUEL_COMBOS) for (const id of c.players) expect(DUEL_BY_ID.has(id), `${c.name}: ${id}`).toBe(true);
   });

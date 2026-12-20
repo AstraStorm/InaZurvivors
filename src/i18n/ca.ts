@@ -5317,4 +5317,9 @@ export const CA: Record<string, string> = {
   "NUEVA VERSIÓN · 3.3": "NOVA VERSIÓ · 3.3",
   "¡InaZurvivors tiene Discord!": "InaZurvivors té Discord!",
   "Únete al servidor: novedades antes que nadie, ideas, bugs y la comunidad del juego.": "Uneix-te al servidor: novetats abans que ningú, idees, bugs i la comunitat del joc.",
+  "Entra con Google (en Perfil) para vincular tu cuenta de Discord.": "Entra amb Google (a Perfil) per vincular el teu compte de Discord.",
+  "¡Cuenta de Discord vinculada ({name})! Los regalos de Discord llegarán aquí.": "Compte de Discord vinculat ({name})! Els regals de Discord arribaran aquí.",
+  "El enlace de Discord caducó: vuelve a usar /vincular en Discord.": "L'enllaç de Discord ha caducat: torna a fer servir /vincular a Discord.",
+  "🎁 Regalo de Discord: {x1}": "🎁 Regal de Discord: {x1}",
+  "¡Discord, Mítico del Modo Duelo!": "Discord, Mític del Mode Duel!",
 };

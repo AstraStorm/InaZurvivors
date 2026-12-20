@@ -40,7 +40,7 @@ export type Fx = { min?: 1 | 2 | 3 } & (
 export interface CardSpec { tech: string; kind: CardKind; fx: Fx[]; mult?: [number, number, number] }
 export interface UltiSpec { tech: string; area?: boolean; mult: number; fx: Fx[] }
 export type DuelGroup = 'Inazuma Japan' | 'Royal Academy' | 'Alius y Zeus' | 'Selecciones' | 'Raimon GO' | 'Protocolo Omega'
-  | 'Héroes de la historia' | 'Zero y Zan' | 'Ares y Orion';
+  | 'Héroes de la historia' | 'Zero y Zan' | 'Ares y Orion' | 'Comunidad';
 export interface DuelPlayer { id: number; group: DuelGroup; cards: [CardSpec, CardSpec]; ulti: UltiSpec; mixiMax?: boolean; family?: number }
 
 /**
@@ -140,6 +140,7 @@ export const DUEL_PASSIVE: Record<number, Passive[]> = {
   1406: [{ do: 'firstCard', pct: 20 }, { do: 'critDmg', pct: 20 }], // Xene: the captain of Génesis
   1405: [{ do: 'execute', pct: 20, below: 40 }, { do: 'crit', pct: 8 }], // Bellatrix
   1396: [{ do: 'thorns', pct: 10 }, { do: 'teamDef', pct: 5 }], // Nero: the dimensional wall
+  990900: [{ do: 'turnGauge', n: 1 }, { do: 'teamDef', pct: 4 }], // Discord: keeps the whole team connected, every turn
 };
 /** a footballer's passive parts (empty: none) */
 export const passivesOf = (pid: number): Passive[] => DUEL_PASSIVE[pid] ?? [];
@@ -325,7 +326,16 @@ export const DUEL_STORY_ONLY: DuelPlayer[] = [
   P(1396, 'Alius y Zeus', c('Muro dimensional', 'postura', { do: 'block', who: 'team', n: [1, 1, 2] }),
     c('Espiral distorsión', 'postura', { do: 'reflect', pct: 30 }), u('Constelación estelar', 0, { do: 'shield', who: 'all', pct: [30, 30, 30] }, { do: 'taunt', turns: [2, 2, 2] })),
 ];
-export const DUEL_BY_ID = new Map([...DUEL_PLAYERS, ...DUEL_STORY_ONLY].map((p) => [p.id, p]));
+/** 3.3: footballers that only exist in the duel (systems/duel/discordPlayer.ts), the prize of something: in your team when
+ *  you own them, never a CPU rival, outside the tier list and the balance */
+export const DUEL_REWARD_ONLY: DuelPlayer[] = [
+  // Discord (author: centrocampista de Aire), the prize for linking the Discord account: he pings the whole server, opens
+  // a voice channel for the team and, with Nitro, lifts every card of his side while he covers them
+  P(990900, 'Comunidad', c('@everyone', 'area', { do: 'debuff', stat: 'def', pct: 10, area: true }, { do: 'status', s: 'electrizado', min: 3 }),
+    c('Canal de voz', 'especial', { do: 'gaugeAllies', n: 1 }, { do: 'rankUp', which: 'other', min: 2 }),
+    ua('Servidor Nitro', 3, { do: 'rankUp', which: 'allOwn' }, { do: 'shield', who: 'all', pct: [20, 20, 20] })),
+];
+export const DUEL_BY_ID = new Map([...DUEL_PLAYERS, ...DUEL_STORY_ONLY, ...DUEL_REWARD_ONLY].map((p) => [p.id, p]));
 /** a footballer and his Mixi Max form are the same player: a team takes only one of them (author) */
 export const familyOf = (id: number) => DUEL_BY_ID.get(id)?.family ?? id;
 export function sameFamily(pids: number[]) { const f = pids.map(familyOf); return new Set(f).size !== f.length; }
@@ -372,7 +382,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
  *  2026-11-20 again with the passives on and King / Samford Royal in (6 rounds of 4200): 43-57 %; and again with
  *  the passives remade (each his own, none tied to team mates); 2026-12-17 with the 15 new ones (3 rounds of 1500, the
  *  last outliers by hand) */
-export const DUEL_TUNE: Record<number, number> = {1: 1.541, 2: 1.221, 3: 2.117, 10: 0.609, 20: 2.2, 29: 1.723, 30: 1.582, 157: 0.748, 1024: 1.948, 1370: 0.82, 1371: 0.517, 1382: 1.021, 1384: 1.108, 1513: 1.135, 1532: 0.899, 1541: 0.95, 1542: 0.727, 1548: 2.2, 1567: 0.902, 100234: 0.883, 100242: 0.554, 100303: 0.95, 100382: 0.769, 100405: 2.2, 100427: 1.232, 100475: 0.63, 100487: 1.192, 100519: 1.05, 100538: 1.826, 100562: 0.816, 100580: 0.905, 100728: 1.206, 100739: 0.788, 100773: 0.517, 100797: 1.823, 100905: 1.195, 100907: 0.672, 100944: 0.747, 100952: 0.451, 100979: 0.662, 101004: 0.501, 101308: 1.462, 101488: 0.991, 101504: 0.93, 101505: 0.882, 101520: 0.603, 101572: 1.168, 101719: 0.964, 101722: 0.643, 101775: 0.898, 101791: 0.721, 101838: 1.114, 101855: 0.946, 101871: 1.067, 101894: 1.144, 102014: 0.75, 102015: 1.182, 102025: 0.846, 102185: 2.2, 102307: 0.776, 900700: 0.974, 900701: 0.839, 900703: 0.62, 900705: 0.833, 900710: 1.0, 900711: 0.835, 900713: 1.216};
+export const DUEL_TUNE: Record<number, number> = {1: 1.541, 2: 1.221, 3: 2.117, 10: 0.609, 20: 2.2, 29: 1.723, 30: 1.582, 157: 0.748, 1024: 1.948, 1370: 0.82, 1371: 0.517, 1382: 1.021, 1384: 1.108, 1513: 1.135, 1532: 0.899, 1541: 0.95, 1542: 0.727, 1548: 2.2, 1567: 0.902, 100234: 0.883, 100242: 0.554, 100303: 0.95, 100382: 0.769, 100405: 2.2, 100427: 1.232, 100475: 0.63, 100487: 1.192, 100519: 1.05, 100538: 1.826, 100562: 0.816, 100580: 0.905, 100728: 1.206, 100739: 0.788, 100773: 0.517, 100797: 1.823, 100905: 1.195, 100907: 0.672, 100944: 0.747, 100952: 0.451, 100979: 0.662, 101004: 0.501, 101308: 1.462, 101488: 0.991, 101504: 0.93, 101505: 0.882, 101520: 0.603, 101572: 1.168, 101719: 0.964, 101722: 0.643, 101775: 0.898, 101791: 0.721, 101838: 1.114, 101855: 0.946, 101871: 1.067, 101894: 1.144, 102014: 0.75, 102015: 1.182, 102025: 0.846, 102185: 2.2, 102307: 0.776, 900700: 0.974, 900701: 0.839, 900703: 0.62, 900705: 0.833, 900710: 1.0, 900711: 0.835, 900713: 1.216, 990900: 0.55}; // 3.3 Discord: by hand from quick CPU «difícil» runs (69 % → 56 %)
 export function duelStats(p: { id?: number; rarity: Rarity; position: string; stats: Record<string, number>; techniques: { type: string; power?: number }[] }): DuelStats {
   // the balance multiplier works in full on ATQ and DEF and half on PV: weak kits were made up for with huge PV bars
   // (author: «no sé por qué King tiene tanta vida»: 3697 PV, after a ×1.58)

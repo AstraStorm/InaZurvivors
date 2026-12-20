@@ -3,6 +3,7 @@
 import { artUrl as duelArt } from './duelArt';
 import { duelOpen, setDuelAdmin } from '../systems/duel/open';
 import { DUEL_BY_ID, DUEL_PLAYERS } from '../systems/duel/cards';
+import { DISCORD_ART, DISCORD_ID, DUEL_ONLY_ENTRIES } from '../systems/duel/discordPlayer';
 import type Phaser from 'phaser';
 import { rankMark, zEmblem } from './rankZ';
 import type { Manifest, MapInfo, Rarity, RosterEntry, Technique } from '../data/manifest';
@@ -63,7 +64,9 @@ import { awaken, awakenCoins, awakenLevel, canAwaken, giveAwakenGift, ascendAll,
 import { USERNAME_MAX, validateUsername } from '../systems/username';
 import { ALTAR_COLOR, ALTAR_ICON, ALTAR_INFO, ALTAR_LABEL, ALTAR_MODE, ALTAR_REWARD } from '../systems/altars';
 import { adaptedPassive, passiveText, talentChanges, talentText } from '../systems/talents';
-import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, mySuggestions, redeemCode, submitSuggestion, type SuggestionRow } from '../online/client';
+import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, discordLink, discordSync, mySuggestions, redeemCode, submitSuggestion, type SuggestionRow } from '../online/client';
+/** 3.3: the /vincular token of Discord, kept in this browser until the player is signed in */
+const DISCORD_TOKEN = 'inaz-discord-link';
 import { boostLabel, boostOf } from '../systems/xmasBoost';
 import { THANKS_EVENT, addThanksTokens, thanksActive, thanksLeftMs, thanksTokens } from '../systems/thanksEvent';
 import { GTA_EVENT, GTA_HEIST, GTA_WINS_FOR_BANNER, gtaActive, gtaDaysToStart, gtaDuo, gtaLeftMs, gtaOwned, gtaUpcoming, recordGtaWin } from '../systems/collabEvent';
@@ -368,6 +371,12 @@ export class App {
     void syncServerTime().then(() => rollPeriods(this.save)); // daily shop, pass and missions rotate on the server's clock
     let after: (() => void) | null = null;
     if (onlineConfigured()) {
+      // 3.3: the button of /vincular in Discord; kept until the player is signed in (a guest signs in with Google first)
+      const dq = new URLSearchParams(location.search).get('discord');
+      if (dq) {
+        if (/^[0-9a-f]{64}$/.test(dq)) try { localStorage.setItem(DISCORD_TOKEN, dq); } catch { /* blocked: not linked */ }
+        history.replaceState(null, '', location.pathname);
+      }
       const ret = await consumeAuthRedirect();
       if (ret?.error) window.setTimeout(() => this.toast(tr('No se pudo entrar con Google: {error}', { error: ret.error }), 5000), 600);
       // Fix 1.32: the game never waits long for the server: after 6 s it opens and the account resolves in the background
@@ -383,8 +392,42 @@ export class App {
     const returning = this.save.onboardingDone;
     void this.intro(this.save.introSeen).then(() => {
       if (!returning) { this.afterIntro(); after?.(); return; }
-      this.titleScreen(() => { this.mainMenu(); after?.(); });
+      this.titleScreen(() => { this.mainMenu(); after?.(); void this.discordSync(); });
     });
+  }
+
+  /**
+   * 3.3: Discord. A pending /vincular link is used once signed in (a guest is asked to sign in with Google), then the
+   * gifts given with /dar are redeemed like any code (redeem_code: once per account, let through by the economy cap).
+   */
+  private async discordSync() {
+    let token: string | null = null;
+    try { token = localStorage.getItem(DISCORD_TOKEN); } catch { /* blocked */ }
+    if (!onlineConfigured() || !signedIn()) {
+      if (token) this.toast(tr('Entra con Google (en Perfil) para vincular tu cuenta de Discord.'), 4500);
+      return;
+    }
+    try {
+      if (token) {
+        const r = await discordLink(token);
+        try { localStorage.removeItem(DISCORD_TOKEN); } catch { /* blocked */ }
+        this.toast(r.status === 'ok' ? tr('¡Cuenta de Discord vinculada ({name})! Los regalos de Discord llegarán aquí.', { name: r.discord_name ?? '' }) : tr('El enlace de Discord caducó: vuelve a usar /vincular en Discord.'), 4500);
+      }
+      const got: CodeReward[] = [];
+      for (const g of (await discordSync()).gifts) {
+        if (hasRedeemed(this.save, g.code)) continue;
+        const r = await redeemCode(g.code);
+        if (r.status === 'ok' && r.reward) { applyReward(this.save, g.code, r.reward, this.byId, serverNow()); got.push(r.reward); }
+      }
+      if (!got.length) return;
+      this.persist();
+      const sum = (k: 'coins' | 'tokens' | 'eventTokens' | 'egTokens' | 'aliusStones') => got.reduce((n, r) => n + (r[k] ?? 0), 0);
+      const parts = [sum('coins') ? tr('{x1} monedas', { x1: sum('coins').toLocaleString(locale()) }) : '', sum('tokens') ? tr('{tokens} fichas', { tokens: sum('tokens') }) : '',
+        sum('eventTokens') ? tr('{eventTokens} fichas de evento', { eventTokens: sum('eventTokens') }) : '', sum('egTokens') ? tr('{egTokens} Fichas EG', { egTokens: sum('egTokens') }) : '',
+        sum('aliusStones') ? tr('{n} Piedras Alius', { n: sum('aliusStones') }) : '',
+        got.some((r) => r.duelPlayers?.includes(DISCORD_ID)) ? tr('¡Discord, Mítico del Modo Duelo!') : ''].filter(Boolean);
+      window.setTimeout(() => { sfx('legend'); this.toast(tr('🎁 Regalo de Discord: {x1}', { x1: parts.join(', ') }), 5000); if (this.screenKey === 'menu-mode') this.mainMenu(); }, token ? 4700 : 0);
+    } catch { /* offline: tried again next time */ }
   }
 
   private afterIntro() {
@@ -758,6 +801,9 @@ export class App {
   /** 3.0: the art of an Alius footballer (tools/alius_assets.py) or of the Alius coach by key; null for anyone else */
   private aliusArt(id: number) { const a = ALIUS_BY_ID.get(id); return a ? this.m.alius?.[a.key] ?? null : null; }
   mug(id: number, size = 64) {
+    // 3.3: a footballer of the Modo Duelo only (Discord) has his own 64 px portrait, drawn pixelated like every .mug
+    const only = DUEL_ONLY_ENTRIES.find((p) => p.id === id);
+    if (only) return `<span class="mug" data-kitmug="${id}" style="width:${size}px;height:${size}px;background-image:url(${DISCORD_ART});background-size:100% 100%"></span>`;
     const kitted = this.kitPortrait(id);
     if (kitted) return `<span class="mug" data-kitmug="${id}" style="width:${size}px;height:${size}px;background-image:url(${kitted});background-size:100% 100%"></span>`;
     // 3.0: an Alius has his own portrait file (64 px, drawn pixelated like every .mug); no mugshot sheet frame
@@ -2687,7 +2733,8 @@ export class App {
   /** Modo Duelo: its screen (ui/duelHub.ts), with your collection; winning the tutorial and the matches is saved */
   private duelScreen() {
     this.sleepUnderDuel();
-    const byId = new Map(this.m.roster.map((p) => [p.id, p]));
+    // 3.3: plus the footballers that only the duel has (Discord), yours when save.duelPlayers has them
+    const byId = new Map<number, unknown>([...this.m.roster.map((p) => [p.id, p] as const), ...DUEL_ONLY_ENTRIES.map((p) => [p.id, p] as const)]) as Map<number, RosterEntry>;
     void import('./duelHub').then(({ openDuelHub }) => openDuelHub({
       byId: byId as never, mug: (pid, size) => this.mug(pid, size), name: (pid) => byId.get(pid)?.nickname ?? byId.get(pid)?.name ?? '?',
       rarity: (pid) => byId.get(pid)?.rarity ?? 'legendario', coachArt: (id) => this.coachTex(id),
@@ -2697,7 +2744,7 @@ export class App {
         const name = this.save.onlineName ?? this.save.profile.name, pn = equippedPennant(this.save)?.id;
         return `<span class="dmp-ic">${this.framed(this.profileIcon(38), equippedFrame(this.save)?.id, true)}</span><span class="dmp-tx${pn ? ' rb' : ''}">${pn ? pennantRibbon(pn) : ''}<b class="dmp-name${this.goldName(name)}">${esc(name)}</b><small>${esc(tr('Tú'))}</small></span>`;
       },
-      owned: Object.keys(this.save.owned).map(Number), coaches: this.save.coaches?.owned ?? [], benchCoach: this.save.coaches?.bench,
+      owned: [...Object.keys(this.save.owned).map(Number), ...(this.save.duelPlayers ?? [])], coaches: this.save.coaches?.owned ?? [], benchCoach: this.save.coaches?.bench,
       progress: { ...this.save.duel },
       team: this.save.duel?.team,
       saveTeam: (t) => { (this.save.duel ??= {}).team = t; this.persist(); },

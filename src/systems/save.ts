@@ -57,6 +57,8 @@ export interface SaveData {
   daily: { key: string; bought: number[]; offers?: { playerId: number; price: number; discount: number; tag?: string }[]; layout?: number };
   /** Fix 1.12: promotional codes redeemed by this save, and those redeemed as a guest still to be linked to an account */
   redeemedCodes?: string[];
+  /** 3.3: footballers that only exist in the Modo Duelo (systems/duel/discordPlayer.ts), owned (Discord: linking Discord) */
+  duelPlayers?: number[];
   guestCodes?: string[];
   /** Fix 1.12: the weekly special of the shop (one per week, bought once) */
   weeklyShop?: { key: string; offer: { playerId: number; price: number; discount: number; tag?: string } | null; bought: boolean };
