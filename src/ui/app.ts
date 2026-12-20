@@ -1671,7 +1671,8 @@ export class App {
     if (ci > 0 && communityActive(now)) slides.unshift(...slides.splice(ci, 1));
     // (author) 3.3: the Discord, the first slide of the version
     slides.unshift({ kicker: tr('NUEVA VERSIÓN · 3.3'), title: tr('¡InaZurvivors tiene Discord!'), text: tr('Únete al servidor: novedades antes que nadie, ideas, bugs y la comunidad del juego.'),
-      cta: tr('Unirme'), color: '#5865f2', tag: '3.3', art: `<span class="m5-big m5-dc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DISCORD_PATH}"/></svg></span>`,
+      cta: tr('Unirme'), color: '#5865f2', tag: '3.3', // (author) with Discord's big head in front of the logo
+      art: `<span class="m5-dc m5-dcmug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DISCORD_PATH}"/></svg>${art([DISCORD_ID], 160)}</span>`,
       act: () => { window.open(DISCORD_URL, '_blank', 'noopener,noreferrer'); } });
     return slides;
   }

@@ -39,6 +39,8 @@
 .m4-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--bad); border: 2px solid #0a1022; }
 .m4-tools .tiktok svg { width: 34px; height: 34px; border-radius: 8px; border-width: 1px; }
 .m5-dc { display: grid; place-items: center; } .m5-dc svg { width: 120px; height: 120px; fill: #fff; filter: drop-shadow(0 0 16px #5865f2) drop-shadow(3px 4px 0 #1e237a); }
+.m5-dcmug { position: relative; height: 100%; } .m5-dcmug > svg { position: absolute; width: 150px; height: 150px; opacity: .3; filter: none; }
+.m5-dcmug .m5-who { z-index: 1; }
 .m4-discord { text-decoration: none; background: #5865f2; border-color: #aab2ff; color: #fff; } .m4-discord:hover { background: #6d78ff; } .m4-discord svg { width: 18px; height: 18px; fill: currentColor; }
 /* 3.3: the invitation to the Discord server at the top of the menu */
 .m4-dcbar { position: relative; display: flex; align-items: center; margin: 6px 12px 0; border-radius: 12px; background: linear-gradient(90deg, #4752c4, #5865f2 55%, #7983ff); border: 2px solid #c4caff; box-shadow: 0 4px 0 #2a318a, 0 0 18px #5865f266; }
