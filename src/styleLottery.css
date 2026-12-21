@@ -1,0 +1,22 @@
+/* 3.41 Inaz-Lotería (app.ts lotteryScreen): the author's panel with the five figures in its boxes */
+.lot-panel { max-width: 720px; width: min(720px, 94vw); }
+.lot-ticket { position: relative; width: 100%; aspect-ratio: 1774 / 887; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 22px #0008; }
+.lot-ticket img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: auto; }
+/* the boxes of the art: 31.05–42.41 %, 43.36–54.68 %, 55.68–66.77 %, 67.95–79.32 %, 80.5–92 % across, 41.8–65.5 % down */
+.lot-d { position: absolute; top: 41.8%; height: 23.7%; width: 10.6%; display: flex; align-items: center; justify-content: center;
+  font: 900 clamp(22px, 7.4vw, 58px) / 1 var(--px, monospace); color: #14286a; text-shadow: 0 2px 0 #ffd84a, 0 0 8px #fff8; }
+.lot-d:nth-of-type(1) { left: 31.4%; } .lot-d:nth-of-type(2) { left: 43.7%; } .lot-d:nth-of-type(3) { left: 55.9%; }
+.lot-d:nth-of-type(4) { left: 68.3%; } .lot-d:nth-of-type(5) { left: 80.9%; }
+.lot-ticket.fresh .lot-d { animation: lotRoll 0.9s calc(var(--i) * 0.22s) both cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes lotRoll { 0% { transform: translateY(-60%) scale(0.4); opacity: 0; filter: blur(3px); } 100% { transform: none; opacity: 1; filter: none; } }
+.lot-result { margin: 12px 4px 6px; font-size: 14px; line-height: 1.4; }
+.lot-result.win { color: #ffd84a; font-weight: 700; font-size: 16px; }
+.lot-draw h3 { margin: 10px 0 6px; font-size: 14px; }
+.lot-draw ul, .lot-prizes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.lot-draw li, .lot-prizes li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 8px; border-radius: 6px; background: #ffffff10; font-size: 13px; }
+.lot-draw li span { font-family: var(--px, monospace); letter-spacing: 1px; color: #ffd84a; text-align: right; }
+.lot-prizes { margin-top: 10px; } .lot-prizes summary { cursor: pointer; font-weight: 700; margin-bottom: 6px; }
+.lot-prizes li span { text-align: right; opacity: 0.9; }
+@media (max-height: 520px) { .lot-panel { max-height: 94vh; overflow-y: auto; } }
+/* the menu tile's icon: the author's ticket */
+.m4-ic .lot-ic { width: 100%; height: 100%; object-fit: contain; background: none; image-rendering: auto; transform: rotate(-6deg) scale(1.15); }

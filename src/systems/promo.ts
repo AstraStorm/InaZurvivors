@@ -19,7 +19,8 @@ import { REYES_EXCLUSIVE } from './reyes';
 export interface CodeReward { tokens: number; coins: number; player: number | null; eventTokens?: number; /** author: Fichas EG (EGU3RR3R0) */ egTokens?: number; /** 1.81: banners/frames given (hidden to everyone else) */ pennants?: string[];
   /** 2.3: footballers given for sure, one copy each (INA303) */ players?: number[]; /** 2.3: the Llave dorada of the season open now */ goldKey?: boolean;
   /** 3.0: Piedras Alius (ALIUS10) */ aliusStones?: number; /** 3.3: duel-only footballers (linking Discord) */ duelPlayers?: number[];
-  /** 3.3: coaches given (the Entrenador Twitch, a drop of the streams) */ coaches?: string[] }
+  /** 3.3: coaches given (the Entrenador Twitch, a drop of the streams) */ coaches?: string[];
+  /** 3.41: the Inaz-Lotería ticket, its number picked by the server (LOTERIA) */ lotteryTicket?: number }
 export type RedeemStatus = 'ok' | 'used' | 'invalid' | 'error';
 
 /** 1.81: INA483's guaranteed footballer (the server migration 20261106000200_ina483.sql uses the same odds) */
@@ -86,6 +87,7 @@ export function applyReward(s: SaveData, code: string, r: CodeReward, roster?: M
   if (r.aliusStones) aliusState(s).stones += r.aliusStones;
   for (const id of r.duelPlayers ?? []) if (!(s.duelPlayers ??= []).includes(id)) s.duelPlayers.push(id);
   for (const id of r.coaches ?? []) if (!(s.coaches ??= { owned: [] }).owned.includes(id)) s.coaches.owned.push(id);
+  if (typeof r.lotteryTicket === 'number') s.lottery = { number: r.lotteryTicket };
   (s.redeemedCodes ??= []).push(normalizeCode(code));
 }
 

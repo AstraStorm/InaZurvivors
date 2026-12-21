@@ -1339,3 +1339,49 @@ describe('ALIUS10 and the Reto de la Piedra Alius (database)', () => {
     expect((await stones('alius_a')).a.stones).toBe(32);
   });
 });
+
+describe('3.41 Inaz-Lotería (database)', () => {
+  const redeem = (u: string, code: string) => api(u, `select public.redeem_code($1, false) as r`, [code]).then((x) => (x.rows[0] as { r: { status: string; reward?: { lotteryTicket?: number } } }).r);
+  const status = (u: string) => api(u, 'select public.lottery_status() as r').then((x) => (x.rows[0] as { r: { ticket: number | null; prize: string | null; claimed: boolean; draw: unknown } }).r);
+  const claim = (u: string) => api(u, 'select public.lottery_claim() as r').then((x) => (x.rows[0] as { r: { status: string; category?: string; code?: string } }).r);
+  beforeAll(async () => {
+    for (const [u, n] of [['lot_a', 1], ['lot_b', 2], ['lot_c', 3]] as const) {
+      ids[u] = `00000000-0000-0000-0000-0000000074${String(n).padStart(2, '0')}`;
+      await db.query('insert into auth.users (id, email) values ($1, $2)', [ids[u], `${u}@example.test`]);
+    }
+  });
+
+  it('LOTERIA gives one ticket per account, picked by the server, and nothing before the draw', async () => {
+    const r = await redeem('lot_a', 'loteria');
+    expect(r.status).toBe('ok');
+    expect(r.reward?.lotteryTicket).toBeGreaterThanOrEqual(0);
+    expect(r.reward?.lotteryTicket).toBeLessThanOrEqual(99999);
+    expect((await redeem('lot_a', 'LOTERIA')).status).toBe('used');
+    expect((await status('lot_a')).ticket).toBe(r.reward?.lotteryTicket);
+    expect(await claim('lot_a')).toMatchObject({ status: 'not_yet' });
+    expect(await claim('lot_c')).toMatchObject({ status: 'no_ticket' });
+    await expect(api('', 'select public.lottery_status()')).rejects.toThrow();
+  });
+
+  it('after the draw each prize pays once, as a gift code the game redeems', async () => {
+    await redeem('lot_b', 'LOTERIA');
+    await db.query(`update private.lottery_tickets set number = 12345 where user_id = $1`, [ids.lot_a]);
+    await db.query(`update private.lottery_tickets set number = 99945 where user_id = $1`, [ids.lot_b]); // the last two figures of El Gordo
+    await db.query(`update private.lottery_draw set gordo = 54345, segundo = 12345, tercero = 1, cuartos = '{2,3}', quintos = '{4,5,6,7,8,9,10,11}', published_at = now() where id = 'navidad-2026'`);
+    expect((await status('lot_a')).prize).toBe('segundo');
+    const a = await claim('lot_a');
+    expect(a).toMatchObject({ status: 'ok', category: 'segundo' });
+    expect((await claim('lot_a')).code).toBe(a.code); // not redeemed yet: the same code again
+    const got = await api('lot_a', `select public.redeem_code($1, false) as r`, [a.code]).then((x) => (x.rows[0] as { r: { status: string; reward: { tokens: number; egTokens: number } } }).r);
+    expect(got).toMatchObject({ status: 'ok', reward: { tokens: 1000, egTokens: 8 } });
+    expect((await claim('lot_a')).status).toBe('claimed');
+    expect(await claim('lot_b')).toMatchObject({ status: 'ok', category: 'dos_cifras' });
+    await db.query(`update private.lottery_draw set published_at = null where id = 'navidad-2026'`);
+  });
+
+  it('the code closes when its day is over', async () => {
+    await db.query(`update private.promo_codes set rewards = rewards || '{"until": "2020-01-01T00:00:00+01:00"}' where code = 'LOTERIA'`);
+    expect((await redeem('lot_c', 'LOTERIA')).status).toBe('closed');
+    await db.query(`update private.promo_codes set rewards = rewards || '{"until": "2026-12-23T00:00:00+01:00"}' where code = 'LOTERIA'`);
+  });
+});

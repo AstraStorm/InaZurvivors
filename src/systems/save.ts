@@ -92,6 +92,8 @@ export interface SaveData {
   supportVote?: number[];
   /** bingo.ts: this bingo's card, stamped cells, Comodines and paid lines */
   bingo?: BingoSave;
+  /** 3.41 lottery.ts: the Inaz-Lotería ticket (the server keeps the real one) */
+  lottery?: { number: number };
   bingoSeen?: string;
   /** 3.0: Piedras Alius, the transformations unlocked at the Altar and the stones earned today (aliusSave.ts) */
   alius?: AliusSave;
@@ -447,6 +449,8 @@ export function validate(s: SaveData): SaveData {
   if (!s.supportVote?.length) delete s.supportVote;
   if (s.bingo !== undefined) { const b = sanitizeBingo(s.bingo); if (b) s.bingo = b; else delete s.bingo; }
   if (typeof s.bingoSeen !== 'string') delete s.bingoSeen;
+  if (s.lottery && typeof s.lottery === 'object' && Number.isInteger(s.lottery.number) && s.lottery.number >= 0 && s.lottery.number <= 99999) s.lottery = { number: s.lottery.number };
+  else delete s.lottery;
   const owned: Record<string, OwnedPlayer> = {};
   for (const [k, v] of Object.entries(obj(s.owned) ?? {})) {
     const o = obj(v);

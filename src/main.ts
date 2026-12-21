@@ -15,7 +15,8 @@ import './styleMenu19.css';
 import './styleClans.css';
 import './styleKeshin.css';
 import './styleVrTeaser.css';
-import './stylePromoBanners.css'; // 3.4: carousel slides that are one of the author's banners
+import './stylePromoBanners.css';
+import './styleLottery.css'; // 3.41 Inaz-Lotería // 3.4: carousel slides that are one of the author's banners
 import './styleGuide.css'; // 2.7
 import './styleFrameFx.css'; // 16.4: animated frames
 import './styleEgFrames.css';

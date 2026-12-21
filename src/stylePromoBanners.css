@@ -40,3 +40,5 @@
 .m5-full-ny::after { display: none; }
 .m5-slide:has(.m5-full-ny) .m5-txt > small, .m5-slide:has(.m5-full-ny) .m5-txt > b, .m5-slide:has(.m5-full-ny) .m5-txt > span { display: none; }
 .m5-slide:has(.m5-full-ny) .m5-txt { justify-content: flex-end; padding-bottom: 22px; }
+/* 3.41 the Inaz-Lotería panel as a slide: the boxes on the right stay visible */
+.m5-full-lot .m5-full-bg { object-position: center center; }

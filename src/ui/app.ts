@@ -13,6 +13,7 @@ import { guideEntries, guideFor, guideHub, menuTourSteps, runTour, showTip } fro
 import { deathCause } from '../systems/deathCause';
 import { serverNow, syncServerTime, timeSource, trustedClock } from '../online/serverTime';
 import { PASS, PASS_TOTAL, claimPass, passStatus, type PassReward } from '../systems/weeklyPass';
+import { LOTTERY_CODE, LOTTERY_ORDER, LOTTERY_PRIZES, lotteryCodeOpen, lotteryLabel, lotteryNumber, lotteryShown, type LotteryCategory, type LotteryStatus } from '../systems/lottery';
 import { applyReward, codePlayer, creatorGiftINA483, hasRedeemed, INA483_ODDS, normalizeCode, redeemLocal, type CodeReward } from '../systems/promo';
 import { LOSE_PRIZE, matchDecree, paySectorPrize, REBEL_ENEMY_HP, REBEL_POINTS, SECTOR_START, sectorOf, sectorOpen, sectorRun, sectorWeek, sectorWeekEnd, SIDES, weeklyDecree, WIN_PRIZE, type MatchDecree, type SectorRun, type SideId } from '../systems/sector';
 import { activeSeason, addRunXp, adoptServerSeason, buyNormalKey, payLevel, canClaim as canClaimLevel, claimable, claimLevel, daysTo, giveGoldKey, goldKeyChance, levelOf, levelProgress, rowOpen, seasonEnd, seasonOf, seasonStart, upcomingSeason,
@@ -71,7 +72,7 @@ import { awaken, awakenCoins, awakenLevel, canAwaken, giveAwakenGift, ascendAll,
 import { USERNAME_MAX, validateUsername } from '../systems/username';
 import { ALTAR_COLOR, ALTAR_ICON, ALTAR_INFO, ALTAR_LABEL, ALTAR_MODE, ALTAR_REWARD } from '../systems/altars';
 import { adaptedPassive, passiveText, talentChanges, talentText } from '../systems/talents';
-import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, discordLink, discordSync, mySuggestions, redeemCode, submitSuggestion, twitchCode, twitchSync, twitchUnlink, type SuggestionRow } from '../online/client';
+import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, discordLink, discordSync, lotteryClaim, lotteryStatus, mySuggestions, redeemCode, submitSuggestion, twitchCode, twitchSync, twitchUnlink, type SuggestionRow } from '../online/client';
 import { TWITCH_CHANNEL, TWITCH_COACH, TWITCH_PATH, TWITCH_REWARDS, TWITCH_URL } from '../systems/twitch';
 /** 3.3: the /vincular token of Discord, kept in this browser until the player is signed in */
 const DISCORD_TOKEN = 'inaz-discord-link';
@@ -681,6 +682,63 @@ export class App {
   }
 
 
+  /** 3.41 Inaz-Lotería: the ticket on the author's panel, the draw (once the numbers are in), the prize and «Cobrar».
+   *  `fresh`: the ticket was just given (the figures roll in). */
+  private async lotteryScreen(fresh = false) {
+    document.querySelector('.lot-modal')?.remove();
+    const box = document.createElement('div');
+    box.className = 'tut-modal lot-modal';
+    document.body.appendChild(box);
+    const online = onlineConfigured() && signedIn();
+    let st: LotteryStatus | null = null;
+    if (online) { try { st = await lotteryStatus(); } catch { st = null; } }
+    const n = st?.ticket ?? this.save.lottery?.number ?? null;
+    if (st?.ticket !== null && st?.ticket !== undefined && this.save.lottery?.number !== st.ticket) { this.save.lottery = { number: st.ticket }; this.persist(); }
+    const digits = n === null ? '?????' : lotteryNumber(n);
+    const prizeRow = (c: LotteryCategory) => { const p = LOTTERY_PRIZES[c]; return [p.tokens ? tr('{tokens} fichas', { tokens: p.tokens }) : '', p.coins ? tr('{x1} monedas', { x1: p.coins.toLocaleString(locale()) }) : '', p.egTokens ? tr('{egTokens} Fichas EG', { egTokens: p.egTokens }) : '', p.aliusStones ? tr('{n} Piedras Alius', { n: p.aliusStones }) : ''].filter(Boolean).join(' · '); };
+    const d = st?.draw ?? null;
+    const drawHtml = d ? `<div class="lot-draw"><h3>${tr('Números premiados')}</h3><ul>
+        <li><b>${lotteryLabel('gordo')}</b><span>${lotteryNumber(d.gordo)}</span></li><li><b>${lotteryLabel('segundo')}</b><span>${lotteryNumber(d.segundo)}</span></li>
+        <li><b>${lotteryLabel('tercero')}</b><span>${lotteryNumber(d.tercero)}</span></li><li><b>${tr('Cuartos premios')}</b><span>${d.cuartos.map(lotteryNumber).join(' · ')}</span></li>
+        <li><b>${tr('Quintos premios')}</b><span>${d.quintos.map(lotteryNumber).join(' · ')}</span></li></ul></div>` : '';
+    const result = !online ? tr('Entra con tu cuenta para participar: el número lo da el servidor, uno por cuenta.')
+      : n === null ? (lotteryCodeOpen(serverNow()) ? tr('Aún no tienes billete. Canjea el código LOTERIA y el servidor te dará un número al azar del 00000 al 99999.') : tr('El código LOTERIA ya ha caducado.'))
+      : !d ? tr('Tu número juega en el Sorteo de Navidad de la Lotería Nacional del 22 de diciembre. En cuanto salgan los números premiados, vuelve aquí para ver si te ha tocado.')
+      : st?.prize ? (st.claimed ? tr('¡Te ha tocado {x1}! Premio cobrado.', { x1: lotteryLabel(st.prize) }) : tr('¡Te ha tocado {x1}!', { x1: lotteryLabel(st.prize) }))
+      : tr('Esta vez no ha habido suerte. ¡Gracias por jugar!');
+    const canClaim = online && !!d && !!st?.prize && !st.claimed;
+    const canRedeem = online && n === null && lotteryCodeOpen(serverNow());
+    box.innerHTML = `<div class="panel lot-panel"><div class="lot-ticket${fresh ? ' fresh' : ''}"><img src="art/loteria/panel.webp" alt="${tr('Inaz-Lotería')}">
+        ${[...digits].map((c, i) => `<b class="lot-d" style="--i:${i}">${esc(c)}</b>`).join('')}</div>
+      <p class="lot-result${st?.prize ? ' win' : ''}">${esc(result)}</p>${drawHtml}
+      <details class="lot-prizes"><summary>${tr('Premios')}</summary><ul>${LOTTERY_ORDER.map((c) => `<li><b>${lotteryLabel(c)}</b><span>${prizeRow(c)}</span></li>`).join('')}</ul>
+        <p class="note">${tr('Gana el mejor premio que coincida: El Gordo, el segundo, el tercero, los dos cuartos y los ocho quintos premios del Sorteo de Navidad; las dos últimas cifras del Gordo y el reintegro (su última cifra).')}</p></details>
+      <div class="tut-nav">${canRedeem ? `<button class="btn" id="lot-get">${tr('Conseguir mi billete')}</button>` : ''}${canClaim ? `<button class="btn big" id="lot-claim">${tr('Cobrar premio')}</button>` : ''}<span class="spacer"></span><button class="btn small blue" id="lot-close">${tr('Cerrar')}</button></div></div>`;
+    box.querySelector('#lot-close')!.addEventListener('click', () => { box.remove(); if (this.screenKey === 'menu-mode') this.mainMenu(); });
+    box.querySelector('#lot-get')?.addEventListener('click', async (e) => {
+      (e.currentTarget as HTMLButtonElement).disabled = true;
+      try {
+        const r = await redeemCode(LOTTERY_CODE);
+        if (r.status === 'ok' && r.reward) { applyReward(this.save, LOTTERY_CODE, r.reward, this.byId, serverNow()); this.persist(); sfx('legend'); void this.lotteryScreen(true); return; }
+        if (r.status === 'used') { void this.lotteryScreen(); return; }
+        this.toast(r.status === 'closed' ? tr('El código LOTERIA ya ha caducado.') : tr('Error de conexión. Inténtalo de nuevo.'));
+      } catch { this.toast(tr('Error de conexión. Inténtalo de nuevo.')); }
+      (e.currentTarget as HTMLButtonElement).disabled = false;
+    });
+    box.querySelector('#lot-claim')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      btn.disabled = true;
+      try {
+        const c = await lotteryClaim();
+        if (c.status === 'ok' && c.code) {
+          const r = await redeemCode(c.code);
+          if (r.status === 'ok' && r.reward) { applyReward(this.save, c.code, r.reward, this.byId, serverNow()); this.persist(); sfx('legend'); this.toast(tr('¡Premio cobrado! {x1}', { x1: prizeRow(c.category as LotteryCategory) }), 4000); }
+        }
+      } catch { this.toast(tr('Error de conexión. Inténtalo de nuevo.')); }
+      void this.lotteryScreen();
+    });
+  }
+
   /** Fix 1.12: promotional codes. Online the server decides (once per account); guests redeem on this device. */
   codesModal() {
     document.querySelector('.codes-modal')?.remove();
@@ -715,8 +773,10 @@ export class App {
       go.disabled = false;
       if (status === 'invalid') { sfx('error'); return say(tr('Ese código no existe.')); }
       if (status === 'used') { sfx('error'); return say(tr('Ya has canjeado este código.')); }
+      if (status === 'closed') { sfx('error'); return say(tr('Este código ya ha caducado.')); }
       if (status !== 'ok' || !reward) { sfx('error'); return say(tr('Error de conexión. Inténtalo de nuevo.')); }
       this.persist();
+      if (typeof reward.lotteryTicket === 'number') { sfx('legend'); box.remove(); void this.lotteryScreen(true); return; } // 3.41: your ticket
       const gifts = (reward.pennants ?? []).map((id) => PENNANT_BY_ID.get(id)).filter((d): d is PennantDef => !!d).map((d) => `${isFrame(d) ? tr('el marco') : tr('el banner')} «${d.name}»`);
       say(tr('¡Código válido! Recibes {x1}{x2}.', { x1: [reward.tokens ? tr('{tokens} fichas', { tokens: reward.tokens }) : '', reward.eventTokens ? tr('{eventTokens} fichas de evento', { eventTokens: reward.eventTokens }) : '', reward.egTokens ? tr('{egTokens} Fichas EG', { egTokens: reward.egTokens }) : '', reward.coins ? tr('{x1} monedas', { x1: reward.coins.toLocaleString(locale()) }) : '', reward.goldKey ? tr('la Llave dorada del pase') : '', reward.aliusStones ? tr('{n} Piedras Alius', { n: reward.aliusStones }) : '', reward.players?.length ? tr('{n} futbolistas', { n: reward.players.length }) : '', ...gifts].filter(Boolean).join(', '), x2: reward.player !== null ? tr(' y un futbolista {x1}', { x1: RARITY_LABEL[this.byId.get(reward.player)?.rarity ?? 'legendario'] }) : '' }), true);
       sfx('legend');
@@ -1450,6 +1510,8 @@ export class App {
             + tile('pass', 'ticket', tr('PASE SEMANAL'), pass.available ? tr('¡Recompensa lista!') : tr('Un premio cada día'), pass.available ? 1 : 0, pass.available)
             + (bingoActive(serverNow()) ? (() => { const n = stampable(bingoOf(this.save), serverNow()).length;
               return tile('bingo', 'gift', tr('BINGO'), n ? tr('¡{n} números para marcar!', { n }) : tr('Día {d} de {x1}', { d: bingoDay(serverNow()), x1: BINGO.days }), n, !!n, tr('EVENTO')); })() : '')
+            // 3.41 (author: «haz que haya un sitio para ver el billete ... en el menu donde sale el bingo»): the Inaz-Lotería
+            + (lotteryShown(serverNow()) ? tile('loteria', 'ticket', tr('LOTERÍA'), this.save.lottery ? tr('Tu billete: {n}', { n: lotteryNumber(this.save.lottery.number) }) : lotteryCodeOpen(serverNow()) ? tr('Código LOTERIA: ¡tu billete gratis!') : tr('Sorteo de Navidad'), this.save.lottery ? 0 : 1, !this.save.lottery && lotteryCodeOpen(serverNow()), tr('EVENTO')) : '')
             + (seasonNow ? (() => { const st = seasonOf(this.save, seasonNow), n = claimable(st, 'normal').length + claimable(st, 'premium').length;
               return tile('season', 'star', tr('TEMPORADA'), n ? tr('¡Premios por reclamar!') : tr('Pase · nivel {levelOf}', { levelOf: levelOf(st.xp) }), n, !!n); })() : ''))}
           ${group('g-club', 'perks', tr('HAZ MÁS FUERTE A TU EQUIPO'), tile('collection', 'cards', tr('COLECCIÓN'), claims ? tr('¡Recompensas!') : tr('Asciende y pon estrellas'), claims, !!claims)
@@ -1542,6 +1604,7 @@ export class App {
       if (go === 'awaken') this.awakenPicker(); // 2.8
       if (go === 'vote') this.voteModal(); // (author) the community banner
       if (go === 'bingo') this.bingoScreen(); // Bingo Inazuma
+      if (go === 'loteria') void this.lotteryScreen(); // 3.41 Inaz-Lotería
       if (go === 'gts') void this.gts(); // 1.8
       if (go === 'coop') this.coopLobby(); // pre-2.0
       if (go === 'friends') void this.friendsScreen();
@@ -1788,9 +1851,17 @@ export class App {
     if (vrIsNew(now)) slides.unshift({ kicker: tr('NUEVO · VICTORY ROAD'), title: tr('InaZurvivors 3.4 · Victory Road'), text: tr('Los diez futbolistas de Victory Road ya están en su máquina, con Niké y el Animador como Espíritus Guerreros y Destin de entrenador.'),
       cta: tr('¡Fichar ahora!'), color: '#19c3b4', tag: tr('NUEVO'), art: `<span class="m5-full m5-full-vr"><img class="m5-full-bg" src="art/vr/banner.webp" alt=""></span>`,
       act: () => { this.gachaBanner = 'vr'; this.gacha(); } });
+    // 3.41 (author): the Inaz-Lotería, the first slide while LOTERIA can be redeemed, then a place to check the ticket
+    if (lotteryShown(now)) slides.unshift({ kicker: lotteryCodeOpen(now) ? tr('CÓDIGO LOTERIA · HOY Y MAÑANA') : tr('SORTEO DE NAVIDAD'), title: tr('Inaz-Lotería'),
+      text: this.save.lottery ? tr('Tu billete: {n}. Juega con el Sorteo de Navidad del 22 de diciembre.', { n: lotteryNumber(this.save.lottery.number) }) : tr('Canjea el código LOTERIA: un billete gratis con un número al azar que juega con el Sorteo de Navidad.'),
+      cta: this.save.lottery ? tr('Ver mi billete') : tr('¡Quiero mi billete!'), color: '#ffd23f', tag: '3.41', art: `<span class="m5-full m5-full-lot"><img class="m5-full-bg" src="art/loteria/panel.webp" alt=""></span>`,
+      act: () => void this.lotteryScreen() });
     if (!vrOpen(now)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 22 DIC 12:00'), title: tr('InaZurvivors 3.4 · Victory Road'), text: tr('Diez futbolistas de Victory Road con su propia máquina, Niké y el Animador como Espíritus Guerreros y Destin de entrenador. Faltan {x1}.', { x1: this.leftText(vrLeftMs(now)) }),
       cta: tr('Ver la noticia'), color: '#19c3b4', tag: '3.4', art: `<span class="m5-full m5-full-vr"><img class="m5-full-bg" src="art/vr/banner.webp" alt=""></span>`,
       act: () => this.devlog('version-3.4') });
+    // 3.41: the Inaz-Lotería goes first while its code lasts
+    const li = slides.findIndex((x) => x.art.includes('m5-full-lot'));
+    if (li > 0 && lotteryCodeOpen(now)) slides.unshift(...slides.splice(li, 1));
     return slides;
   }
   private promoHtml(slides: ReturnType<App['promoSlides']>) {
@@ -6160,6 +6231,7 @@ export class App {
     'training', 'captain', 'crown', 'modes'];
   private static readonly MENU_ART_ALIAS: Record<string, string> = { thanksev: 'gift', pnevent: 'gift', 'g-rew': 'gift', 'g-club': 'perks', 'g-sign': 'capsula', 'g-mode': 'modes', 'g-comp': 'crown' };
   private menuArt(name: string, cls = '') {
+    if (name === 'loteria') return `<img class="mart lot-ic${cls ? ` ${cls}` : ''}" src="art/loteria/billete.webp" alt="" aria-hidden="true">`; // 3.41: the author's ticket
     const i = App.MENU_ART.indexOf(App.MENU_ART_ALIAS[name] ?? name);
     if (i < 0) return '';
     return `<i class="mart${cls ? ` ${cls}` : ''}" style="--mi:${i};background-image:url(art/ui/menu-iconos.png)" aria-hidden="true"></i>`;
