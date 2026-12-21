@@ -711,10 +711,12 @@ export class App {
     box.innerHTML = `<div class="panel lot-panel"><div class="lot-ticket${fresh ? ' fresh' : ''}"><img src="art/loteria/panel.webp" alt="${tr('Inaz-Lotería')}">
         ${[...digits].map((c, i) => `<b class="lot-d" style="--i:${i}">${esc(c)}</b>`).join('')}</div>
       <p class="lot-result${st?.prize ? ' win' : ''}">${esc(result)}</p>${drawHtml}
-      <details class="lot-prizes"><summary>${tr('Premios')}</summary><ul>${LOTTERY_ORDER.map((c) => `<li><b>${lotteryLabel(c)}</b><span>${prizeRow(c)}</span></li>`).join('')}</ul>
-        <p class="note">${tr('Gana el mejor premio que coincida: El Gordo, el segundo, el tercero, los dos cuartos y los ocho quintos premios del Sorteo de Navidad; las dos últimas cifras del Gordo y el reintegro (su última cifra).')}</p></details>
+      <div class="lot-prizes"><button class="btn small blue lot-ptoggle" id="lot-ptoggle" aria-expanded="false">${tr('Premios')}</button><div class="lot-pbody"><ul>${LOTTERY_ORDER.map((c) => `<li><b>${lotteryLabel(c)}</b><span>${prizeRow(c)}</span></li>`).join('')}</ul>
+        <p class="note">${tr('Gana el mejor premio que coincida: El Gordo, el segundo, el tercero, los dos cuartos y los ocho quintos premios del Sorteo de Navidad; las dos últimas cifras del Gordo y el reintegro (su última cifra).')}</p></div></div>
       <div class="tut-nav">${canRedeem ? `<button class="btn" id="lot-get">${tr('Conseguir mi billete')}</button>` : ''}${canClaim ? `<button class="btn big" id="lot-claim">${tr('Cobrar premio')}</button>` : ''}<span class="spacer"></span><button class="btn small blue" id="lot-close">${tr('Cerrar')}</button></div></div>`;
     box.querySelector('#lot-close')!.addEventListener('click', () => { box.remove(); if (this.screenKey === 'menu-mode') this.mainMenu(); });
+    // (author: «si abro los premios no puedo volver a cerrar»): a plain button instead of <details>, it opens and closes
+    box.querySelector('#lot-ptoggle')?.addEventListener('click', (e) => { e.stopPropagation(); const open = box.querySelector('.lot-prizes')!.classList.toggle('open'); (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(open)); });
     box.querySelector('#lot-get')?.addEventListener('click', async (e) => {
       (e.currentTarget as HTMLButtonElement).disabled = true;
       try {

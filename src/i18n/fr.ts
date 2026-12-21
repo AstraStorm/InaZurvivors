@@ -5409,7 +5409,6 @@ export const FR: Record<string, string> = {
   "Canjea el código LOTERIA hoy o mañana y recibe un billete de la Inaz-Lotería con un número al azar del 00000 al 99999. Juega con el Sorteo de Navidad de la Lotería Nacional del 22 de diciembre.": "Utilise le code LOTERIA aujourd'hui ou demain et reçois un billet de l'Inaz-Loterie avec un numéro au hasard de 00000 à 99999. Il joue avec le tirage de Noël de la Loterie nationale espagnole du 22 décembre.",
   "Tu billete": "Ton billet",
   "Uno por cuenta; el número lo elige el servidor. Míralo cuando quieras en el menú, en «Lotería», junto al Bingo.": "Un par compte ; le serveur choisit le numéro. Regarde-le quand tu veux dans le menu, dans « Loterie », à côté du Bingo.",
-  "El Gordo: 2.000 fichas, 1.000.000 de monedas, 15 Fichas EG y 10 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo : 2 000 jetons, 1 000 000 de pièces, 15 Jetons EG et 10 Pierres Alius. Il y a aussi des deuxième, troisième, quatrièmes et cinquièmes prix, les deux derniers chiffres d'El Gordo et le remboursement.",
   "Con el sorteo de verdad": "Avec le vrai tirage",
   "Cuando salgan los números premiados del Sorteo de Navidad, abre tu billete para ver si te ha tocado y cobrar el premio.": "Quand les numéros gagnants du tirage de Noël sont sortis, ouvre ton billet pour voir si tu as gagné et récupérer ton prix.",
   "En el menú, pulsa «Códigos» y escribe LOTERIA, o pulsa «Lotería», junto al Bingo.": "Dans le menu, appuie sur « Codes » et écris LOTERIA, ou appuie sur « Loterie », à côté du Bingo.",
@@ -5446,4 +5445,5 @@ export const FR: Record<string, string> = {
   "Canjea el código LOTERIA: un billete gratis con un número al azar que juega con el Sorteo de Navidad.": "Utilise le code LOTERIA : un billet gratuit avec un numéro au hasard qui joue avec le tirage de Noël.",
   "Ver mi billete": "Voir mon billet",
   "¡Quiero mi billete!": "Je veux mon billet !",
+  "El Gordo: 5.000 fichas, 3.000.000 de monedas, 30 Fichas EG y 25 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo : 5 000 jetons, 3 000 000 de pièces, 30 Jetons EG et 25 Pierres Alius. Il y a aussi des deuxième, troisième, quatrièmes et cinquièmes prix, les deux derniers chiffres d'El Gordo et le remboursement.",
 };

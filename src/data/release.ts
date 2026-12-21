@@ -56,7 +56,7 @@ const ALL_RELEASES: PublicRelease[] = [
     intro: tr("Canjea el código LOTERIA hoy o mañana y recibe un billete de la Inaz-Lotería con un número al azar del 00000 al 99999. Juega con el Sorteo de Navidad de la Lotería Nacional del 22 de diciembre."),
     features: [
       { icon: '🎟️', title: tr("Tu billete"), text: tr("Uno por cuenta; el número lo elige el servidor. Míralo cuando quieras en el menú, en «Lotería», junto al Bingo.") },
-      { icon: '🏆', title: tr("Premios"), text: tr("El Gordo: 2.000 fichas, 1.000.000 de monedas, 15 Fichas EG y 10 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.") },
+      { icon: '🏆', title: tr("Premios"), text: tr("El Gordo: 5.000 fichas, 3.000.000 de monedas, 30 Fichas EG y 25 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.") },
       { icon: '📺', title: tr("Con el sorteo de verdad"), text: tr("Cuando salgan los números premiados del Sorteo de Navidad, abre tu billete para ver si te ha tocado y cobrar el premio.") },
     ],
     start: [tr("En el menú, pulsa «Códigos» y escribe LOTERIA, o pulsa «Lotería», junto al Bingo.")],

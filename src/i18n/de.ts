@@ -5409,7 +5409,6 @@ export const DE: Record<string, string> = {
   "Canjea el código LOTERIA hoy o mañana y recibe un billete de la Inaz-Lotería con un número al azar del 00000 al 99999. Juega con el Sorteo de Navidad de la Lotería Nacional del 22 de diciembre.": "Löse heute oder morgen den Code LOTERIA ein und erhalte ein Los der Inaz-Lotterie mit einer Zufallszahl von 00000 bis 99999. Es spielt mit der Weihnachtsziehung der spanischen Nationallotterie am 22. Dezember.",
   "Tu billete": "Dein Los",
   "Uno por cuenta; el número lo elige el servidor. Míralo cuando quieras en el menú, en «Lotería», junto al Bingo.": "Eins pro Konto; die Zahl wählt der Server. Sieh es dir jederzeit im Menü unter „Lotterie“ neben dem Bingo an.",
-  "El Gordo: 2.000 fichas, 1.000.000 de monedas, 15 Fichas EG y 10 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 2.000 Marken, 1.000.000 Münzen, 15 KG-Marken und 10 Alius-Steine. Dazu gibt es zweite, dritte, vierte und fünfte Preise, die letzten zwei Ziffern von El Gordo und die Rückerstattung.",
   "Con el sorteo de verdad": "Mit der echten Ziehung",
   "Cuando salgan los números premiados del Sorteo de Navidad, abre tu billete para ver si te ha tocado y cobrar el premio.": "Wenn die Gewinnzahlen der Weihnachtsziehung feststehen, öffne dein Los, um zu sehen, ob du gewonnen hast, und hol dir den Preis.",
   "En el menú, pulsa «Códigos» y escribe LOTERIA, o pulsa «Lotería», junto al Bingo.": "Drück im Menü auf „Codes“ und gib LOTERIA ein, oder drück auf „Lotterie“ neben dem Bingo.",
@@ -5446,4 +5445,5 @@ export const DE: Record<string, string> = {
   "Canjea el código LOTERIA: un billete gratis con un número al azar que juega con el Sorteo de Navidad.": "Löse den Code LOTERIA ein: ein Gratislos mit einer Zufallszahl, das mit der Weihnachtsziehung spielt.",
   "Ver mi billete": "Mein Los ansehen",
   "¡Quiero mi billete!": "Ich will mein Los!",
+  "El Gordo: 5.000 fichas, 3.000.000 de monedas, 30 Fichas EG y 25 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 5.000 Marken, 3.000.000 Münzen, 30 KG-Marken und 25 Alius-Steine. Dazu gibt es zweite, dritte, vierte und fünfte Preise, die letzten zwei Ziffern von El Gordo und die Rückerstattung.",
 };

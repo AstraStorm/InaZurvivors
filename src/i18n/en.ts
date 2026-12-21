@@ -5408,7 +5408,6 @@ export const EN: Record<string, string> = {
   "Canjea el código LOTERIA hoy o mañana y recibe un billete de la Inaz-Lotería con un número al azar del 00000 al 99999. Juega con el Sorteo de Navidad de la Lotería Nacional del 22 de diciembre.": "Redeem the code LOTERIA today or tomorrow and get an Inaz-Lottery ticket with a random number from 00000 to 99999. It plays with Spain's National Lottery Christmas Draw on 22 December.",
   "Tu billete": "Your ticket",
   "Uno por cuenta; el número lo elige el servidor. Míralo cuando quieras en el menú, en «Lotería», junto al Bingo.": "One per account; the server picks the number. Check it any time in the menu, under «Lottery», next to the Bingo.",
-  "El Gordo: 2.000 fichas, 1.000.000 de monedas, 15 Fichas EG y 10 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 2,000 tokens, 1,000,000 coins, 15 FS Tokens and 10 Alius Stones. There are also second, third, fourth and fifth prizes, the last two figures of El Gordo and the refund.",
   "Con el sorteo de verdad": "With the real draw",
   "Cuando salgan los números premiados del Sorteo de Navidad, abre tu billete para ver si te ha tocado y cobrar el premio.": "When the winning numbers of the Christmas Draw are out, open your ticket to see whether you won and claim your prize.",
   "En el menú, pulsa «Códigos» y escribe LOTERIA, o pulsa «Lotería», junto al Bingo.": "In the menu, press «Codes» and type LOTERIA, or press «Lottery», next to the Bingo.",
@@ -5445,4 +5444,5 @@ export const EN: Record<string, string> = {
   "Canjea el código LOTERIA: un billete gratis con un número al azar que juega con el Sorteo de Navidad.": "Redeem the code LOTERIA: a free ticket with a random number that plays with the Christmas Draw.",
   "Ver mi billete": "See my ticket",
   "¡Quiero mi billete!": "I want my ticket!",
+  "El Gordo: 5.000 fichas, 3.000.000 de monedas, 30 Fichas EG y 25 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 5,000 tokens, 3,000,000 coins, 30 FS Tokens and 25 Alius Stones. There are also second, third, fourth and fifth prizes, the last two figures of El Gordo and the refund.",
 };

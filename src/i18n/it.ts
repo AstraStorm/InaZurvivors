@@ -5409,7 +5409,6 @@ export const IT: Record<string, string> = {
   "Canjea el código LOTERIA hoy o mañana y recibe un billete de la Inaz-Lotería con un número al azar del 00000 al 99999. Juega con el Sorteo de Navidad de la Lotería Nacional del 22 de diciembre.": "Riscatta il codice LOTERIA oggi o domani e ricevi un biglietto dell'Inaz-Lotteria con un numero casuale da 00000 a 99999. Gioca con l'estrazione di Natale della Lotteria Nazionale spagnola del 22 dicembre.",
   "Tu billete": "Il tuo biglietto",
   "Uno por cuenta; el número lo elige el servidor. Míralo cuando quieras en el menú, en «Lotería», junto al Bingo.": "Uno per account; il numero lo sceglie il server. Guardalo quando vuoi nel menu, in «Lotteria», accanto al Bingo.",
-  "El Gordo: 2.000 fichas, 1.000.000 de monedas, 15 Fichas EG y 10 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 2.000 gettoni, 1.000.000 di monete, 15 Gettoni SG e 10 Pietre Alius. Ci sono anche secondo, terzo, quarti e quinti premi, le ultime due cifre di El Gordo e il rimborso.",
   "Con el sorteo de verdad": "Con l'estrazione vera",
   "Cuando salgan los números premiados del Sorteo de Navidad, abre tu billete para ver si te ha tocado y cobrar el premio.": "Quando escono i numeri vincenti dell'estrazione di Natale, apri il tuo biglietto per vedere se hai vinto e riscuotere il premio.",
   "En el menú, pulsa «Códigos» y escribe LOTERIA, o pulsa «Lotería», junto al Bingo.": "Nel menu, premi «Codici» e scrivi LOTERIA, oppure premi «Lotteria», accanto al Bingo.",
@@ -5446,4 +5445,5 @@ export const IT: Record<string, string> = {
   "Canjea el código LOTERIA: un billete gratis con un número al azar que juega con el Sorteo de Navidad.": "Riscatta il codice LOTERIA: un biglietto gratis con un numero casuale che gioca con l'estrazione di Natale.",
   "Ver mi billete": "Vedi il mio biglietto",
   "¡Quiero mi billete!": "Voglio il mio biglietto!",
+  "El Gordo: 5.000 fichas, 3.000.000 de monedas, 30 Fichas EG y 25 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 5.000 gettoni, 3.000.000 di monete, 30 Gettoni SG e 25 Pietre Alius. Ci sono anche secondo, terzo, quarti e quinti premi, le ultime due cifre di El Gordo e il rimborso.",
 };

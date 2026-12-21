@@ -15,13 +15,14 @@ export const LOTTERY_SHOW_UNTIL = '2027-01-07T00:00:00+01:00';
 export type LotteryCategory = 'gordo' | 'segundo' | 'tercero' | 'cuarto' | 'quinto' | 'dos_cifras' | 'reintegro';
 export interface LotteryPrize { tokens: number; coins: number; egTokens?: number; aliusStones?: number }
 export const LOTTERY_PRIZES: Record<LotteryCategory, LotteryPrize> = {
-  gordo: { tokens: 2000, coins: 1_000_000, egTokens: 15, aliusStones: 10 },
-  segundo: { tokens: 1000, coins: 500_000, egTokens: 8, aliusStones: 5 },
-  tercero: { tokens: 600, coins: 250_000, egTokens: 5, aliusStones: 3 },
-  cuarto: { tokens: 300, coins: 150_000, egTokens: 3 },
-  quinto: { tokens: 150, coins: 75_000, egTokens: 2 },
-  dos_cifras: { tokens: 50, coins: 20_000 },
-  reintegro: { tokens: 15, coins: 0 },
+  // (author: «aumenta el premio del gordo o los otros premios»): migration 20261222000100_loteria_premios.sql
+  gordo: { tokens: 5000, coins: 3_000_000, egTokens: 30, aliusStones: 25 },
+  segundo: { tokens: 2500, coins: 1_500_000, egTokens: 15, aliusStones: 12 },
+  tercero: { tokens: 1500, coins: 800_000, egTokens: 10, aliusStones: 8 },
+  cuarto: { tokens: 800, coins: 400_000, egTokens: 6, aliusStones: 4 },
+  quinto: { tokens: 400, coins: 200_000, egTokens: 4, aliusStones: 2 },
+  dos_cifras: { tokens: 100, coins: 50_000, egTokens: 2 },
+  reintegro: { tokens: 30, coins: 10_000 },
 };
 export const LOTTERY_ORDER: LotteryCategory[] = ['gordo', 'segundo', 'tercero', 'cuarto', 'quinto', 'dos_cifras', 'reintegro'];
 export const lotteryLabel = (c: LotteryCategory) => ({

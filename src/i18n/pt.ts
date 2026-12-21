@@ -5409,7 +5409,6 @@ export const PT: Record<string, string> = {
   "Canjea el código LOTERIA hoy o mañana y recibe un billete de la Inaz-Lotería con un número al azar del 00000 al 99999. Juega con el Sorteo de Navidad de la Lotería Nacional del 22 de diciembre.": "Resgata o código LOTERIA hoje ou amanhã e recebe um bilhete da Inaz-Lotaria com um número aleatório de 00000 a 99999. Joga com o Sorteio de Natal da Lotaria Nacional espanhola de 22 de dezembro.",
   "Tu billete": "O teu bilhete",
   "Uno por cuenta; el número lo elige el servidor. Míralo cuando quieras en el menú, en «Lotería», junto al Bingo.": "Um por conta; o número é escolhido pelo servidor. Vê-o quando quiseres no menu, em «Lotaria», junto ao Bingo.",
-  "El Gordo: 2.000 fichas, 1.000.000 de monedas, 15 Fichas EG y 10 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 2.000 fichas, 1.000.000 de moedas, 15 Fichas EG e 10 Pedras Alius. Há também segundo, terceiro, quartos e quintos prémios, os dois últimos algarismos do Gordo e o reembolso.",
   "Con el sorteo de verdad": "Com o sorteio a sério",
   "Cuando salgan los números premiados del Sorteo de Navidad, abre tu billete para ver si te ha tocado y cobrar el premio.": "Quando saírem os números premiados do Sorteio de Natal, abre o teu bilhete para ver se te saiu e receber o prémio.",
   "En el menú, pulsa «Códigos» y escribe LOTERIA, o pulsa «Lotería», junto al Bingo.": "No menu, carrega em «Códigos» e escreve LOTERIA, ou carrega em «Lotaria», junto ao Bingo.",
@@ -5446,4 +5445,5 @@ export const PT: Record<string, string> = {
   "Canjea el código LOTERIA: un billete gratis con un número al azar que juega con el Sorteo de Navidad.": "Resgata o código LOTERIA: um bilhete grátis com um número aleatório que joga com o Sorteio de Natal.",
   "Ver mi billete": "Ver o meu bilhete",
   "¡Quiero mi billete!": "Quero o meu bilhete!",
+  "El Gordo: 5.000 fichas, 3.000.000 de monedas, 30 Fichas EG y 25 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 5.000 fichas, 3.000.000 de moedas, 30 Fichas EG e 25 Pedras Alius. Há também segundo, terceiro, quartos e quintos prémios, os dois últimos algarismos do Gordo e o reembolso.",
 };

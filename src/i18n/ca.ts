@@ -5409,7 +5409,6 @@ export const CA: Record<string, string> = {
   "Canjea el código LOTERIA hoy o mañana y recibe un billete de la Inaz-Lotería con un número al azar del 00000 al 99999. Juega con el Sorteo de Navidad de la Lotería Nacional del 22 de diciembre.": "Bescanvia el codi LOTERIA avui o demà i rep un bitllet de la Inaz-Loteria amb un número a l'atzar del 00000 al 99999. Juga amb el Sorteig de Nadal de la Loteria Nacional del 22 de desembre.",
   "Tu billete": "El teu bitllet",
   "Uno por cuenta; el número lo elige el servidor. Míralo cuando quieras en el menú, en «Lotería», junto al Bingo.": "Un per compte; el número el tria el servidor. Mira'l quan vulguis al menú, a «Loteria», al costat del Bingo.",
-  "El Gordo: 2.000 fichas, 1.000.000 de monedas, 15 Fichas EG y 10 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 2.000 fitxes, 1.000.000 de monedes, 15 Fitxes EG i 10 Pedres Àlius. També hi ha segon, tercer, quarts i cinquens premis, les dues últimes xifres del Gordo i el reintegrament.",
   "Con el sorteo de verdad": "Amb el sorteig de debò",
   "Cuando salgan los números premiados del Sorteo de Navidad, abre tu billete para ver si te ha tocado y cobrar el premio.": "Quan surtin els números premiats del Sorteig de Nadal, obre el teu bitllet per veure si t'ha tocat i cobrar el premi.",
   "En el menú, pulsa «Códigos» y escribe LOTERIA, o pulsa «Lotería», junto al Bingo.": "Al menú, prem «Codis» i escriu LOTERIA, o prem «Loteria», al costat del Bingo.",
@@ -5446,4 +5445,5 @@ export const CA: Record<string, string> = {
   "Canjea el código LOTERIA: un billete gratis con un número al azar que juega con el Sorteo de Navidad.": "Bescanvia el codi LOTERIA: un bitllet gratis amb un número a l'atzar que juga amb el Sorteig de Nadal.",
   "Ver mi billete": "Veure el meu bitllet",
   "¡Quiero mi billete!": "Vull el meu bitllet!",
+  "El Gordo: 5.000 fichas, 3.000.000 de monedas, 30 Fichas EG y 25 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 5.000 fitxes, 3.000.000 de monedes, 30 Fitxes EG i 25 Pedres Àlius. També hi ha segon, tercer, quarts i cinquens premis, les dues últimes xifres del Gordo i el reintegrament.",
 };

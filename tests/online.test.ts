@@ -1373,7 +1373,7 @@ describe('3.41 Inaz-Lotería (database)', () => {
     expect(a).toMatchObject({ status: 'ok', category: 'segundo' });
     expect((await claim('lot_a')).code).toBe(a.code); // not redeemed yet: the same code again
     const got = await api('lot_a', `select public.redeem_code($1, false) as r`, [a.code]).then((x) => (x.rows[0] as { r: { status: string; reward: { tokens: number; egTokens: number } } }).r);
-    expect(got).toMatchObject({ status: 'ok', reward: { tokens: 1000, egTokens: 8 } });
+    expect(got).toMatchObject({ status: 'ok', reward: { tokens: 2500, egTokens: 15 } });
     expect((await claim('lot_a')).status).toBe('claimed');
     expect(await claim('lot_b')).toMatchObject({ status: 'ok', category: 'dos_cifras' });
     await db.query(`update private.lottery_draw set published_at = null where id = 'navidad-2026'`);
