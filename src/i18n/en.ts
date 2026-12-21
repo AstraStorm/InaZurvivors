@@ -5401,4 +5401,6 @@ export const EN: Record<string, string> = {
   "Los diez futbolistas de Victory Road ya están en su máquina, con Niké y el Animador como Espíritus Guerreros y Destin de entrenador.": "The ten Victory Road footballers are now in their machine, with Niké and the Entertainer as Fighting Spirits and Destin as coach.",
   "South Cirrus, Harper Evans, Victorio y Mark Evans Mayor": "South Cirrus, Harper Evans, Victorio and Mark Evans Mayor",
   "Menos daño recibido": "Less damage taken",
+  "Evento de Año Nuevo": "New Year event",
+  "El evento de Año Nuevo llega muy pronto.": "The New Year event is coming very soon.",
 };

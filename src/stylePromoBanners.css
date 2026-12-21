@@ -33,3 +33,10 @@
 /* 3.4: a video inside a news item (the Inazuma Rogue teaser) */
 .nb-video { margin: 12px 0; border-radius: 10px; overflow: hidden; background: #000; border: 2px solid #ffffff22; }
 .nb-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+/* the New Year banner: its title is drawn in the middle, so the picture keeps its centre */
+.m5-full-ny .m5-full-bg { object-position: center center; }
+.m5-full-ny::after { background: linear-gradient(90deg, #1a0a30e8 0%, #1a0a30a0 30%, #1a0a3000 52%); }
+/* (author) the New Year banner alone: no fade, no text over it, only its button */
+.m5-full-ny::after { display: none; }
+.m5-slide:has(.m5-full-ny) .m5-txt > small, .m5-slide:has(.m5-full-ny) .m5-txt > b, .m5-slide:has(.m5-full-ny) .m5-txt > span { display: none; }
+.m5-slide:has(.m5-full-ny) .m5-txt { justify-content: flex-end; padding-bottom: 22px; }

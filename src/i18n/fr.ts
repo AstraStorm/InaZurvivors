@@ -5402,4 +5402,6 @@ export const FR: Record<string, string> = {
   "su elemento": "de son élément",
   "South Cirrus, Harper Evans, Victorio y Mark Evans Mayor": "South Cirrus, Harper Evans, Victorio et Mark Evans Mayor",
   "Victory Road": "Victory Road",
+  "Evento de Año Nuevo": "Événement du Nouvel An",
+  "El evento de Año Nuevo llega muy pronto.": "L'événement du Nouvel An arrive très bientôt.",
 };

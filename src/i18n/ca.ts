@@ -5402,4 +5402,6 @@ export const CA: Record<string, string> = {
   "su elemento": "el seu element",
   "South Cirrus, Harper Evans, Victorio y Mark Evans Mayor": "South Cirrus, Harper Evans, Victorio i Mark Evans Mayor",
   "Victory Road": "Victory Road",
+  "Evento de Año Nuevo": "Esdeveniment de Cap d'Any",
+  "El evento de Año Nuevo llega muy pronto.": "L'esdeveniment de Cap d'Any arriba molt aviat.",
 };

@@ -50,6 +50,8 @@ import { vrIsNew, vrLeftMs, vrOpen } from '../systems/vrEvent';
 const BNH_SOON_END = '2027-01-07T12:00:00+01:00';
 /** the InaZurvivors x Inazuma Rogue announcement (author: 1 January, provisional) */
 const ROGUE_SOON_END = '2027-01-01T12:00:00+01:00';
+/** the New Year event (author's header banner): announced until it starts */
+const NY_SOON_END = '2026-12-31T12:00:00+01:00';
 import { allNews, latestNewsId, NEWS_KIND_LABEL, type NewsItem, type NewsKind } from '../data/news';
 /** Fix 1.32: news text: escaped, **bold** allowed */
 const newsText = (t: string) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -1775,6 +1777,11 @@ export class App {
       cta: tr('Muy pronto'), color: '#2a6bff', tag: tr('MUY PRONTO'), art: `<span class="m5-full m5-full-bnh"><img class="m5-full-bg" src="art/bnh/promo.webp" alt=""><span class="m5-full-logos"><img src="art/logo/logo.png" alt="InaZurvivors"><i>×</i><img src="art/bnh/logo.webp" alt="My Hero Academia"></span></span>`,
       act: () => this.toast(tr('La colaboración con My Hero Academia llega muy pronto.')) });
     // (author: «añade el banner para avisar de la colabo con el rogue ... los logos con el x con ambos. Solo la info»): 1 January, provisional
+    // (author: «el banner solo de la promoción de navidad que hicimos para el 31 ... que se use como los otros»): info only
+    // (author: «solo el banner, sin fecha»): just the picture and its button, no text over it
+    if (+now < Date.parse(NY_SOON_END)) slides.unshift({ kicker: '', title: tr('Evento de Año Nuevo'), text: '',
+      cta: tr('Evento de Año Nuevo'), color: '#ffd23f', art: `<span class="m5-full m5-full-ny"><img class="m5-full-bg" src="art/anonuevo/banner-top.webp" alt=""></span>`,
+      act: () => this.toast(tr('El evento de Año Nuevo llega muy pronto.')) });
     if (+now < Date.parse(ROGUE_SOON_END)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 1 DE ENERO'), title: tr('InaZurvivors x Inazuma Rogue'), text: tr('Colaboración con Inazuma Rogue el 1 de enero (fecha provisional).'),
       cta: tr('Ver el teaser'), color: '#7ad83a', tag: tr('MUY PRONTO'), art: `<span class="m5-full m5-full-rogue"><img class="m5-full-bg" src="art/rogue/banner.webp" alt=""><span class="m5-full-logos"><img src="art/logo/logo.png" alt="InaZurvivors"><i>×</i><img src="art/rogue/logo.webp" alt="Inazuma Rogue"></span></span>`,
       act: () => this.devlog('teaser-inazuma-rogue') });
