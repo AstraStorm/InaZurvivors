@@ -37,6 +37,7 @@ import './styleReyes.css'; // Navidad y Reyes: Jude's clock, the Kings' chest an
 import type { Manifest } from './data/manifest';
 import { applyRosterFixes } from './data/rosterFixes';
 import { addAliusRoster } from './data/alius';
+import { addTwitchCoach } from './systems/twitch';
 import { applyTechFixes } from './data/techFixes';
 import { localizeMaps } from './i18n/maps';
 import { ArenaScene } from './game/ArenaScene';
@@ -107,6 +108,7 @@ async function boot() {
   for (const w of applyRosterFixes(manifest)) console.warn('[rosterFixes]', w);
   applyTechFixes(manifest); // 1.76: fixed elements of some techniques
   for (const w of addAliusRoster(manifest)) console.warn('[alius]', w); // 3.0: the Piedra Alius versions, cloned from their originals
+  addTwitchCoach(manifest); // 3.3: the Entrenador Twitch's portrait
   localizeMaps(manifest.maps); // 2.4: arena names and blurbs in the player's language
   progress(0.75, tr('Preparando caras y objetos…'));
   const [mugs, icons] = await Promise.all([

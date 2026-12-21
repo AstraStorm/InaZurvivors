@@ -281,11 +281,16 @@ export const deleteMyBugReports = () => rpc<(string | null)[]>('delete_my_bug_re
 export const amIAdmin = () => rpc<boolean>('am_i_admin', {});
 /** Fix 1.12: promotional codes (one per account, decided on the server) */
 export const redeemCode = (code: string, alreadyApplied = false) =>
-  rpc<{ status: 'ok' | 'used' | 'invalid' | 'linked'; reward?: { tokens: number; coins: number; player: number | null; eventTokens?: number; egTokens?: number; pennants?: string[]; players?: number[]; goldKey?: boolean; aliusStones?: number; duelPlayers?: number[] } }>('redeem_code', { p_code: code, p_already_applied: alreadyApplied });
+  rpc<{ status: 'ok' | 'used' | 'invalid' | 'linked'; reward?: { tokens: number; coins: number; player: number | null; eventTokens?: number; egTokens?: number; pennants?: string[]; players?: number[]; goldKey?: boolean; aliusStones?: number; duelPlayers?: number[]; coaches?: string[] } }>('redeem_code', { p_code: code, p_already_applied: alreadyApplied });
 /** 3.3: Discord (migration discord_link): /vincular in Destin_Bot opens the game with ?discord=TOKEN, which links the
  *  account; the gifts of /dar wait on the server as codes of this account, redeemed with redeemCode */
 export const discordLink = (token: string) => rpc<{ status: 'ok' | 'expired'; discord_name?: string }>('discord_link', { p_token: token });
 export const discordSync = () => rpc<{ discord_name: string | null; gifts: { code: string; note: string }[] }>('discord_sync', {});
+/** 3.3: Twitch (migration twitch): a code for «!vincular CODE» in the stream's chat; the coins and drops of the streams
+ *  wait on the server as codes of this account, redeemed with redeemCode */
+export const twitchCode = () => rpc<{ code: string; expires_at: string }>('twitch_code', {});
+export const twitchSync = () => rpc<{ twitch_name: string | null; ticks: number; coach: boolean; gifts: { code: string; note: string }[] }>('twitch_sync', {});
+export const twitchUnlink = () => rpc<void>('twitch_unlink', {});
 /** 1.85: bug bounty — rewards for the player's reports the admin marked «corregido», taken once (server marks them claimed) */
 /** 1.88: replies to the player's reports, and reports fixed or discarded, not yet shown (taken once) */
 /** 1.88: recommendations (migration 20261106000600_suggestions.sql) */

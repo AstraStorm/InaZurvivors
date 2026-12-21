@@ -142,6 +142,7 @@ export function createDuel(teams: [TeamCfg, TeamCfg], seed: number, first: Side 
   });
   if (s.sides[foe(first)].coach === 'ray-dark') s.sides[first].nextCardsMinus += 1; // Juego sucio: the rival's first hand is one card short
   if (s.sides[first].coach === 'ray-dark') s.sides[foe(first)].nextCardsMinus += 1;
+  for (const ss of s.sides) if (ss.coach === 'twitch') ss.nextExtra += 1; // ¡Raid!: his first hand has a card more
   startTurn(s, true);
   return s;
 }
@@ -343,6 +344,8 @@ function checkKos(s: DuelState) {
       ss.hand = ss.hand.filter((c) => c.owner !== u.uid && !(c.combo?.members.includes(u.uid)));
       s.log.push({ t: 'ko', uid: u.uid });
       if (coachOf(ss, 'hillman')) ss.hillman = Math.min(2, ss.hillman + 1);
+      const rv = s.sides[foe(u.side)];
+      if (coachOf(rv, 'twitch')) rv.nextExtra += rv.coachBoost ? 2 : 1; // ¡Raid!: a rival K.O. is a card more in the next hand
       for (const o of standing(ss)) { const rg = passive(o.pid, 'allyKoRage'); if (rg && o.uid !== u.uid) { o.rage = (o.rage ?? 0) + 1; gauge(o, rg.n); s.log.push({ t: 'passive', uid: o.uid, what: 'rage' }); } }
       // the bench does not come in now: it takes the empty place when his side's next turn starts (startTurn), once the
       // turn is over (author: «que salga el del banquillo acabado el turno»)

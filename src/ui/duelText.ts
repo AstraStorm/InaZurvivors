@@ -172,6 +172,7 @@ export function coachText(id: string, boosted = false): string {
     case 'travis': return tr('Táctica: la primera fusión de cada turno da {n} orbe más de Garra a su jugador.', { n: boosted ? 2 : 1 });
     case 'david-evans': return tr('Tus porteros empiezan con 2 orbes y tus escudos protegen un {n} % más.', { n: 30 * k });
     case 'mister-d': return tr('Tu equipo tiene DEF −{d} % y probabilidad de crítico +{c}.', { d: 8 * k, c: 12 * k });
+    case 'twitch': return tr('¡Raid!: tu primera mano tiene 1 carta más, y cada rival que dejas K.O. te da {n} carta(s) más en la siguiente mano.', { n: boosted ? 2 : 1 });
     default: return '';
   }
 }

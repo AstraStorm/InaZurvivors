@@ -359,13 +359,15 @@ export const DUEL_COMBOS: { name: string; players: number[] }[] = [
   { name: 'Último recurso', players: [100905, 100979, 101504] },
 ];
 
-/** the 5 coaches and their match passive (rules.ts applies them); `group` = whose players make it worth 50 % more */
+/** the 6 coaches and their match passive (rules.ts applies them); `group` = whose players make it worth 50 % more */
 export const DUEL_COACHES = [
   { id: 'hillman', groups: ['Inazuma Japan', 'Raimon GO'] as DuelGroup[] },
   { id: 'ray-dark', groups: ['Royal Academy'] as DuelGroup[] },
   { id: 'travis', groups: ['Inazuma Japan'] as DuelGroup[] },
   { id: 'david-evans', groups: ['Selecciones'] as DuelGroup[] },
   { id: 'mister-d', groups: ['Selecciones'] as DuelGroup[] },
+  // 3.3 (author: «deberia estar disponible el entrenador de twitch en modo duelo y modo normal»): the drop of the streams
+  { id: 'twitch', groups: ['Comunidad'] as DuelGroup[] },
 ] as const;
 export type CoachId = (typeof DUEL_COACHES)[number]['id'];
 

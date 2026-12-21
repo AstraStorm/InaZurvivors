@@ -10,6 +10,7 @@ import type { SaveData } from './save';
 import { sendokaiStart } from './collabEvent';
 import { tr } from '../i18n/i18n';
 import { REYES_COACH } from './reyes';
+import { TWITCH_COACH } from './twitch';
 
 /** The crest everybody has (Raimon, the first one exported). */
 export const DEFAULT_EMBLEM = 1;
@@ -56,7 +57,7 @@ export function machineCoachIcon(id: string) {
 const UNRELEASED_MACHINES = new Set<string>(['vr']);
 /** (author) a coach shows in the profile once he is out: the collab ones from the day their event opens */
 function coachReleased(c: CoachDef, now: number) {
-  if (UNRELEASED_MACHINES.has(c.machine) || c.id === REYES_COACH) return false; // Navidad y Reyes: Jude, only once owned
+  if (UNRELEASED_MACHINES.has(c.machine) || c.id === REYES_COACH || c.id === TWITCH_COACH) return false; // Navidad y Reyes: Jude, only once owned (3.3: and the Entrenador Twitch)
   if (c.machine === 'sendokai') return now >= sendokaiStart();
   return true;
 }

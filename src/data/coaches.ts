@@ -11,6 +11,7 @@ import type { BannerId } from '../systems/banners';
 import type { Rarity } from './manifest';
 import { NAVIDAD_COACH, NAVIDAD_PLAYERS } from '../systems/navidad';
 import { CHIME, REYES_COACH } from '../systems/reyes';
+import { TWITCH_COACH } from '../systems/twitch';
 
 export type CoachPassive =
   | { kind: 'formacion'; formation: FormationId; damage: number; taken: number }
@@ -98,6 +99,11 @@ export const COACHES: CoachDef[] = [
   { id: REYES_COACH, name: 'Jude Relojero', team: 'Navidad y Reyes', rarity: 'legendario', machine: 'ff', reward: [],
     quote: tr('Relojero de las Doce Campanadas: cuenta cada jugada hasta que el reloj da la medianoche.'),
     passives: [{ kind: 'campanadas', marks: CHIME.marks, cut: CHIME.cut }] },
+  // 3.3 (author: «el entrenador Twitch»): only a drop of the author's Twitch streams (systems/twitch.ts), so no machine gives
+  // him (`reward: []` never comes due). Hidden until owned, like Jude; the Twitch window in the menu shows him
+  { id: TWITCH_COACH, name: 'Entrenador Twitch', team: 'Twitch', rarity: 'epico', machine: 'ff', reward: [],
+    quote: tr('Entrena en directo: el chat pide jugadas y él las convierte en goles.'),
+    passives: [{ kind: 'dano', damage: 0.06 }, { kind: 'objetos', luck: 0.2 }] },
 ];
 export const COACH_BY_ID = new Map(COACHES.map((c) => [c.id, c]));
 

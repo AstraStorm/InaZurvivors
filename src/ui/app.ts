@@ -64,7 +64,8 @@ import { awaken, awakenCoins, awakenLevel, canAwaken, giveAwakenGift, ascendAll,
 import { USERNAME_MAX, validateUsername } from '../systems/username';
 import { ALTAR_COLOR, ALTAR_ICON, ALTAR_INFO, ALTAR_LABEL, ALTAR_MODE, ALTAR_REWARD } from '../systems/altars';
 import { adaptedPassive, passiveText, talentChanges, talentText } from '../systems/talents';
-import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, discordLink, discordSync, mySuggestions, redeemCode, submitSuggestion, type SuggestionRow } from '../online/client';
+import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, discordLink, discordSync, mySuggestions, redeemCode, submitSuggestion, twitchCode, twitchSync, twitchUnlink, type SuggestionRow } from '../online/client';
+import { TWITCH_CHANNEL, TWITCH_COACH, TWITCH_PATH, TWITCH_REWARDS, TWITCH_URL } from '../systems/twitch';
 /** 3.3: the /vincular token of Discord, kept in this browser until the player is signed in */
 const DISCORD_TOKEN = 'inaz-discord-link';
 import { boostLabel, boostOf } from '../systems/xmasBoost';
@@ -392,7 +393,11 @@ export class App {
     const returning = this.save.onboardingDone;
     void this.intro(this.save.introSeen).then(() => {
       if (!returning) { this.afterIntro(); after?.(); return; }
-      this.titleScreen(() => { this.mainMenu(); after?.(); void this.discordSync(); });
+      this.titleScreen(() => {
+        this.mainMenu(); after?.(); void this.discordSync().then(() => this.twitchSync());
+        // 3.3: the rewards of a Twitch stream watched with the game open, out of a match
+        window.setInterval(() => { if (!document.hidden && !document.getElementById('hud')) void this.twitchSync(); }, 10 * 60_000);
+      });
     });
   }
 
@@ -428,6 +433,82 @@ export class App {
         got.some((r) => r.duelPlayers?.includes(DISCORD_ID)) ? tr('¡Discord, Mítico del Modo Duelo!') : ''].filter(Boolean);
       window.setTimeout(() => { sfx('legend'); this.toast(tr('🎁 Regalo de Discord: {x1}', { x1: parts.join(', ') }), 5000); if (this.screenKey === 'menu-mode') this.mainMenu(); }, token ? 4700 : 0);
     } catch { /* offline: tried again next time */ }
+  }
+
+  /**
+   * 3.3: Twitch. The coins and drops of the author's streams (migration twitch) wait on the server as codes of this
+   * account and are redeemed like the gifts of Discord: on start, every 10 minutes out of a match, and in the Twitch window.
+   * Answers the server's state (null offline or signed out) for that window.
+   */
+  private async twitchSync(quiet = false) {
+    if (!onlineConfigured() || !signedIn()) return null;
+    try {
+      const st = await twitchSync();
+      const got: CodeReward[] = [];
+      for (const g of st.gifts) {
+        if (hasRedeemed(this.save, g.code)) continue;
+        const r = await redeemCode(g.code);
+        if (r.status === 'ok' && r.reward) { applyReward(this.save, g.code, r.reward, this.byId, serverNow()); got.push(r.reward); }
+      }
+      if (got.length) {
+        this.persist();
+        const sum = (k: 'coins' | 'tokens' | 'egTokens' | 'aliusStones') => got.reduce((n, r) => n + (r[k] ?? 0), 0);
+        const coach = got.some((r) => r.coaches?.includes(TWITCH_COACH));
+        const parts = [sum('coins') ? tr('{x1} monedas', { x1: sum('coins').toLocaleString(locale()) }) : '', sum('tokens') ? tr('{tokens} fichas', { tokens: sum('tokens') }) : '',
+          sum('egTokens') ? tr('{egTokens} Fichas EG', { egTokens: sum('egTokens') }) : '', sum('aliusStones') ? tr('{n} Piedras Alius', { n: sum('aliusStones') }) : '',
+          coach ? tr('¡el Entrenador Twitch!') : ''].filter(Boolean);
+        if (!quiet || coach) { sfx('legend'); this.toast(tr('📺 Recompensa de Twitch: {x1}', { x1: parts.join(', ') }), 5000); }
+        if (this.screenKey === 'menu-mode') this.mainMenu();
+      }
+      return st;
+    } catch { return null; } // offline: tried again next time
+  }
+
+  /** 3.3: the Twitch window of the menu: link with «!vincular CODE», the rewards and the Entrenador Twitch */
+  private twitchModal() {
+    if (document.querySelector('.tw-modal')) return;
+    const box = document.createElement('div');
+    box.className = 'tut-modal tw-modal';
+    document.body.appendChild(box);
+    const close = () => box.remove();
+    const R = TWITCH_REWARDS, n = (x: number) => x.toLocaleString(locale());
+    const head = `<div class="tw-head"><span class="tw-coach" style="background-image:url(${this.coachTex(TWITCH_COACH)})"></span><div>
+      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TWITCH_PATH}"/></svg> ${tr('Directos de Twitch')}</h2>
+      <p class="note">${tr('Vincula tu cuenta y mira los directos de <b>{x1}</b>: mientras estés en el chat ganas recompensas en el juego.', { x1: TWITCH_CHANNEL })}</p></div></div>`;
+    const prizes = `<ul class="tw-prizes">
+      <li>${tr('🔗 Al vincular: <b>{x1}</b> monedas (una vez).', { x1: n(R.linkCoins) })}</li>
+      <li>${tr('⏱ Cada {x1} minutos en el chat del directo: <b>{x2}</b> monedas (hasta {x3} veces por directo).', { x1: R.tickMinutes, x2: n(R.tickCoins), x3: R.ticksPerStream })}</li>
+      <li>${tr('🎲 Drops muy raros cada {x1} minutos: {x2} fichas ({x3} %), {x4} Piedras Alius ({x5} %), {x6} Fichas EG ({x7} %).', { x1: R.tickMinutes, x2: R.drops.tokens.n, x3: n(R.drops.tokens.pct), x4: R.drops.alius.n, x5: n(R.drops.alius.pct), x6: R.drops.eg.n, x7: n(R.drops.eg.pct) })}</li>
+      <li>${tr('🏆 El drop más raro: el <b>Entrenador Twitch</b>, épico ({x1} %). Si no te sale, es tuyo seguro tras {x2} recompensas de directo.', { x1: n(R.drops.coach.pct), x2: R.coachSure })}</li></ul>`;
+    const nav = (extra = '') => `<div class="tut-nav"><button class="btn small blue" id="twclose">${tr('Cerrar')}</button>${extra}<span class="spacer"></span><a class="btn tw-go" href="${TWITCH_URL}" target="_blank" rel="noopener noreferrer">${tr('Ver el directo')}</a></div>`;
+    const wire = () => box.querySelector('#twclose')?.addEventListener('click', close);
+    if (!onlineConfigured() || !signedIn()) {
+      box.innerHTML = `<div class="panel tw-card">${head}${prizes}<p class="note">${onlineConfigured() ? tr('Para vincular Twitch necesitas entrar con Google.') : tr('Twitch no está disponible en esta versión.')}</p>
+        ${nav(onlineConfigured() ? `<button class="btn google-btn" id="twgoogle"><span class="g-logo">G</span> ${tr('Continuar con Google')}</button>` : '')}</div>`;
+      wire();
+      box.querySelector('#twgoogle')?.addEventListener('click', () => { void signInWithGoogle(); });
+      return;
+    }
+    type St = Awaited<ReturnType<typeof twitchSync>> | null;
+    const draw = (st: St, code?: string) => {
+      if (!box.isConnected) return;
+      const owned = !!this.save.coaches?.owned.includes(TWITCH_COACH);
+      const status = !st ? `<p class="note">${tr('No se pudo conectar. Inténtalo más tarde.')}</p>`
+        : st.twitch_name ? `<p class="tw-linked">${tr('✔ Vinculado como <b>{x1}</b>', { x1: esc(st.twitch_name) })}</p>
+          <p class="note">${owned || st.coach ? tr('🏆 ¡Ya tienes el Entrenador Twitch!') : tr('Recompensas de directo: <b>{x1}/{x2}</b> para el Entrenador Twitch seguro.', { x1: Math.min(st.ticks, R.coachSure), x2: R.coachSure })}</p>`
+        : '';
+      const codeHtml = code ? `<div class="tw-code"><small>${tr('Escribe esto en el chat del directo (vale 30 minutos):')}</small><b>!vincular ${esc(code)}</b>
+          <button class="btn small blue" id="twcopy">${tr('Copiar')}</button></div>` : '';
+      box.innerHTML = `<div class="panel tw-card">${head}${status}${codeHtml}${prizes}
+        ${nav(st ? `<button class="btn small blue" id="twcodebtn">${st.twitch_name ? tr('Vincular otra cuenta') : tr('Conseguir código')}</button>${st.twitch_name ? `<button class="btn small" id="twunlink">${tr('Desvincular')}</button>` : ''}` : '')}</div>`;
+      wire();
+      box.querySelector('#twcopy')?.addEventListener('click', () => { void navigator.clipboard?.writeText(`!vincular ${code}`).then(() => this.toast(tr('Copiado'))).catch(() => undefined); });
+      box.querySelector('#twcodebtn')?.addEventListener('click', () => { void twitchCode().then((c) => draw(st, c.code)).catch(() => this.toast(tr('No se pudo conectar. Inténtalo más tarde.'))); });
+      box.querySelector('#twunlink')?.addEventListener('click', () => { void twitchUnlink().then(() => this.twitchSync(true)).then((x) => draw(x)).catch(() => undefined); });
+    };
+    box.innerHTML = `<div class="panel tw-card">${head}<p class="note">${tr('Cargando…')}</p>${nav()}</div>`;
+    wire();
+    void this.twitchSync().then((st) => draw(st));
   }
 
   private afterIntro() {
@@ -1332,13 +1413,14 @@ export class App {
         <div class="m4-wallet"><span class="tokens" title="${tr('Fichas de Fichaje')}">${this.save.tokens}</span><span class="coins" title="${tr('Monedas')}">${this.save.coins}</span><span class="egt" title="${tr('Fichas EG')}">${this.egIcon(16)}${egTokens(this.save)}</span>${awakenCoins(this.save) ? `<button class="awk-chip" id="m4awk" title="${tr('Monedas de Despertar')}">${this.awakenIcon(16)}${awakenCoins(this.save)}</button>` : ''}</div>
         <nav class="m4-tools">${this.tiktokLink()}
           <a class="m4-tool m4-discord" href="${DISCORD_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Únete al Discord de InaZurvivors')}" aria-label="${tr('Únete al Discord de InaZurvivors (se abre en una pestaña nueva)')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DISCORD_PATH}"/></svg><span>Discord</span></a>
+          <button class="m4-tool m4-twitch" id="m4twitch" title="${tr('Directos de Twitch: recompensas y el Entrenador Twitch')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TWITCH_PATH}"/></svg><span>Twitch</span></button>
           <a class="m4-tool m4-kofi" href="${KOFI_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Apoyar al creador en Ko-fi')}" aria-label="${tr('Apoyar al creador en Ko-fi (se abre en una pestaña nueva)')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h13a3.5 3.5 0 0 1 0 7h-1v1a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V6Zm12 2v3h1a1.5 1.5 0 0 0 0-3h-1Zm-6 1.6c-.6-.9-2.4-.7-2.4.7 0 1.2 1.4 2.1 2.4 2.9 1-.8 2.4-1.7 2.4-2.9 0-1.4-1.8-1.6-2.4-.7Z"/></svg><span>${tr('Apoyar')}</span></a>
           <a class="m4-tool m4-itch" href="${CREATOR_GAMES_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Otros juegos del creador')}" aria-label="${tr('Otros juegos del creador (se abre en una pestaña nueva)')}">${GAMEPAD_SVG}</a>
           <button class="m4-tool" data-go="devlog" title="${tr('Noticias')}">${uiIcon('news')}<span>${tr('Noticias')}</span>${unseenLog ? '<i class="m4-dot"></i>' : ''}</button>
           <button class="m4-tool" data-go="options" title="${tr('Ajustes')}">${uiIcon('cog')}<span>${tr('Ajustes')}</span></button>
           <button class="m4-tool" id="mute" title="${tr('Sonido')}" aria-pressed="${!this.save.settings.muted}">${uiIcon(this.save.settings.muted ? 'soundOff' : 'soundOn')}</button>
           <button class="m4-tool" id="menubug" title="${tr('Reportar un bug')}">${uiIcon('bug')}</button></nav>
-      </header>${this.discordBar()}${this.cd30Html()}
+      </header>${this.discordBar()}${this.twitchBar()}${this.cd30Html()}
       <div class="m4-stage">
         <section class="m4-left">
           ${this.promoHtml(promo)}
@@ -1424,6 +1506,11 @@ export class App {
       try { localStorage.setItem('iz-discord-bar', 'off'); } catch { /* no storage: hidden until the menu redraws */ }
       document.getElementById('dcbar')?.remove();
     });
+    document.getElementById('twbaropen')?.addEventListener('click', () => this.twitchModal()); // 3.3: the Twitch banner
+    document.getElementById('twclosebar')?.addEventListener('click', () => {
+      try { localStorage.setItem('iz-twitch-bar', 'off'); } catch { /* no storage: hidden until the menu redraws */ }
+      document.getElementById('twbar')?.remove();
+    });
     this.on('[data-go]', 'click', (_e, el) => {
       const go = el.dataset.go;
       if (go === 'play') {
@@ -1469,6 +1556,7 @@ export class App {
     });
     document.getElementById('credits')!.addEventListener('click', () => this.credits());
     document.getElementById('menubug')!.addEventListener('click', () => this.bugReportModal());
+    document.getElementById('m4twitch')?.addEventListener('click', () => this.twitchModal()); // 3.3
     // toggled in place: the menu is never rebuilt for a button press
     document.getElementById('mute')!.addEventListener('click', (e) => {
       this.save.settings.muted = !this.save.settings.muted;
@@ -2895,6 +2983,7 @@ export class App {
         ${own ? `<p class="co-quote">«${esc(c.quote)}»</p>` : ''}${this.coachPassives(c)}
         ${own ? `<button class="btn small${bench === c.id ? ' blue' : ''}" data-bench="${c.id}">${bench === c.id ? tr('✔ En el banquillo') : tr('Al banquillo')}</button>`
           : c.altar ? `<p class="co-where">${tr('🔒 Desbloquéala en el <b>Altar de la Piedra Alius</b>')}</p>`
+          : c.id === TWITCH_COACH ? `<p class="co-where">${tr('🔒 Drop muy raro de los <b>directos de Twitch</b> (botón Twitch del menú)')}</p>`
           : c.reward ? `<p class="co-where">${tr('🔒 Ficha a los {x1} de <b>{x2}</b> · {n}/{x1}', { x1: c.reward.length, x2: esc(this.machineLabel(c.machine)), n: c.reward.filter((id) => !!this.save.owned[String(id)]).length })}</p>`
           : `<p class="co-where">${tr('{x1} <b>{x2}</b> ({x3}% por cápsula)', { x1: tr('🔒 Sale en la máquina'), x2: esc(this.machineLabel(c.machine)), x3: Math.round(COACH_PULL_CHANCE * 100) })}</p>`}</div></div>`;
     }).join('');
@@ -3423,6 +3512,15 @@ export class App {
       <span class="m4-dc-tx"><b>${tr('¡Únete al Discord de InaZurvivors!')}</b><small>${tr('Novedades antes que nadie, ideas, bugs y la comunidad del juego.')}</small></span>
       <span class="m4-dc-go">${tr('Unirme')} ›</span></a>
       <button class="m4-dc-x" id="dcclose" title="${tr('Ocultar')}" aria-label="${tr('Ocultar el aviso de Discord')}">×</button></div>`;
+  }
+  /** 3.3: the same banner for the Twitch streams (rewards and the Entrenador Twitch); it opens the Twitch window */
+  private twitchBar() {
+    try { if (localStorage.getItem('iz-twitch-bar') === 'off') return ''; } catch { /* no storage: always shown */ }
+    return `<div class="m4-dcbar m4-twbar" id="twbar"><button class="m4-dc-link" id="twbaropen">
+      <span class="m4-dc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TWITCH_PATH}"/></svg></span>
+      <span class="m4-dc-tx"><b>${tr('¡Recompensas en los directos de Twitch!')}</b><small>${tr('Vincula tu cuenta, mira los directos y gana monedas, drops y el Entrenador Twitch.')}</small></span>
+      <span class="m4-dc-go">${tr('Vincular')} ›</span></button>
+      <button class="m4-dc-x" id="twclosebar" title="${tr('Ocultar')}" aria-label="${tr('Ocultar el aviso de Twitch')}">×</button></div>`;
   }
   private cd30Html() {
     const now = serverNow(), left = aliusLeftMs(now);

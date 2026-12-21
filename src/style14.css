@@ -42,6 +42,20 @@
 .m5-dcmug { position: relative; height: 100%; } .m5-dcmug > svg { position: absolute; width: 150px; height: 150px; opacity: .3; filter: none; }
 .m5-dcmug .m5-who { z-index: 1; }
 .m4-discord { text-decoration: none; background: #5865f2; border-color: #aab2ff; color: #fff; } .m4-discord:hover { background: #6d78ff; } .m4-discord svg { width: 18px; height: 18px; fill: currentColor; }
+.m4-twitch { background: #9146ff; border-color: #c9a8ff; color: #fff; } .m4-twitch:hover { background: #a970ff; } .m4-twitch svg { width: 18px; height: 18px; fill: currentColor; }
+/* 3.3: the Twitch window */
+.tw-card { max-width: 560px; border-color: #9146ff; }
+.tw-head { display: flex; gap: 14px; align-items: center; }
+.tw-head h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: #c9a8ff; }
+.tw-head h2 svg { width: 22px; height: 22px; fill: #9146ff; }
+.tw-coach { flex: none; width: 84px; height: 84px; border-radius: 12px; border: 3px solid #9146ff; background: #1b1030 center / 100% 100% no-repeat; image-rendering: pixelated; box-shadow: 0 0 16px #9146ff88; }
+.tw-linked { margin: 10px 0 2px; color: #7dffa0; }
+.tw-code { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #9146ff22; border: 1px dashed #9146ff; }
+.tw-code small { flex-basis: 100%; opacity: .85; }
+.tw-code b { font: 700 22px/1.2 ui-monospace, Consolas, monospace; letter-spacing: 1px; color: #fff; user-select: all; }
+.tw-prizes { margin: 10px 0; padding-left: 18px; line-height: 1.45; font-size: 14px; }
+.tw-prizes li { margin: 3px 0; }
+.tw-go { background: #9146ff; color: #fff; text-decoration: none; }
 /* 3.3: the invitation to the Discord server at the top of the menu */
 .m4-dcbar { position: relative; display: flex; align-items: center; margin: 6px 12px 0; border-radius: 12px; background: linear-gradient(90deg, #4752c4, #5865f2 55%, #7983ff); border: 2px solid #c4caff; box-shadow: 0 4px 0 #2a318a, 0 0 18px #5865f266; }
 .m4-dc-link { flex: 1; display: flex; align-items: center; gap: 12px; padding: 8px 44px 8px 12px; color: #fff; text-decoration: none; min-width: 0; }
@@ -53,6 +67,14 @@
 .m4-dc-x { position: absolute; top: 4px; right: 6px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: #0003; color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
 .m4-dc-x:hover { background: #0006; }
 @media (max-width: 640px) { .m4-dc-tx small { display: none; } .m4-dc-go { padding: 6px 8px; } }
+/* 3.3: the Twitch banner, the Discord one in Twitch purple */
+.m4-twbar { background: linear-gradient(90deg, #6a2fd6, #9146ff 55%, #b48aff); border-color: #dcc8ff; box-shadow: 0 4px 0 #3d1a85, 0 0 18px #9146ff66; }
+.m4-twbar .m4-dc-link { width: 100%; border: 0; background: none; font: inherit; cursor: pointer; text-align: left; }
+.m4-twbar .m4-dc-tx { flex: 1 1 auto; }
+.m4-twbar .m4-dc-ic, .m4-twbar .m4-dc-go { color: #6a2fd6; }
+.m4-twbar .m4-dc-tx b { text-shadow: 2px 2px 0 #3d1a85; } .m4-twbar .m4-dc-tx small { color: #efe6ff; }
+.m4-twbar .m4-dc-go { box-shadow: 0 3px 0 #3d1a85; }
+@media (max-width: 640px) { .m4-twbar .m4-dc-go { display: none; } } /* four lines of text: the whole banner is the button */
 .m4-kofi { text-decoration: none; background: #ff5e5b; border-color: #ffb3b1; color: #fff; } .m4-kofi:hover { background: #ff7a77; } .m4-kofi svg { width: 18px; height: 18px; fill: currentColor; }
 .m4-itch { text-decoration: none; } .m4-itch svg { width: 18px; height: 18px; fill: currentColor; }
 /* 2.02: narrower windows (the bar used to run off the right edge below ~900 px): icon-only tools, then two rows */
