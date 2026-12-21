@@ -1762,6 +1762,11 @@ export class App {
       cta: tr('Unirme'), color: '#5865f2', tag: '3.3', // (author) with Discord's big head in front of the logo
       art: `<span class="m5-dc m5-dcmug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DISCORD_PATH}"/></svg>${art([DISCORD_ID], 160)}</span>`,
       act: () => { window.open(DISCORD_URL, '_blank', 'noopener,noreferrer'); } });
+    // 3.3: the Twitch streams, right after the Discord: the Entrenador Twitch in front of the Twitch logo; it opens the Twitch window
+    slides.splice(1, 0, { kicker: tr('NUEVO · DIRECTOS DE TWITCH'), title: tr('¡Recompensas en los directos de Twitch!'), text: tr('Vincula tu cuenta, mira los directos y gana monedas, drops y el Entrenador Twitch.'),
+      cta: tr('Vincular'), color: '#9146ff', tag: 'TWITCH',
+      art: `<span class="m5-dc m5-dcmug m5-tw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TWITCH_PATH}"/></svg><span class="m5-who" style="--i:0"><span class="mug" style="width:160px;height:160px;background-image:url(${this.coachTex(TWITCH_COACH)});background-size:100% 100%"></span></span></span>`,
+      act: () => this.twitchModal() });
     return slides;
   }
   private promoHtml(slides: ReturnType<App['promoSlides']>) {

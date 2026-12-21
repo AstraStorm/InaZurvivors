@@ -41,6 +41,7 @@
 .m5-dc { display: grid; place-items: center; } .m5-dc svg { width: 120px; height: 120px; fill: #fff; filter: drop-shadow(0 0 16px #5865f2) drop-shadow(3px 4px 0 #1e237a); }
 .m5-dcmug { position: relative; height: 100%; } .m5-dcmug > svg { position: absolute; width: 150px; height: 150px; opacity: .3; filter: none; }
 .m5-dcmug .m5-who { z-index: 1; }
+.m5-tw svg { filter: drop-shadow(0 0 16px #9146ff) drop-shadow(3px 4px 0 #3d1a85); } .m5-tw .mug { image-rendering: pixelated; } /* 3.3: the Twitch slide */
 .m4-discord { text-decoration: none; background: #5865f2; border-color: #aab2ff; color: #fff; } .m4-discord:hover { background: #6d78ff; } .m4-discord svg { width: 18px; height: 18px; fill: currentColor; }
 .m4-twitch { background: #9146ff; border-color: #c9a8ff; color: #fff; } .m4-twitch:hover { background: #a970ff; } .m4-twitch svg { width: 18px; height: 18px; fill: currentColor; }
 /* 3.3: the Twitch window */

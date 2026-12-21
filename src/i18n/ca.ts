@@ -5352,4 +5352,5 @@ export const CA: Record<string, string> = {
   "Vincula tu cuenta, mira los directos y gana monedas, drops y el Entrenador Twitch.": "Vincula el teu compte, mira els directes i guanya monedes, drops i l'Entrenador Twitch.",
   "Vincular": "Vincular",
   "Ocultar el aviso de Twitch": "Amagar l'avís de Twitch",
+  "NUEVO · DIRECTOS DE TWITCH": "NOU · DIRECTES DE TWITCH",
 };

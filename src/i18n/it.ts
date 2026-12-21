@@ -5352,4 +5352,5 @@ export const IT: Record<string, string> = {
   "Vincula tu cuenta, mira los directos y gana monedas, drops y el Entrenador Twitch.": "Collega il tuo account, guarda le dirette e vinci monete, drop e l'Allenatore Twitch.",
   "Vincular": "Collega",
   "Ocultar el aviso de Twitch": "Nascondi l'avviso di Twitch",
+  "NUEVO · DIRECTOS DE TWITCH": "NOVITÀ · DIRETTE TWITCH",
 };

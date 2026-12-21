@@ -5352,4 +5352,5 @@ export const DE: Record<string, string> = {
   "Vincula tu cuenta, mira los directos y gana monedas, drops y el Entrenador Twitch.": "Verknüpfe dein Konto, schau die Streams und gewinne Münzen, Drops und den Twitch-Trainer.",
   "Vincular": "Verknüpfen",
   "Ocultar el aviso de Twitch": "Twitch-Hinweis ausblenden",
+  "NUEVO · DIRECTOS DE TWITCH": "NEU · TWITCH-STREAMS",
 };
