@@ -14,7 +14,7 @@ import { CHIME, REYES_COACH } from '../systems/reyes';
 import { TWITCH_COACH } from '../systems/twitch';
 
 export type CoachPassive =
-  | { kind: 'formacion'; formation: FormationId; damage: number; taken: number }
+  | { kind: 'formacion'; formation: FormationId | 'todas'; damage: number; taken: number } // 'todas': whatever formation the team plays (Destin)
   | { kind: 'objetos'; luck: number }
   | { kind: 'afinidad'; element: string; damage: number }
   | { kind: 'dano'; damage: number }
@@ -104,6 +104,11 @@ export const COACHES: CoachDef[] = [
   { id: TWITCH_COACH, name: 'Entrenador Twitch', team: 'Twitch', rarity: 'epico', machine: 'ff', reward: [],
     quote: tr('Entrena en directo: el chat pide jugadas y él las convierte en goles.'),
     passives: [{ kind: 'dano', damage: 0.06 }, { kind: 'objetos', luck: 0.2 }] },
+  // 2.4 (author): Destin Billows, Victory Road's protagonist, the Nagumohara's coach; portrait drawn by the author
+  // (author) Mítico, +10% to every formation: the formation bonus of the others, whichever one the team plays
+  { id: 'destin', name: 'Destin Billows', team: 'Nagumohara', rarity: 'mitico', machine: 'vr',
+    quote: tr('El estratega del Nagumohara: lee a cada rival antes de que mueva ficha.'),
+    passives: [{ kind: 'formacion', formation: 'todas', damage: 0.1, taken: 0.1 }] },
 ];
 export const COACH_BY_ID = new Map(COACHES.map((c) => [c.id, c]));
 
@@ -115,9 +120,12 @@ export const rewardCoachesDue = (owned: (id: number) => boolean, have: string[])
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const FORMATION_LABEL: Record<string, string> = { ofensiva: tr('ofensiva'), equilibrada: tr('equilibrada'), defensiva: tr('defensiva') };
+/** whether the coach's formation bonus works with the formation being played */
+export const coachFormationOn = (f: CoachRun['formation'], playing: string) => !!f && (f.id === 'todas' || f.id === playing);
 export function passiveText(p: CoachPassive): string {
   switch (p.kind) {
-    case 'formacion': return tr('Formación {x1}: +{pct} daño{x2} mientras la uses', { x1: FORMATION_LABEL[p.formation], pct: pct(p.damage), x2: p.taken ? tr(' y −{pct} daño recibido', { pct: pct(p.taken) }) : '' });
+    case 'formacion': if (p.formation === 'todas') return tr('Todas las formaciones: +{pct} daño{x2}', { pct: pct(p.damage), x2: p.taken ? tr(' y −{pct} daño recibido', { pct: pct(p.taken) }) : '' });
+      return tr('Formación {x1}: +{pct} daño{x2} mientras la uses', { x1: FORMATION_LABEL[p.formation], pct: pct(p.damage), x2: p.taken ? tr(' y −{pct} daño recibido', { pct: pct(p.taken) }) : '' });
     case 'objetos': return tr('+{pct} probabilidad de objetos raros', { pct: pct(p.luck) });
     case 'afinidad': return tr('Afinidad {element}: +{pct} daño con técnicas de {element}', { element: tEl(p.element), pct: pct(p.damage) });
     case 'dano': return tr('+{pct} daño de todo el equipo', { pct: pct(p.damage) });
@@ -132,7 +140,7 @@ export function passiveText(p: CoachPassive): string {
 export const PASSIVE_ICON: Record<CoachPassive['kind'], string> = { formacion: '▦', objetos: '✪', afinidad: '◆', dano: '⚔', defensa: '⛨', combinadas: '🔗', sendokai: '✦', alius: '◈', navidad: '❄', campanadas: '🕛' };
 
 /** what the run needs from the equipped coach (ArenaScene: formation and element; the rest goes into the perks) */
-export interface CoachRun { id: string; formation: { id: FormationId; damage: number; taken: number } | null; element: { element: string; damage: number } | null;
+export interface CoachRun { id: string; formation: { id: FormationId | 'todas'; damage: number; taken: number } | null; element: { element: string; damage: number } | null;
   /** Temporada 2: Hillman Santa Claus's bench (game/navidadEngine.ts) */
   navidad?: Omit<Extract<CoachPassive, { kind: 'navidad' }>, 'kind'>;
   /** Navidad y Reyes: Jude Relojero's clock (game/reyesEngine.ts) */

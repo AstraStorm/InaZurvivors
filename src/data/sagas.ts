@@ -1,6 +1,6 @@
 /** Team display names and saga grouping for the encyclopedia. The saga table is a design choice, not ROM data. */
 
-export const SAGAS = ['Fútbol Frontier', 'Invasión Alius', 'Viaje por Japón', 'Mundial FFI', 'GO', 'Chrono Stones', 'Galaxy', 'Ares', 'Orion', 'Selecciones y leyendas', 'Otros equipos'] as const;
+export const SAGAS = ['Fútbol Frontier', 'Invasión Alius', 'Viaje por Japón', 'Mundial FFI', 'GO', 'Chrono Stones', 'Galaxy', 'Ares', 'Orion', 'Victory Road', 'Selecciones y leyendas', 'Otros equipos'] as const;
 export type Saga = (typeof SAGAS)[number];
 
 const RULES: [RegExp, Saga][] = [

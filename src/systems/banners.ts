@@ -15,7 +15,7 @@ import { REYES_EXCLUSIVE } from './reyes';
 import { COMMUNITY_BANNER } from './supportVote';
 
 // Fix 1.31: one machine per SAGA (author's request), priced by how likely its stars are; the eras stay for missions
-export type BannerId = 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad' | 'ff' | 'alius' | 'ffi' | 'go' | 'chrono' | 'galaxy' | 'ares' | 'orion' | 'fichatron' | 'equipo';
+export type BannerId = 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad' | 'ff' | 'alius' | 'ffi' | 'go' | 'chrono' | 'galaxy' | 'ares' | 'orion' | 'vr' | 'fichatron' | 'equipo';
 export interface BannerDef { id: BannerId; label: string; tagline: string; cost: number; multiCost: number; color: string }
 
 /** cost/multiCost here are the defaults; the real price of a saga machine comes from bannerPrice() */
@@ -38,13 +38,16 @@ export const BANNERS: Record<BannerId, BannerDef> = {
   galaxy: { id: 'galaxy', label: 'Galaxy', tagline: tr('Earth Eleven y el Grand Celesta'), cost: 10, multiCost: 100, color: '#5af0e0' },
   ares: { id: 'ares', label: 'Ares', tagline: tr('Victory Road: Ares no Tenbin'), cost: 10, multiCost: 100, color: '#ffd84a' },
   orion: { id: 'orion', label: 'Orion', tagline: tr('Victory Road: Orion no Kokuin'), cost: 10, multiCost: 100, color: '#ff9ad8' },
+  // 2.4 (author): Victory Road's own footballers (data/special_players.json, exclusive «vr»: South Cirrus, Harper, Victorio
+  // and adult Mark) with the morralla as filler, paid with normal fichas
+  vr: { id: 'vr', label: 'Victory Road', tagline: tr('South Cirrus, Harper Evans, Victorio y Mark Evans Mayor'), cost: 15, multiCost: 150, color: '#3ad6c4' },
   fichatron: { id: 'fichatron', label: tr('Fichatrón'), tagline: tr('Fichajes sueltos de toda la serie'), cost: 5, multiCost: 50, color: '#9aa8c8' },
   equipo: { id: 'equipo', label: tr('Por equipo'), tagline: tr('Elige un equipo: solo sus futbolistas'), cost: 15, multiCost: 150, color: '#7dff9a' },
 };
-export const BANNER_ORDER: BannerId[] = ['comunidad', 'gta', 'sendokai', 'bluelock', 'evento', 'ff', 'alius', 'ffi', 'go', 'chrono', 'galaxy', 'ares', 'orion', 'fichatron', 'equipo'];
+export const BANNER_ORDER: BannerId[] = ['vr', 'comunidad', 'gta', 'sendokai', 'bluelock', 'evento', 'ff', 'alius', 'ffi', 'go', 'chrono', 'galaxy', 'ares', 'orion', 'fichatron', 'equipo'];
 
 const GO = new Set(['GO', 'Chrono Stones', 'Galaxy']);
-const VR = new Set(['Ares', 'Orion']);
+const VR = new Set(['Ares', 'Orion', 'Victory Road']);
 
 /** The one era a character belongs to: the original games first, then GO, then Victory Road (missions use it). */
 export function eraOf(p: Pick<RosterEntry, 'teams'> & { era?: RosterEntry['era'] }): 'original' | 'go' | 'vr' {
@@ -58,7 +61,7 @@ export function eraOf(p: Pick<RosterEntry, 'teams'> & { era?: RosterEntry['era']
 
 /** saga of the encyclopedia -> its machine, in story order (a character goes to the earliest one) */
 const SAGA_MACHINE: [string, BannerId][] = [[tr('Fútbol Frontier'), 'ff'], [tr('Invasión Alius'), 'alius'], [tr('Viaje por Japón'), 'alius'], [tr('Mundial FFI'), 'ffi'],
-  ['GO', 'go'], [tr('Chrono Stones'), 'chrono'], ['Galaxy', 'galaxy'], ['Ares', 'ares'], ['Orion', 'orion']];
+  ['GO', 'go'], [tr('Chrono Stones'), 'chrono'], ['Galaxy', 'galaxy'], ['Ares', 'ares'], ['Orion', 'orion'], ['Victory Road', 'vr']];
 /** Miximax forms (sync-assets isMixi): «+» in the name or ending in « MM» — they come from Chrono Stone */
 const isMixi = (name: string) => /\+| MM$/.test(name);
 
@@ -88,6 +91,7 @@ const SMALL_CAP: Partial<Record<BannerId, Partial<Record<Rarity, number>>>> = {
   equipo: { epico: 2.5, legendario: 1.2, mitico: 0.5, leyenda: 0.15 },
   ares: { legendario: 1.2, mitico: 0.5, leyenda: 0.15 },
   orion: { legendario: 1.2, mitico: 0.5, leyenda: 0.15 },
+  vr: { legendario: 1.2, mitico: 0.5, leyenda: 0.15 },
   // the Fichatrón is loose scouts: its few stars must not come out every few pulls
   fichatron: { epico: 1, legendario: 0.3, mitico: 0.1, leyenda: 0.05 },
 };
@@ -118,7 +122,7 @@ export function bluelockFiller(roster: RosterEntry[]): RosterEntry[] {
 export function bannerPool(roster: RosterEntry[], banner: BannerId, team?: string): RosterEntry[] {
   // pre-2.0: «road» exclusives (Jaden Evans) come only from Road to Fútbol Frontier, never from a machine
   // 2.02: «proximamente» footballers can't be got anywhere yet; 2.1: «pase» ones only from the season pass
-  if (banner === 'evento') return roster.filter((p) => (p.exclusive && p.exclusive !== 'road' && p.exclusive !== 'bluelock' && p.exclusive !== 'sendokai' && p.exclusive !== 'proximamente' && p.exclusive !== 'pase' && p.exclusive !== ALIUS_EXCLUSIVE && p.exclusive !== NAVIDAD_EXCLUSIVE && p.exclusive !== REYES_EXCLUSIVE && p.exclusive !== 'gta') || (EVENT_FILLER_IDS.includes(p.id) && EVENT_FILLER.includes(p.rarity)));
+  if (banner === 'evento') return roster.filter((p) => (p.exclusive && p.exclusive !== 'road' && p.exclusive !== 'bluelock' && p.exclusive !== 'sendokai' && p.exclusive !== 'proximamente' && p.exclusive !== 'pase' && p.exclusive !== 'vr' && p.exclusive !== ALIUS_EXCLUSIVE && p.exclusive !== NAVIDAD_EXCLUSIVE && p.exclusive !== REYES_EXCLUSIVE && p.exclusive !== 'gta') || (EVENT_FILLER_IDS.includes(p.id) && EVENT_FILLER.includes(p.rarity)));
   // (author) InaZurvivors x BlueLock: its two footballers and the morralla
   if (banner === 'bluelock') return [...roster.filter((p) => p.exclusive === 'bluelock'), ...bluelockFiller(roster)];
   // 2.9: InaZurvivors x Desafío Sendokai, the same way
@@ -126,6 +130,8 @@ export function bannerPool(roster: RosterEntry[], banner: BannerId, team?: strin
   if (banner === 'gta') return [...roster.filter((p) => p.exclusive === 'gta'), ...bluelockFiller(roster)];
   // the 10 most voted (any machine, event ones included) and the same filler as the collabs
   if (banner === 'comunidad') { const voted = COMMUNITY_BANNER.players.map((id) => roster.find((p) => p.id === id)).filter((p): p is RosterEntry => !!p); return [...voted, ...bluelockFiller(roster).filter((p) => !voted.includes(p))]; }
+  // 3.4 (author): Victory Road's own footballers (exclusive «vr») and the same filler as the collabs
+  if (banner === 'vr') return [...roster.filter((p) => p.exclusive === 'vr'), ...bluelockFiller(roster)];
   // special footballers (data/special_players.json) only come out of their own banner
   roster = roster.filter((p) => !p.exclusive);
   if (banner === 'equipo') return team ? roster.filter((p) => p.teams.includes(team)) : [];

@@ -21,9 +21,12 @@ export interface TalentFx {
    * that a hit curses it (slower, takes more damage), healing while the captain stands still, extra damage of the
    * elemental effect (base +20%) */
   critDamage: number; keeper: number; vsMale: number; vsFemale: number; stun: number; curse: number; idleRegen: number; elementalPower: number;
+  /** 2.4 Anti afinidades: extra chance and extra damage of the elemental effect for hits of techniques NOT of the owner's
+   * element, keyed by that element ('*' when the owner is unknown, as in the talent texts) */
+  offElement: Record<string, number>; offElementPower: Record<string, number>;
 }
 export const emptyFx = (): TalentFx => ({ speed: 0, regen: 0, crit: 0, luck: 0, xp: 0, cooldown: 0, shield: 0, elemental: 0, type: {}, element: {}, team: 0, lastStand: 0, revive: 0, taken: 0,
-  critDamage: 0, keeper: 0, vsMale: 0, vsFemale: 0, stun: 0, curse: 0, idleRegen: 0, elementalPower: 0 });
+  critDamage: 0, keeper: 0, vsMale: 0, vsFemale: 0, stun: 0, curse: 0, idleRegen: 0, elementalPower: 0, offElement: {}, offElementPower: {} });
 
 /** Temporada 2: besides their own effect in the arena, every Christmas talent is a small passive like the others (it grows
  *  with the level and shows in the level-up cards): Shawn shots, Gazelle Wind, Clear regeneration, Shadow curses, Scotty
@@ -39,7 +42,8 @@ const REYES_FX: Record<number, (f: TalentFx, k: number) => void> = {
   990154: (f, k) => { f.curse += 0.05 * k; }, 990155: (f, k) => addType(f, 'tiro', 0.05 * k),
 };
 /** `custom`: a talent whose effect lives in the arena (Temporada 2, game/navidadEngine.ts), described by its own text */
-type Effect = { name: string; text: string; apply(f: TalentFx, k: number): void; custom?: (k: number) => string };
+/** `owner`: the footballer who has the talent (Anti afinidades reads his element) */
+type Effect = { name: string; text: string; apply(f: TalentFx, k: number, owner?: Pick<RosterEntry, 'element'>): void; custom?: (k: number) => string };
 const addType = (f: TalentFx, t: TechType, v: number) => { f.type[t] = (f.type[t] ?? 0) + v; };
 const addElem = (f: TalentFx, e: string, v: number) => { f.element[e] = (f.element[e] ?? 0) + v; };
 
@@ -66,7 +70,11 @@ export const TALENTS: Record<number, Effect> = {
   63: { name: 'Repaso', text: tr('Más experiencia'), apply: (f, k) => { f.xp += 0.08 * k; } },
   64: { name: 'Vagueza', text: tr('Se recupera quieto, pero pega menos'), apply: (f, k) => { f.idleRegen += 0.004 * k; f.team -= 0.03; } },
   65: { name: 'Lance crítico', text: tr('Más críticos y más fuertes'), apply: (f, k) => { f.crit += 0.03 * k; f.critDamage += 0.2 * k; } },
-  66: { name: 'Anti afinidades', text: tr('Menos daño recibido'), apply: (f, k) => { f.shield += 0.03 * k; } },
+  // 2.4 (author): like Carga elemental, a little stronger, but only with techniques that are not of the owner's element
+  66: { name: 'Anti afinidades', text: tr('Efecto elemental más frecuente y más fuerte con técnicas que no son de su elemento'), apply: (f, k, o) => {
+    const e = o?.element ?? '*';
+    f.offElement[e] = (f.offElement[e] ?? 0) + 0.035 * k; f.offElementPower[e] = (f.offElementPower[e] ?? 0) + 0.18 * k;
+  } },
   67: { name: 'Suerte', text: tr('Más objetos raros'), apply: (f, k) => { f.luck += 0.08 * k; } },
   68: { name: 'Gafe', text: tr('Maldice a los rivales que golpea'), apply: (f, k) => { f.curse += 0.06 * k; } },
   69: { name: 'Fuerza veloz', text: tr('Mucha más velocidad'), apply: (f, k) => { f.speed += 0.06 * k; } },
@@ -146,6 +154,11 @@ export function describeFx(f: TalentFx): string {
   if (f.idleRegen) out.push(tr('{sign} de vida por segundo con el capitán quieto', { sign: sign(f.idleRegen, 2) }));
   if (f.elementalPower) out.push(tr('{sign} daño del efecto elemental (base +20%)', { sign: sign(f.elementalPower) }));
   if (f.elemental) out.push(tr('{sign} probabilidad de efecto elemental (máx. {p} en total)', { sign: sign(f.elemental), p: p(CAP_ELEMENTAL) }));
+  for (const [e, v] of Object.entries(f.offElement)) {
+    const el = e === '*' ? tr('su elemento') : tEl(e);
+    if (v) out.push(tr('{sign} probabilidad de efecto elemental con técnicas que no son de {e}', { sign: sign(v), e: el }));
+    if (f.offElementPower[e]) out.push(tr('{sign} daño del efecto elemental con técnicas que no son de {e}', { sign: sign(f.offElementPower[e]), e: el }));
+  }
   if (f.speed) out.push(`${sign(f.speed)} velocidad`);
   if (f.cooldown) out.push(`-${p(f.cooldown, 1)} recarga`);
   if (f.shield) out.push(tr('-{p} daño recibido por el capitán', { p: p(f.shield, 1) }));

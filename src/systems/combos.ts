@@ -33,7 +33,9 @@ export interface ComboDef {
     | 'tormenta-tigre' | 'bestia-trueno' | 'huracan' | 'reaccion' | 'unoparatodos' | 'prime' | 'tripegaso' | 'fenix2' | 'granlobo'
     // 2.0
     | 'lluvia-oscura' | 'lluvia-azufre' | 'triple-amenaza' | 'grito-eden' | 'pinguino3'
-    | 'equipo-definitivo' | 'escena-nocturna' | 'ultimo-recurso' | 'ultimo-recurso-sigma' | 'ultimo-recurso-dragon';
+    | 'equipo-definitivo' | 'escena-nocturna' | 'ultimo-recurso' | 'ultimo-recurso-sigma' | 'ultimo-recurso-dragon'
+    // 2.4
+    | 'trueno-primavera';
   /** Fix 1.12: when several are learnable at once, the higher one is offered first */
   priority: number;
   source: string;
@@ -288,6 +290,10 @@ export const COMBOS: ComboDef[] = [
   { id: 'grito-eden', name: 'Grito del Edén', jp: '', en: '', element: 'Bosque', power: 125,
     needs: [{ player: 'Ryugel Baran', level: 3 }, { player: 'Gandares Baran', level: 5 }], cooldownMs: 7500, effect: 'grito-eden', priority: 8,
     source: 'Escena: youtube ASic9X6-pII. Jugadores (Ruger, es decir Ryugel, y Gandares), elemento Bosque y potencia 125 indicados por el autor.' },
+  // 2.4 (author): Victory Road's combined move of Briar and Raika (never a solo one); VR power 100 at the game's scale
+  { id: 'trueno-primavera', name: 'Trueno de primavera', jp: '春雷', en: 'Spring Thunderclap', element: 'Aire', power: 120,
+    needs: [{ player: 'Raika Shinohara', level: 3 }, { player: 'Briar Bloomhurst', level: 5 }], cooldownMs: 7500, effect: 'trueno-primavera', priority: 8,
+    source: 'Victory Road, «Shunrai» / «Spring Thunderclap» (wiki: técnica de 2 jugadores; inazumo.es: Trueno de Primavera, Aire, potencia 100 → 120 a la escala del juego); escena: vídeo de inazumo.es. Jugadores indicados por el autor. Condición de niveles: diseño de InaZurvivors.' },
   { id: 'pinguino-emperador-3', name: 'Pingüino emperador n.º 3', jp: '皇帝ペンギン3号', en: 'Emperor Penguin No. 3', element: 'Bosque', power: 130,
     needs: [{ player: 'Caleb Stonewall', level: 3 }, { player: 'David Samford', level: 3 }, { player: 'Jude Sharp', level: 5 }], cooldownMs: 8500, effect: 'pinguino3', priority: 9,
     source: 'Escena: youtube JXrTNXuHQrU (desde 0:12). Jugadores indicados por el autor (Caleb, David y Jude). Elemento y potencia: diseño de InaZurvivors.' },
@@ -302,7 +308,7 @@ export const COUNTERPARTS: Record<string, string[]> = {
   'Xavier Foster': ['Xene', 'Jordan + Xavier'], // 1.88 (author): Kira Hiroto is another character
   // special footballer (data/special_players.json): Axel in his Okinawa hoodie
   'Axel Blaze': ['Axel Blaze Encapuchado'],
-  'Mark Evans': ['Mark Evans Adulto'], // 1.88 (bug report): the same character as Mark (identity.ALIASES), so he plays Mark's part too
+  'Mark Evans': ['Mark Evans Adulto', 'Mark Evans Mayor'], // 1.88 (bug report): the same character as Mark (identity.ALIASES), so he plays Mark's part too
   // 1.76: their Miximax fusions also count for Zero Magnum and La Aurora
   'Bai Long': ['Bailong + Zhuge', 'Bailong + Victor', 'Tezcat + Bailong'],
   'Tezcat': ['Arion + Tezcat', 'Tezcat + Bailong'],

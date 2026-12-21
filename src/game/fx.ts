@@ -26,6 +26,8 @@ const KW: [RegExp, FxStyle][] = [
   [/divin|celest|sagrad|dios|ángel|angel|luz|estrella|planet|orbe|glorios|inocente|pluma|reinos/i, 'energia'],
 ];
 const ELEMENT_STYLE: Record<string, FxStyle> = { Fuego: 'fuego', Aire: 'viento', Bosque: 'bosque', 'Montaña': 'tierra', Neutro: 'energia' };
+/** 2.4: the element a hit's style comes from (Anti afinidades); lightning and shadow are no element's */
+export const STYLE_ELEMENT: Partial<Record<FxStyle, string>> = { fuego: 'Fuego', viento: 'Aire', hielo: 'Aire', bosque: 'Bosque', tierra: 'Montaña', energia: 'Neutro' };
 
 export function fxStyle(t: Pick<Technique, 'name' | 'element'>): FxStyle {
   for (const [rx, s] of KW) if (rx.test(t.name)) return s;

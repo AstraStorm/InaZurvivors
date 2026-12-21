@@ -45,8 +45,7 @@ import { CLUB_CHEMISTRY, kitBonus } from '../systems/kitBonus';
 import { squadPotential } from '../systems/synergy';
 import { championsTable, recordTriumph } from '../systems/hallOfFame';
 import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, DISCORD_PATH, DISCORD_URL, KOFI_URL, NEXT_RELEASE, PUBLIC_RELEASES, PUBLIC_VERSION, releaseByVersion, TIKTOK_30_URL, TIKTOK_DUEL_URL, TIKTOK_PATH, TIKTOK_URL, VERSION_LABEL } from '../data/release';
-/** 3.4: the Victory Road machine opens; until then the carousel announces it */
-const VR_OPEN = '2026-12-22T12:00:00+01:00';
+import { vrIsNew, vrLeftMs, vrOpen } from '../systems/vrEvent';
 /** the My Hero Academia «Próximamente» banner, until its own release */
 const BNH_SOON_END = '2027-01-07T12:00:00+01:00';
 /** the InaZurvivors x Inazuma Rogue announcement (author: 1 January, provisional) */
@@ -276,6 +275,8 @@ export class App {
     if (sendokaiUpcoming(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== 'sendokai' || !!save.owned[String(p.id)]);
     // InaZurvivors x GTA VI: shown before it opens (the presentation), but nobody can sign them until then
     if (gtaUpcoming(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== 'gta' || !!save.owned[String(p.id)]);
+    // 3.4 (author: «los jugadores no se pueden obtener hasta mañana»): Victory Road's ten, until its machine opens
+    if (!vrOpen(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== 'vr' || !!save.owned[String(p.id)]);
     // 3.0 (author: «la fecha es para el 25 de noviembre»): the Alius don't exist until the Altar opens
     if (!aliusOpen(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== ALIUS_EXCLUSIVE || !!save.owned[String(p.id)]);
     // 2.02 (author): «próximamente» footballers are a secret: nowhere in the game until they are owned
@@ -1777,7 +1778,10 @@ export class App {
     if (+now < Date.parse(ROGUE_SOON_END)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 1 DE ENERO'), title: tr('InaZurvivors x Inazuma Rogue'), text: tr('Colaboración con Inazuma Rogue el 1 de enero (fecha provisional).'),
       cta: tr('Ver el teaser'), color: '#7ad83a', tag: tr('MUY PRONTO'), art: `<span class="m5-full m5-full-rogue"><img class="m5-full-bg" src="art/rogue/banner.webp" alt=""><span class="m5-full-logos"><img src="art/logo/logo.png" alt="InaZurvivors"><i>×</i><img src="art/rogue/logo.webp" alt="Inazuma Rogue"></span></span>`,
       act: () => this.devlog('teaser-inazuma-rogue') });
-    if (+now < Date.parse(VR_OPEN)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 22 DIC 12:00'), title: tr('InaZurvivors 3.4 · Victory Road'), text: tr('Diez futbolistas de Victory Road con su propia máquina, Niké y el Animador como Espíritus Guerreros y Destin de entrenador. Faltan {x1}.', { x1: this.leftText(Date.parse(VR_OPEN) - +now) }),
+    if (vrIsNew(now)) slides.unshift({ kicker: tr('NUEVO · VICTORY ROAD'), title: tr('InaZurvivors 3.4 · Victory Road'), text: tr('Los diez futbolistas de Victory Road ya están en su máquina, con Niké y el Animador como Espíritus Guerreros y Destin de entrenador.'),
+      cta: tr('¡Fichar ahora!'), color: '#19c3b4', tag: tr('NUEVO'), art: `<span class="m5-full m5-full-vr"><img class="m5-full-bg" src="art/vr/banner.webp" alt=""></span>`,
+      act: () => { this.gachaBanner = 'vr'; this.gacha(); } });
+    if (!vrOpen(now)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 22 DIC 12:00'), title: tr('InaZurvivors 3.4 · Victory Road'), text: tr('Diez futbolistas de Victory Road con su propia máquina, Niké y el Animador como Espíritus Guerreros y Destin de entrenador. Faltan {x1}.', { x1: this.leftText(vrLeftMs(now)) }),
       cta: tr('Ver la noticia'), color: '#19c3b4', tag: '3.4', art: `<span class="m5-full m5-full-vr"><img class="m5-full-bg" src="art/vr/banner.webp" alt=""></span>`,
       act: () => this.devlog('version-3.4') });
     return slides;
@@ -7714,7 +7718,7 @@ export class App {
     const reps = Array.from({ length: Math.max(4, d.techniques.length) }, (_, i) => d.techniques[i]); // GO players can know more than 4
     return `<div class="panel detail r-${d.rarity}${isHero(this.save, d.id) ? ' is-hero' : ''}" style="--rc:${RARITY_COLOR[d.rarity]}"><div class="art">${this.mug(d.id, 128)}${charCanvas(d.id, 3, 12)}</div><div>
       <h3>${esc(d.name)}${d.nickname && d.nickname !== d.name ? ` “${esc(d.nickname)}”` : ""} ${this.rar(d)} ${this.elem(d)}</h3>
-      <div class="note">${POS_LABEL[d.position]} · ${esc(d.teams.filter((t) => (this.m.mainTeams ?? []).includes(t)).slice(0, 5).map(teamLabel).join(', ') || (d.exclusive === 'bluelock' ? tr('Colaboración InaZurvivors x BlueLock') : d.exclusive === 'sendokai' ? tr('Colaboración InaZurvivors x Desafío Sendokai') : d.exclusive === 'gta' ? tr('Colaboración InaZurvivors x GTA VI') : d.exclusive === 'evento' ? tr('Colaboración · Banner de agradecimiento') : tr('Jugador de Fichatrón / Ojeador')))}${(() => { const sg = [...new Set(d.teams.map(sagaOf).filter(Boolean))]; return sg.length ? ` · Saga: ${esc(sg.join(', '))}` : ''; })()}</div>
+      <div class="note">${POS_LABEL[d.position]} · ${esc(d.teams.filter((t) => (this.m.mainTeams ?? []).includes(t)).slice(0, 5).map(teamLabel).join(', ') || (d.exclusive === 'bluelock' ? tr('Colaboración InaZurvivors x BlueLock') : d.exclusive === 'vr' ? 'Victory Road' : d.exclusive === 'sendokai' ? tr('Colaboración InaZurvivors x Desafío Sendokai') : d.exclusive === 'gta' ? tr('Colaboración InaZurvivors x GTA VI') : d.exclusive === 'evento' ? tr('Colaboración · Banner de agradecimiento') : tr('Jugador de Fichatrón / Ojeador')))}${(() => { const sg = [...new Set(d.teams.map(sagaOf).filter(Boolean))]; return sg.length ? ` · Saga: ${esc(sg.join(', '))}` : ''; })()}</div>
       ${o ? `<p><button class="btn small blue" data-compare="${d.id}">${this.compareWith === d.id ? tr('Elige otro futbolista para comparar…') : tr('⇄ Comparar con otro')}</button></p>` : ''}
       ${o ? this.starPanel(d) : ''}
       ${o && (nextStep(this.save, d) || isHero(this.save, d.id) || championOf(this.save, d.id)) ? `<p><button class="btn ${nextStep(this.save, d) ? 'big' : 'blue'}" data-ascend="${d.id}">${!nextStep(this.save, d) ? (championOf(this.save, d.id) ? tr('★ Ver {x1}', { x1: CHAMPION_LABEL[championOf(this.save, d.id)] }) : tr('★ Ver HÉROE')) : nextStep(this.save, d)!.step === 'campeon' ? `♛ ${CHAMPION_LABEL[championOf(this.save, d.id) + 1]} (${sparesOf(this.save, d.id)}/${nextStep(this.save, d)!.cost})` : nextStep(this.save, d)!.step === 'estrella' ? tr('★ Estrella de héroe ({sparesOf}/{x1})', { sparesOf: sparesOf(this.save, d.id), x1: nextStep(this.save, d)!.cost }) : tr('▲ Ascensión ({sparesOf}/{x1})', { sparesOf: sparesOf(this.save, d.id), x1: nextStep(this.save, d)!.cost })}</button></p>` : ''}
@@ -7977,6 +7981,8 @@ export class App {
     if (this.gachaBanner === 'sendokai' && !sdOpen) this.gachaBanner = 'ff'; // 2.9: InaZurvivors x Desafío Sendokai, the same
     if (this.gachaBanner === 'gta' && !gtOpen) this.gachaBanner = 'ff'; // InaZurvivors x GTA VI, the same
     if (this.gachaBanner === 'comunidad' && !cmOpen) this.gachaBanner = 'ff'; // the Banner de la comunidad, its week
+    const vrIsOpen = vrOpen(serverNow());
+    if (this.gachaBanner === 'vr' && !vrIsOpen) this.gachaBanner = 'ff'; // 3.4: Victory Road, from the 22nd at 12:00
     const banner = BANNERS[this.gachaBanner];
     const collab = banner.id === 'bluelock' || banner.id === 'sendokai' || banner.id === 'gta' ? banner.id : null;
     const ev = banner.id === 'evento' || !!collab, wallet = ev ? this.save.eventTokens ?? 0 : this.save.tokens, unit = ev ? tr('fichas de evento') : 'fichas';
@@ -7988,7 +7994,7 @@ export class App {
     const each = perPlayerOdds(pool, banner.id, hot);
     const price = bannerPrice(pool, banner.id); // Fix 1.31: by how many Míticos the machine holds
     const PULL_COST = price.cost, MULTI_COST = price.multiCost, HUNDRED_COST = MULTI_COST * 10; // 2.01: ×100 = ten ×10
-    const tabs = BANNER_ORDER.filter((b) => (b !== 'evento' || thanksOpen) && (b !== 'bluelock' || blOpen) && (b !== 'sendokai' || sdOpen) && (b !== 'gta' || gtOpen) && (b !== 'comunidad' || cmOpen)).map((b) => {
+    const tabs = BANNER_ORDER.filter((b) => (b !== 'evento' || thanksOpen) && (b !== 'bluelock' || blOpen) && (b !== 'sendokai' || sdOpen) && (b !== 'gta' || gtOpen) && (b !== 'comunidad' || cmOpen) && (b !== 'vr' || vrIsOpen)).map((b) => {
       const bp = bannerPool(this.m.roster, b, this.gachaTeam);
       const pr = b === 'equipo' ? { cost: BANNERS.equipo.cost } : bannerPrice(bp, b);
       const star = featured(bp, 1)[0]; // v1.4: each machine shows its best player
@@ -8018,8 +8024,8 @@ export class App {
       ${gtOpen && banner.id !== 'gta' ? `<button class="pn-eventcta bl-cta gta-cta" id="gtev"><span class="th-faces">${GTA_EVENT.players.map((id) => this.mug(id, 40)).join('')}</span><span><small>${tr('COLABORACIÓN · TERMINA EN {x1}', { x1: this.leftText(gtaLeftMs(serverNow())) })}</small><b>${tr('InaZurvivors x GTA VI')}</b><em>${tr('Jason y Lucia, Míticos · {cost} fichas de evento la tirada', { cost: GTA_EVENT.cost })}</em></span></button>` : ''}
       ${sdOpen && banner.id !== 'sendokai' ? `<button class="pn-eventcta bl-cta sd-cta" id="sdev"><span class="th-faces">${SENDOKAI_EVENT.players.map((id) => this.mug(id, 40)).join('')}</span><span><small>${tr('COLABORACIÓN · TERMINA EN {x1}', { x1: this.leftText(sendokaiLeftMs(serverNow())) })}</small><b>${tr('InaZurvivors x Desafío Sendokai')}</b><em>${tr('Los cinco Sen-Kuns y Tampo de entrenador · {cost} fichas de evento la tirada', { cost: SENDOKAI_EVENT.cost })}</em></span></button>` : ''}
       ${eventActive(serverNow()) ? `<button class="pn-eventcta" id="pnevent"><span class="pn-cta-art">${pennantSvg('supernova', 44)}</span><span><small>${tr('EVENTO · TERMINA EN {x1}', { x1: this.eventLeftText(serverNow()) })}</small><b>${tr('Banners de leyenda')}</b><em>${tr('Se paga con monedas · Mítico al 3%')}</em></span></button>` : ''}
-      ${this.m.vrTeaser?.length ? `<button class="pn-eventcta vr-cta" id="vrsoon"><span class="th-faces">${this.m.vrTeaser.slice(0, 5).map((p) => this.vrMug(p, 40)).join('')}</span><span><small>${tr('PRÓXIMAMENTE')}</small><b>Victory Road</b><em>${tr('{n} futbolistas · todavía no se pueden fichar', { n: this.m.vrTeaser.length })}</em></span></button>` : ''}
-      <div class="banner-tabs">${tabs}${this.m.vrTeaser?.length ? `<button class="banner-tab bt4 bt-soon" data-vrsoon style="--bc:#19c3b4"><i class="bt-hot">${tr('MUY PRONTO')}</i><span class="bt-art">${this.vrMug(this.m.vrTeaser[0], 64)}</span>
+      ${this.m.vrTeaser?.length && !vrIsOpen ? `<button class="pn-eventcta vr-cta" id="vrsoon"><span class="th-faces">${this.m.vrTeaser.slice(0, 5).map((p) => this.vrMug(p, 40)).join('')}</span><span><small>${tr('PRÓXIMAMENTE')}</small><b>Victory Road</b><em>${tr('{n} futbolistas · todavía no se pueden fichar', { n: this.m.vrTeaser.length })}</em></span></button>` : ''}
+      <div class="banner-tabs">${tabs}${this.m.vrTeaser?.length && !vrIsOpen ? `<button class="banner-tab bt4 bt-soon" data-vrsoon style="--bc:#19c3b4"><i class="bt-hot">${tr('MUY PRONTO')}</i><span class="bt-art">${this.vrMug(this.m.vrTeaser[0], 64)}</span>
         <span class="bt-tx"><b>Victory Road</b><small>${esc(this.m.vrTeaser.filter((p) => p.rarity === 'leyenda').map((p) => p.nickname).join(', '))}…</small></span><em class="bt-price">${uiIcon('lock')}</em></button>` : ''}</div>
       <div class="banner-head bh4${collab ? ' bh-bl' : ''}${collab === 'sendokai' ? ' bh-sd' : ''}" style="--bc:${banner.color}"><div class="bh-tx"><small>${collab ? tr('COLABORACIÓN') : tr('MÁQUINA')}</small>${collab ? this.collabLogo(collab) : `<b>${esc(banner.label)}</b>`}<span>${tr('{tagline} · {poolLength} futbolistas', { tagline: esc(banner.tagline), poolLength: pool.length })}</span> ${teamSel}
           <div class="bh-chips"><span>${uiIcon('capsule')}×1 · <b>${PULL_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×10 · <b>${MULTI_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×100 · <b>${HUNDRED_COST}</b>${ev ? tr(' de evento') : ''}</span>${ev ? `<span>${tr('Termina en')} <b>${this.leftText(banner.id === 'bluelock' ? bluelockLeftMs(serverNow()) : banner.id === 'sendokai' ? sendokaiLeftMs(serverNow()) : banner.id === 'gta' ? gtaLeftMs(serverNow()) : thanksLeftMs(serverNow()))}</b></span>` : ''}<span class="ok">${tr('×10: Épico o mejor asegurado')}</span>${hot ? `<span class="hot">${tr('★ Destacada hoy: Épico ×{x1} · Legendario, Mítico y Leyenda ×{x2}', { x1: String(FEATURED_BOOST.epico).replace('.', ','), x2: String(FEATURED_BOOST.legendario).replace('.', ',') })}</span>` : ''}</div>

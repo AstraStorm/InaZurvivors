@@ -214,6 +214,9 @@ export const AURA_BONDS: AuraBond[] = [
     source: 'Técnica combinada indicada por el autor (2.0).' },
   { a: 1541, aName: 'Caleb Stonewall', b: 1542, bName: 'David Samford', kind: 'tecnica', reason: tr('Con Jude lanzan Pingüino emperador n.º 3.'), combos: ['pinguino-emperador-3'],
     source: 'Técnica combinada indicada por el autor (2.0).' },
+  // 2.4 (author): Victory Road's pair
+  { a: 900502, aName: 'Briar Bloomhurst', b: 900503, bName: 'Raika Shinohara', kind: 'tecnica', reason: tr('Juntos lanzan Trueno de primavera.'), combos: ['trueno-primavera'],
+    source: 'Técnica combinada de Victory Road (Shunrai), indicada por el autor (2.4).' },
   // author (2026-11-10): footballers very close in the anime and the games are compatible (20%)
   { a: 10, aName: 'Axel Blaze', b: 100343, bName: 'Julia Blaze', kind: 'familia', reason: tr('Hermanos: Axel juega por Julia desde que ella se recuperó del accidente.'),
     source: 'Wiki de Inazuma Eleven (fandom), «Gouenji Yuuka»; anime Inazuma Eleven.' },

@@ -19,7 +19,7 @@ describe('2.0 Espíritus Guerreros', () => {
       seen.add(h.id);
       if (m) expect(ROSTER_FIXES[h.id]?.nombre ?? m.roster.find((p) => p.id === h.id)?.name, `${k.name}: ${h.name}`).toBe(h.name); // as the game shows it
     }
-    expect(KESHINS).toHaveLength(19); // 2.0: Lancelot joined the nine, then Jmet, Huargo, Glenr and Eris; 2.1 Papelín, Zodíaco, Evera, Demogorgo and Atenea
+    expect(KESHINS).toHaveLength(21); // 2.0: Lancelot joined the nine, then Jmet, Huargo, Glenr and Eris; 2.1 Papelín, Zodíaco, Evera, Demogorgo and Atenea; 2.4 Niké and Animador
   });
 
   it('a new technique id is never one a footballer already has (Surtur shares Tormenta de fuego on purpose)', () => {

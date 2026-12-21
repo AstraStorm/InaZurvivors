@@ -16,7 +16,7 @@ import type { TalentFx } from './talents';
 import { tr } from '../i18n/i18n';
 import { tEl } from '../i18n/data';
 
-export type KeshinId = 'apolo' | 'atenea' | 'azote_negro' | 'chione' | 'demogorgo' | 'eris' | 'evera' | 'glenr' | 'grandius' | 'guiverno_blanco' | 'huargo' | 'jmet' | 'lancelot' | 'magister' | 'musashi' | 'papelin' | 'pegaso' | 'surtur' | 'zodiaco';
+export type KeshinId = 'animador' | 'apolo' | 'atenea' | 'azote_negro' | 'chione' | 'demogorgo' | 'eris' | 'evera' | 'glenr' | 'grandius' | 'guiverno_blanco' | 'huargo' | 'jmet' | 'lancelot' | 'magister' | 'musashi' | 'nike' | 'papelin' | 'pegaso' | 'surtur' | 'zodiaco';
 
 /** how many boys and girls are on the pitch, their Auras included (author) — «Grito de guerra», «Gatas salvajes» */
 export interface TeamGenders { male: number; female: number }
@@ -179,6 +179,23 @@ export const KESHINS: KeshinDef[] = [
     tech: tech(990015, tr('Prisión escarlata'), 'Montaña', 'tiro', 130, tr('Zodíaco alza su garra y el balón queda encerrado en un cristal rojo que sale disparado: donde cae, cada rival de alrededor queda preso en su propio cristal escarlata (los jefes solo se frenan) y todos estallan a la vez.')),
     passive: { name: tr('Energía oscura'), game: tr('Una oscura energía dirige sus disparos.'),
       text: (k) => tr('+{x1} daño de los tiros y {x2} de probabilidad de maldecir al rival para todo el equipo', { x1: pct(0.04 * k), x2: pct(0.03 * k) }), apply: (f, k) => { addType(f, 'tiro', 0.04 * k); f.curse += 0.03 * k; } } },
+  // 2.4 (author): Niké, Mágico gigante (inazuma.fandom: fire, shot, «Tornado de fuego meteoro V», Victory Road), Harper
+  // Evans's. Its passive in the game, «cuando un jugador de otro elemento está cerca, AT propio de tiro +20%», here plain
+  // stronger shots for the team; the name is ours, from its description («fuego puro y cero piedad»)
+  { id: 'nike', name: tr('Niké'), title: tr('Niké, Mágico gigante'), element: 'Fuego', type: 'tiro', color: '#ff5a1f',
+    holders: [{ id: 900507, name: 'Harper Evans' }],
+    tech: tech(990019, tr('Tornado de fuego meteoro V'), 'Fuego', 'tiro', 130, tr('Niké surge de una espiral de fuego y ruge; el tirador salta dentro de un tornado de llamas, remata de chilena y el balón cae como un meteoro envuelto en rayos sobre el grupo más grande de rivales: los manda a volar y deja un cráter que sigue ardiendo.')),
+    passive: { name: tr('Fuego sin piedad'), game: tr('Cuando un jugador de otro elemento está cerca, sube el poder de sus tiros.'),
+      text: (k) => tr('+{x1} daño de los tiros de todo el equipo', { x1: pct(0.06 * k) }), apply: (f, k) => addType(f, 'tiro', 0.06 * k) } },
+  // 2.4 (author): Animador (inazuma.fandom «Animador», Entertainer: forest, dribble, «Carnaval centelleante» = Sunrise
+  // Carnival, power 100 in Victory Road -> 125 like every spirit dribble here), Cedric Freud's. Its passive in the game,
+  // «valor de foco +10% para jugadores de distintas posiciones», here stronger dribbles for the team; the name is ours,
+  // from its description («vive para difundir alegría»)
+  { id: 'animador', name: tr('Animador'), title: tr('Animador'), element: 'Bosque', type: 'regate', color: '#4ee05a',
+    holders: [{ id: 900506, name: 'Cedric Freud' }],
+    tech: tech(990020, tr('Carnaval centelleante'), 'Bosque', 'regate', 125, tr('Amanece sobre el campo y el Animador surge riendo detrás del regateador; hace malabares con sus aros mientras unas cartas verdes giran a su alrededor y luego las lanza en abanico: estallan en estrellas y confeti, golpean a todos los rivales de delante y los dejan deslumbrados.')),
+    passive: { name: tr('Alegría contagiosa'), game: tr('Valor de foco +10% para jugadores de distintas posiciones.'),
+      text: (k) => tr('+{x1} daño de los regates de todo el equipo', { x1: pct(0.06 * k) }), apply: (f, k) => addType(f, 'regate', 0.06 * k) } },
 ];
 
 /** (author) every spirit's colour goes by its affinity: the menus, the frames, the ult banner and its ring all use it */

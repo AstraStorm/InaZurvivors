@@ -35,4 +35,6 @@ export const EN_TALENTS: Record<string, string> = {
   'Manto de Nochebuena': 'Christmas Eve Mantle', 'Reparto de regalos': 'Gift Delivery', 'Robo de la estrella': 'Star Heist', 'Carbón de medianoche': 'Midnight Coal',
   'Cinta de envolver': 'Wrapping Tape', 'Rebote del taller': 'Workshop Bounce', 'Aliento de canela': 'Cinnamon Breath', 'Colmillo de jengibre': 'Gingerbread Fang',
   'Nariz guía': 'Guiding Nose', 'Al tercer compás': 'On the Third Beat', 'Regalo reservado': 'Saved Gift', 'Aguafiestas': 'Party Pooper', 'Yo no he sido': "Wasn't Me", 'Recién horneado': 'Fresh from the Oven',
+  // 3.4 Victory Road (mine, for the author to review; Carnaval centelleante: the wiki's official names)
+  "Destello de fuerza": "Power Flash", "Tiro remolino": "Whirl Shot", "Gracia Glacial": "Glacial Grace", "Deflectores divinos": "God Fingers", "Espada Solar": "Sunshine Blade", "Gran resplandor": "Overglow", "Fórmula de bloqueo": "The Matrix", "Tornado de fuego meteoro": "Meteoric Fire Tornado", "Remate Bahamut": "Bahamut Crash", "Trueno celestial": "Sky Thunder", "Trueno de primavera": "Spring Thunderclap", "Tornado de fuego meteoro V": "Meteoric Fire Tornado V", "Carnaval centelleante": "Dazzling Carnival",
 };

@@ -1226,8 +1226,9 @@ export function whiteHurricaneShot(scene: S, ball: Img, lv: number) {
 
 // combos added in this batch
 export type Combo189 = 'tormenta-tigre' | 'bestia-trueno' | 'huracan' | 'reaccion' | 'unoparatodos' | 'prime' | 'tripegaso' | 'fenix2' | 'granlobo'
-  | 'lluvia-oscura' | 'lluvia-azufre' | 'triple-amenaza' | 'grito-eden' | 'pinguino3'; // 2.0
-export const COMBO189: ReadonlySet<string> = new Set(['tormenta-tigre', 'bestia-trueno', 'huracan', 'reaccion', 'unoparatodos', 'prime', 'tripegaso', 'fenix2', 'granlobo', 'lluvia-oscura', 'lluvia-azufre', 'triple-amenaza', 'grito-eden', 'pinguino3']);
+  | 'lluvia-oscura' | 'lluvia-azufre' | 'triple-amenaza' | 'grito-eden' | 'pinguino3' // 2.0
+  | 'trueno-primavera'; // 2.4
+export const COMBO189: ReadonlySet<string> = new Set(['tormenta-tigre', 'bestia-trueno', 'huracan', 'reaccion', 'unoparatodos', 'prime', 'tripegaso', 'fenix2', 'granlobo', 'lluvia-oscura', 'lluvia-azufre', 'triple-amenaza', 'grito-eden', 'pinguino3', 'trueno-primavera']);
 export function combo189Charge(scene: S, e: Combo189, who: P[], x: number, y: number, lv: number, ms: number) {
   const L = 4 + lv;
   if (e === 'tormenta-tigre') tigerStormCharge(scene, who, x, y, L, ms);
@@ -1244,6 +1245,7 @@ export function combo189Charge(scene: S, e: Combo189, who: P[], x: number, y: nu
   else if (e === 'triple-amenaza') tripleThreatCharge(scene, who, x, y, L, ms);
   else if (e === 'grito-eden') edenCharge(scene, who, x, y, L, ms);
   else if (e === 'pinguino3') penguin3Charge(scene, who, x, y, L, ms);
+  else if (e === 'trueno-primavera') springThunderCharge(scene, x, y, L, ms);
 }
 export function combo189Shot(scene: S, e: Combo189, ball: Img, lv: number) {
   const L = 4 + lv;
@@ -1259,6 +1261,7 @@ export function combo189Shot(scene: S, e: Combo189, ball: Img, lv: number) {
   else if (e === 'triple-amenaza') tripleThreatShot(scene, ball, L);
   else if (e === 'grito-eden') edenShot(scene, ball, L);
   else if (e === 'pinguino3') penguin3Shot(scene, ball, L);
+  else if (e === 'trueno-primavera') springThunderShot(scene, ball, L);
 }
 
 // ================================================================ 2.0 (author): five more, from their scenes on YouTube
@@ -1439,4 +1442,53 @@ export function penguin3Shot(scene: S, ball: Img, lv: number) {
     }
     g.fillStyle(E_WHITE, 1).fillCircle(bx, by, r * 0.6);
   }, (x, y) => burst(scene, x, y, 520, [E_PINK, E_WHITE, E_SKY], 34 + lv * 2));
+}
+
+// ================================================================ 2.4 (author): Trueno de primavera, Briar and Raika's
+//   (Victory Road «Spring Thunderclap», inazumo.es clip): one sends the ball up wrapped in a white whirl of wind, the
+//   other leaps after it through white rings; it catches fire as a golden ball in an orange ring, sinks into a violet
+//   spiral, a cloud of dust and grey storm crackling with violet lightning rolls out, and a huge violet bolt comes down.
+export function springThunderCharge(scene: S, x: number, y: number, lv: number, ms: number) {
+  const R = 16 + lv;
+  play(scene, x, y - 40, AIR + 2, ms, (g, k, t) => {
+    if (k < 0.45) { // the white whirl of wind lifting the ball, its rings widening
+      const q = k / 0.45;
+      for (let i = 0; i < 5; i++) { const ph = t * 10 + i * 1.25; g.lineStyle(5 - i * 0.6, i % 2 ? 0xcfe8ff : E_WHITE, 0.85).beginPath().arc(0, -q * 20, R * (0.5 + i * 0.3) * (0.6 + q), ph, ph + 2.4).strokePath(); }
+      g.fillStyle(E_WHITE, 0.95).fillCircle(0, -q * 20, R * 0.45);
+      return;
+    }
+    if (k < 0.75) { // the golden ball of fire in its orange ring
+      const q = (k - 0.45) / 0.3;
+      g.lineStyle(5, 0xff8a1a, 0.9).strokeEllipse(0, -20, R * 3.2 * (0.7 + q * 0.3), R * 1.4 * (0.7 + q * 0.3));
+      g.fillStyle(0xff8a1a, 0.5).fillCircle(0, -20, R * 1.2);
+      g.fillStyle(E_GOLD, 1).fillCircle(0, -20, R * 0.8);
+      g.fillStyle(E_WHITE, 0.9).fillCircle(0, -20, R * 0.4);
+      return;
+    }
+    const q = (k - 0.75) / 0.25; // it sinks into the violet spiral
+    for (let i = 0; i < 7; i++) { const ph = -t * 12 + i * 0.9; g.lineStyle(5 - i * 0.5, i % 2 ? 0x4a10a0 : E_VIOLET, 0.9).beginPath().arc(0, -20, R * (0.3 + i * 0.2) * (1.2 - q * 0.5), ph, ph + 2.8).strokePath(); }
+    g.fillStyle(E_MAGENTA, 0.9).fillCircle(0, -20, R * 0.45);
+  }, true);
+}
+export function springThunderShot(scene: S, ball: Img, lv: number) {
+  const r = 11 + lv * 0.5;
+  ride(scene, ball, (g, bx, by, ang, t) => { // the ball inside a rolling cloud of dust and storm, violet lightning in it
+    for (let i = 0; i < 6; i++) {
+      const d = 18 + i * 22, wob = Math.sin(t * 9 + i) * 6;
+      g.fillStyle(i < 2 ? 0xc8a878 : E_GREY, 0.5 - i * 0.05).fillCircle(bx - Math.cos(ang) * d - Math.sin(ang) * wob, by - Math.sin(ang) * d + Math.cos(ang) * wob, r * (1.4 + i * 0.35));
+    }
+    if (((t * 14) | 0) % 2) for (let i = 0; i < 2; i++) zig(g, bx - Math.cos(ang) * (30 + i * 40), by - Math.sin(ang) * (30 + i * 40), bx - Math.cos(ang) * (60 + i * 40) + Math.sin(ang) * 18, by - Math.sin(ang) * (60 + i * 40) - Math.cos(ang) * 18, 2.5, E_MAGENTA, 0.95, t * 10 + i);
+    g.fillStyle(E_VIOLET, 0.6).fillCircle(bx, by, r * 1.3);
+    g.fillStyle(E_WHITE, 1).fillCircle(bx, by, r * 0.75);
+  }, (x, y) => {
+    // the huge violet bolt coming down on the spot, then the blast
+    play(scene, x, y, AIR + 3, 520, (g, k, t) => {
+      const a = 1 - k, H = 360, w = (26 + lv * 2) * (1 - k * 0.6);
+      g.fillStyle(E_VIOLET, 0.55 * a).fillTriangle(-w * 1.6, -H, w * 1.6, -H, 0, 0);
+      g.fillStyle(E_MAGENTA, 0.8 * a).fillTriangle(-w, -H, w, -H, 0, 0);
+      g.fillStyle(E_WHITE, 0.95 * a).fillTriangle(-w * 0.35, -H, w * 0.35, -H, 0, 0);
+      if (((t * 20) | 0) % 2) for (let i = 0; i < 3; i++) zig(g, (i - 1) * w, -H * 0.7, (i - 1) * 4, 0, 2.5, E_WHITE, a, t * 10 + i);
+    }, true);
+    burst(scene, x, y, 600, [E_VIOLET, E_MAGENTA, E_WHITE], 40 + lv * 2);
+  }, true);
 }
