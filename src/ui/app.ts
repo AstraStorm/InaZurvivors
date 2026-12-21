@@ -45,6 +45,12 @@ import { CLUB_CHEMISTRY, kitBonus } from '../systems/kitBonus';
 import { squadPotential } from '../systems/synergy';
 import { championsTable, recordTriumph } from '../systems/hallOfFame';
 import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, DISCORD_PATH, DISCORD_URL, KOFI_URL, NEXT_RELEASE, PUBLIC_RELEASES, PUBLIC_VERSION, releaseByVersion, TIKTOK_30_URL, TIKTOK_DUEL_URL, TIKTOK_PATH, TIKTOK_URL, VERSION_LABEL } from '../data/release';
+/** 3.4: the Victory Road machine opens; until then the carousel announces it */
+const VR_OPEN = '2026-12-22T12:00:00+01:00';
+/** the My Hero Academia «Próximamente» banner, until its own release */
+const BNH_SOON_END = '2027-01-07T12:00:00+01:00';
+/** the InaZurvivors x Inazuma Rogue announcement (author: 1 January, provisional) */
+const ROGUE_SOON_END = '2027-01-01T12:00:00+01:00';
 import { allNews, latestNewsId, NEWS_KIND_LABEL, type NewsItem, type NewsKind } from '../data/news';
 /** Fix 1.32: news text: escaped, **bold** allowed */
 const newsText = (t: string) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
@@ -1709,10 +1715,8 @@ export class App {
     if (eventActive(now)) slides.push({ kicker: tr('EVENTO'), title: tr('Banners de leyenda'), text: tr('Banners y marcos de perfil por tiempo limitado.'), cta: tr('Ver el evento'), color: '#ffd84a', tag: tr('EVENTO'), art: `<span class="m5-big m5-mis">${this.misArt('event')}</span>`, act: () => this.pennantEvent() });
     if (this.byId.has(ROAD_PRIZE_ID)) slides.push({ kicker: tr('MODO DESAFÍO'), title: tr('Road to Fútbol Frontier'), text: tr('Gana en Máxima y llévate a Noah Froste.'), cta: tr('Jugar el camino'), color: '#ff8a2a', tag: tr('EXCLUSIVO'),
       art: art([ROAD_PRIZE_ID], 160), act: () => this.roadScreen() });
-    slides.push({ kicker: tr('NUEVO · CLANES'), title: tr('Juegos del Clan'), text: this.save.clanSeen ? tr('{clanSeenName}: 1 partida al día en la Colina de los Cerezos. Premios cada lunes.', { clanSeenName: this.save.clanSeen.name }) : tr('Funda o únete a un clan, jugad 1 partida al día cada uno y ganad premios cada semana.'),
-      cta: this.save.clanSeen ? tr('Jugar por el clan') : tr('Ver los clanes'), color: '#3fd07a', tag: tr('NUEVO'), art: `<span class="m5-big">${uiIcon('team')}</span>`, act: () => void this.clanScreen(this.save.clanSeen ? 'juegos' : undefined) });
-    slides.push({ kicker: tr('NUEVO · COMUNIDAD'), title: tr('Crea tu tierlist'), text: tr('Ordena a tus futbolistas favoritos de S a D y publícala: todo el mundo la verá en el menú.'), cta: tr('Crear la mía'), color: '#ff4f6a', tag: tr('NUEVO'),
-      art: `<span class="m5-tiers">${TIERS.map((k) => `<i style="--tc:${TIER_COLOR[k]}">${k}</i>`).join('')}</span>`, act: () => { this.tierTab = 'crear'; this.tierlistScreen(); } });
+    // 3.4 (author: «puedes quitar ... juegos del clan»): the Juegos del Clan slide is gone
+    // 3.4 (author: «puedes quitar ... crea tu tierlist»): the tierlist slide is gone
     if (news) slides.push({ kicker: `NOTICIAS · ${VERSION_LABEL}`, title: news.title, text: news.summary, cta: tr('Leer más'), color: '#4fb3ff', tag: this.save.devlogSeen !== newsKey() ? tr('NUEVO') : undefined,
       art: `<span class="m5-big">${uiIcon('news')}</span>`, act: () => this.devlog() });
     // 2.0 (author) opened the carousel with the update's slide; 3.3 (author: «que deje de salir el anuncio de la 2.0 arriba»): gone
@@ -1733,10 +1737,7 @@ export class App {
     const sq = slides.findIndex((x) => x.kicker.includes(tr('SECTOR QUINTO')));
     if (sq > 0) slides.splice(this.save.sector?.side ? 1 : 0, 0, ...slides.splice(sq, 1));
     // 2.6 (author: «que se vea en el menu el banner de coming soon del victory road con los mugshots»): first of all
-    const vr = this.m.vrTeaser ?? [];
-    if (vr.length) slides.unshift({ kicker: tr('PRÓXIMAMENTE'), title: 'Victory Road', text: tr('Diez futbolistas nuevos de Victory Road llegan muy pronto con su propia máquina. Todavía no se pueden fichar: ¿a quién quieres primero?'),
-      cta: tr('Muy pronto'), color: '#19c3b4', tag: tr('MUY PRONTO'), art: `<span class="m5-vr">${[...vr].sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity)).slice(0, 5).map((p, i) => `<span class="m5-who" style="--i:${i}">${this.vrMug(p, 128)}</span>`).join('')}</span>`,
-      act: () => this.vrTeaserPoster() });
+    // 3.4 (author: «puedes quitar el de victory road antiguo»): the 2.6 teaser slide is gone (the 3.4 one is below)
     // 2.9 (author: «que salga como principal»): the new collab's slide, open or still a secret, goes first
     const sd = slides.findIndex((x) => x.art.includes('m5-sd') || x.art.includes('m5-soon5'));
     if (sd > 0) slides.unshift(...slides.splice(sd, 1));
@@ -1767,6 +1768,18 @@ export class App {
       cta: tr('Vincular'), color: '#9146ff', tag: 'TWITCH',
       art: `<span class="m5-dc m5-dcmug m5-tw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TWITCH_PATH}"/></svg><span class="m5-who" style="--i:0"><span class="mug" style="width:160px;height:160px;background-image:url(${this.coachTex(TWITCH_COACH)});background-size:100% 100%"></span></span></span>`,
       act: () => this.twitchModal() });
+    // 3.4 (author: «el banner del carrusel ya saldrá para verlo y salta a la noticia»): Victory Road with the author's banner,
+    // first of all until its machine opens; (author: «el de boku no hero (solo el banner) y que salga próximamente») second
+    if (+now < Date.parse(BNH_SOON_END)) slides.unshift({ kicker: tr('PRÓXIMAMENTE'), title: tr('InaZurvivors x My Hero Academia'), text: tr('La colaboración con My Hero Academia llega muy pronto.'),
+      cta: tr('Muy pronto'), color: '#2a6bff', tag: tr('MUY PRONTO'), art: `<span class="m5-full m5-full-bnh"><img class="m5-full-bg" src="art/bnh/promo.webp" alt=""><span class="m5-full-logos"><img src="art/logo/logo.png" alt="InaZurvivors"><i>×</i><img src="art/bnh/logo.webp" alt="My Hero Academia"></span></span>`,
+      act: () => this.toast(tr('La colaboración con My Hero Academia llega muy pronto.')) });
+    // (author: «añade el banner para avisar de la colabo con el rogue ... los logos con el x con ambos. Solo la info»): 1 January, provisional
+    if (+now < Date.parse(ROGUE_SOON_END)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 1 DE ENERO'), title: tr('InaZurvivors x Inazuma Rogue'), text: tr('Colaboración con Inazuma Rogue el 1 de enero (fecha provisional).'),
+      cta: tr('Ver el teaser'), color: '#7ad83a', tag: tr('MUY PRONTO'), art: `<span class="m5-full m5-full-rogue"><img class="m5-full-bg" src="art/rogue/banner.webp" alt=""><span class="m5-full-logos"><img src="art/logo/logo.png" alt="InaZurvivors"><i>×</i><img src="art/rogue/logo.webp" alt="Inazuma Rogue"></span></span>`,
+      act: () => this.devlog('teaser-inazuma-rogue') });
+    if (+now < Date.parse(VR_OPEN)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 22 DIC 12:00'), title: tr('InaZurvivors 3.4 · Victory Road'), text: tr('Diez futbolistas de Victory Road con su propia máquina, Niké y el Animador como Espíritus Guerreros y Destin de entrenador. Faltan {x1}.', { x1: this.leftText(Date.parse(VR_OPEN) - +now) }),
+      cta: tr('Ver la noticia'), color: '#19c3b4', tag: '3.4', art: `<span class="m5-full m5-full-vr"><img class="m5-full-bg" src="art/vr/banner.webp" alt=""></span>`,
+      act: () => this.devlog('version-3.4') });
     return slides;
   }
   private promoHtml(slides: ReturnType<App['promoSlides']>) {
@@ -5033,6 +5046,7 @@ export class App {
       if ('list' in b) return `<ul class="nb-ul">${b.list.map((x) => `<li>${newsText(x)}</li>`).join('')}</ul>`;
       if ('callout' in b) return `<div class="nb-box ${b.callout}"><em>${b.callout === 'aviso' ? tr('AVISO') : b.callout === 'nuevo' ? tr('NUEVO') : tr('INFO')}</em><p>${newsText(b.text)}</p></div>`;
       if ('link' in b) return `<p class="nb-link"><a class="btn big" href="${esc(b.link)}" target="_blank" rel="noopener noreferrer">${esc(b.label)}</a></p>`;
+      if ('video' in b) return `<div class="nb-video"><video controls playsinline preload="metadata" src="${esc(b.video)}"${b.poster ? ` poster="${esc(b.poster)}"` : ''}></video></div>`;
       return '<hr class="nb-hr">';
     }).join('');
     const long = new Date(`${n.date}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });

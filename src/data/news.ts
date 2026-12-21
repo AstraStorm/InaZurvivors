@@ -20,7 +20,7 @@
  *   accent   the cover's colour (CSS), else the kind's
  *   announce true: the first time the menu opens after it is out, it comes as a «special edition» over the menu (once)
  */
-import { DISCORD_URL, PUBLIC_RELEASES, type PublicRelease } from './release';
+import { DISCORD_URL, PUBLIC_RELEASES, ROGUE_SOCIALS, type PublicRelease } from './release';
 import { tr } from '../i18n/i18n';
 
 export type NewsKind = 'novedad' | 'aviso' | 'actualizacion' | 'fix' | 'evento';
@@ -30,7 +30,9 @@ export type NewsBlock =
   | { list: string[] }
   | { callout: 'aviso' | 'nuevo' | 'info'; text: string }
   | { divider: true }
-  | { link: string; label: string };
+  | { link: string; label: string }
+  /** 3.4: a video that plays inside the news (src and its cover, both under public/) */
+  | { video: string; poster?: string };
 export interface NewsItem { id: string; kind: NewsKind; date: string; title: string; summary: string; icon?: string; pinned?: boolean; blocks: NewsBlock[]; version?: string;
   /** (author) hidden until this moment (ISO date with its zone; the game passes the server's clock) */ from?: string;
   /** 3.2: footballers on its cover, its colour, and whether the menu announces it once as a special edition */
@@ -39,6 +41,18 @@ export interface NewsItem { id: string; kind: NewsKind; date: string; title: str
 export const NEWS_KIND_LABEL: Record<NewsKind, string> = { novedad: tr('NOVEDAD'), aviso: tr('AVISO'), actualizacion: tr('ACTUALIZACIÓN'), fix: tr('FIX'), evento: tr('EVENTO') };
 
 export const AUTHOR_NEWS: NewsItem[] = [
+  // 3.4 (author: «tengo un video teaser del evento del rogue, ponlo en un anuncio aparte con el video que se pueda ver ...
+  // y ponga tmb en el anuncio del inazuma rogue sus redes sociales»)
+  {
+    id: 'teaser-inazuma-rogue', kind: 'evento', date: '2026-12-21', icon: '🧟', pinned: true, from: '2026-12-21T00:00:00+01:00', accent: '#7ad83a',
+    title: tr("InaZurvivors x Inazuma Rogue: el teaser"),
+    summary: tr("Mira el teaser de la colaboración con Inazuma Rogue. Llega el 1 de enero (fecha provisional)."),
+    blocks: [
+      { callout: 'nuevo', text: tr("**InaZurvivors x Inazuma Rogue**: la colaboración llega el **1 de enero** (fecha provisional).") },
+      { video: 'art/rogue/teaser.mp4', poster: 'art/rogue/banner.webp' },
+      ...(ROGUE_SOCIALS.length ? [{ h: tr("Sigue a Inazuma Rogue"), icon: '📣' } as NewsBlock, ...ROGUE_SOCIALS.map((s) => ({ link: s.url, label: s.label }) as NewsBlock)] : []),
+    ],
+  },
   // (author: «tenemos discord, añade un botón y un banner arriba invitando al discord»): the 3.3, only that
   {
     id: 'llega-3-3', kind: 'novedad', date: '2026-12-20', icon: '💬', pinned: true, from: '2026-12-20T00:00:00+01:00', announce: true, accent: '#5865f2',
@@ -53,7 +67,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
   },
   // (author: «añade un anuncio nuevo de la nueva versión con las cartas nuevas y lo del clan»): the 3.2
   {
-    id: 'llega-3-2', kind: 'novedad', date: '2026-12-17', icon: '🃏', pinned: true, from: '2026-12-17T00:00:00+01:00', announce: true, accent: '#3ee8e0',
+    id: 'llega-3-2', kind: 'novedad', date: '2026-12-17', icon: '🃏', from: '2026-12-17T00:00:00+01:00', announce: true, accent: '#3ee8e0',
     art: [900900, 900700, 900703, 900710, 100303],
     title: tr("Ya está aquí la 3.2: Noah Froste, 15 cartas nuevas en el Modo Duelo y mejoras para el clan"),
     summary: tr("Noah Froste, el hijo de Shawn, es el nuevo premio de Road to FF. Shawn Reno, Shadow Robanavidades, Tom Tió y 12 más llegan al Modo Duelo, y el clan estrena mejoras."),
@@ -76,7 +90,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
   // (author: «añade como un anuncio sobre el world sim para que si la gente lo quiere probar que lo descargue»): the
   // author's other game, on itch.io
   {
-    id: 'world-sim-itch', kind: 'novedad', date: '2026-12-10', icon: '🌍', pinned: true, from: '2026-12-10T00:00:00+01:00',
+    id: 'world-sim-itch', kind: 'novedad', date: '2026-12-10', icon: '🌍', from: '2026-12-10T00:00:00+01:00',
     title: tr('Otro juego del creador: World Sim'),
     summary: tr('Un simulador de civilizaciones en pixel art: genera un mundo y mira cómo sus aldeanos levantan pueblos, naciones, religiones y guerras. Descárgalo gratis en itch.io.'),
     blocks: [
@@ -91,7 +105,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
   },
   // (author: «prepáralo para que salga el anuncio»): the 3.1 announcement, pinned, until it is out
   {
-    id: 'llega-3-1', kind: 'novedad', date: '2026-12-07', icon: '🌴', pinned: true, from: '2026-12-07T00:00:00+01:00',
+    id: 'llega-3-1', kind: 'novedad', date: '2026-12-07', icon: '🌴', from: '2026-12-07T00:00:00+01:00',
     title: tr('12 de diciembre: InaZurvivors x GTA VI y la Temporada 2 del pase'),
     summary: tr('El 12 de diciembre a las 15:00, cuando acaba la Temporada 1, llegan Jason y Lucia y la Temporada 2 navideña del pase.'),
     blocks: [
@@ -108,7 +122,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
   // 3.0 (author: «añade un codigo para conseguir 10 piedra alius ... y un mini evento que otorgue otras 10»): ALIUS10, the
   // Reto de la Piedra Alius (aliusEvent.ts) and the bingo a day earlier
   {
-    id: 'piedras-alius-diciembre', kind: 'evento', date: '2026-11-30', icon: '☄️', pinned: true, from: '2026-11-30T00:00:00+01:00',
+    id: 'piedras-alius-diciembre', kind: 'evento', date: '2026-11-30', icon: '☄️', from: '2026-11-30T00:00:00+01:00',
     title: tr('Piedras Alius gratis: código ALIUS10 y Reto de la Piedra Alius'),
     summary: tr('Canjea ALIUS10 para 10 Piedras Alius y gana otras 10 en el Reto de la Piedra Alius (1-8 de diciembre). El Bingo Inazuma empieza el 1 de diciembre.'),
     blocks: [
@@ -120,7 +134,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
   },
   // 3.0 (author: «haz una entrada para la 3.0»): the announcement, pinned, with the date; its button replays the presentation
   {
-    id: 'llega-3-0', kind: 'novedad', date: '2026-11-17', icon: '☄️', pinned: true, from: '2026-11-17T12:00:00+01:00',
+    id: 'llega-3-0', kind: 'novedad', date: '2026-11-17', icon: '☄️', from: '2026-11-17T12:00:00+01:00',
     title: tr('Llega la 3.0: La Piedra Alius (25 de noviembre)'),
     summary: tr('El 25 de noviembre a las 12:00 cae la Piedra Alius: 29 transformaciones con su propia pasiva, la rareza Alius con tres categorías y el Altar para desbloquearlas.'),
     blocks: [
@@ -141,7 +155,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
   // 2.1 (author): the season pass opens with the BlueLock collab; until then the news only tells how it works (who the two
   // footballers are stays a secret: the menu shows them in silhouette)
   {
-    id: 'pase-temporada-1', kind: 'novedad', date: '2026-11-11', icon: '👑', pinned: true,
+    id: 'pase-temporada-1', kind: 'novedad', date: '2026-11-11', icon: '👑',
     title: tr('Llega el pase de temporada (12 de noviembre)'),
     summary: tr('El 12 de noviembre a las 12:00 empieza la Temporada 1: un pase de 125 niveles con una fila normal y otra premium, dos futbolistas nuevos y el ranking por temporadas.'),
     blocks: [
@@ -175,7 +189,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
   },
   // (author) InaZurvivors x BlueLock: it appears on its own, pinned, the moment its banner opens (server clock)
   {
-    id: 'colab-bluelock', kind: 'evento', date: '2026-11-12', icon: '⚽', pinned: true, from: '2026-11-12T12:00:00+01:00',
+    id: 'colab-bluelock', kind: 'evento', date: '2026-11-12', icon: '⚽', from: '2026-11-12T12:00:00+01:00',
     title: tr('¡InaZurvivors x BlueLock ya está aquí!'),
     summary: tr('Seishiro Nagi e Yoichi Isagi llegan en su propio banner durante 7 días. Juntos tienen afinidad del 20% y Cometa legendario.'),
     blocks: [
@@ -201,7 +215,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
   },
   {
     // 2.2 (author): never say who Zabel really is
-    id: 'sector-quinto', kind: 'evento', date: '2026-11-12', icon: '⚔️', pinned: true, from: '2026-11-12T12:00:00+01:00',
+    id: 'sector-quinto', kind: 'evento', date: '2026-11-12', icon: '⚔️', from: '2026-11-12T12:00:00+01:00',
     title: tr('Sector Quinto: ¿de qué bando eres?'),
     summary: tr('Elige Sector Quinto o Resistencia para toda la temporada. Cada semana gana el bando que mejor juegue: marco, fichas, monedas y copias de sus tres estrellas.'),
     blocks: [
@@ -226,7 +240,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
     ],
   },
   {
-    id: 'pase-temporada-1-abierto', kind: 'evento', date: '2026-11-12', icon: '👑', pinned: true, from: '2026-11-12T12:00:00+01:00',
+    id: 'pase-temporada-1-abierto', kind: 'evento', date: '2026-11-12', icon: '👑', from: '2026-11-12T12:00:00+01:00',
     title: tr('¡Ya está aquí el pase de la Temporada 1: Soy todopoderoso!'),
     summary: tr('Cronus Fourseasons (Legendario, con Surtur) al conseguir la llave dorada y Super Zanark (Leyenda, con Zodíaco) en el nivel 100, y más copias suyas hasta el 125. Hasta el 12 de diciembre.'),
     blocks: [
@@ -247,7 +261,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
     ],
   },
   {
-    id: 'version-2-0-espiritus', kind: 'actualizacion', date: '2026-11-10', icon: '👻', pinned: true,
+    id: 'version-2-0-espiritus', kind: 'actualizacion', date: '2026-11-10', icon: '👻',
     title: tr('¡Llega la 2.0: Espíritus Guerreros!'),
     summary: tr('La actualización más grande de InaZurvivors: 19 Espíritus Guerreros con definitivas, el Rango Z, seis arenas nuevas, técnicas combinadas de leyenda y mucho más. Aquí tienes todo explicado.'),
     blocks: [
@@ -344,7 +358,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
     ],
   },
   {
-    id: 'bugs-1-85', kind: 'novedad', date: '2026-11-05', icon: '🐞', pinned: true,
+    id: 'bugs-1-85', kind: 'novedad', date: '2026-11-05', icon: '🐞',
     title: tr('¡Reporta bugs y gana fichas!'),
     summary: tr('Cada bug que reportes y se corrija te da 100 fichas de fichaje. Y las estrellas vuelven a empezar para todos con las reglas nuevas.'),
     blocks: [
@@ -430,6 +444,8 @@ export function releaseNews(r: PublicRelease, online = true): NewsItem {
     // v1.4: a «Fix» (1.31, 1.22...) is a patch, shown in its own colour; a version number change (1.3, 1.4) is an update
     id: `version-${r.version}`, kind: isFix(r) ? 'fix' : 'actualizacion', date: r.date, icon: '⚙', version: r.version,
     title: r.title, summary: r.tagline,
+    // 3.4 (author: «desfija los mensajes antiguos, mira de fijar los nuevos»): the newest update stays on top with the newest news
+    pinned: r.version === PUBLIC_RELEASES[0].version,
     blocks: [
       { p: r.intro },
       { divider: true },

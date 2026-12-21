@@ -8,8 +8,7 @@ describe('news of the 2.0', () => {
   it('the BlueLock news is hidden until its banner opens, then pinned on top', () => {
     expect(allNews(true, before).some((n) => n.id === 'colab-bluelock')).toBe(false);
     const open = allNews(true, after);
-    expect(open.find((n) => n.id === 'colab-bluelock')?.pinned).toBe(true);
-    expect(open.slice(0, 2).map((n) => n.id)).toContain('colab-bluelock');
+    expect(open.some((n) => n.id === 'colab-bluelock')).toBe(true); // 3.4 (author): old news are no longer pinned
     expect(latestNewsId(before)).not.toBe('colab-bluelock');
     // the newest when it opened (a release published later, like the 2.4 of 14-11, is newer still)
     expect(latestNewsId(after)).toBe(PUBLIC_RELEASES[0].date > '2026-11-12' ? `version-${PUBLIC_RELEASES[0].version}` : 'colab-bluelock');

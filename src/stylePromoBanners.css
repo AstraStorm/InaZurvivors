@@ -1,0 +1,35 @@
+/* 3.4 (author): carousel slides that are one of the author's banners, full bleed, the text over a dark fade on the left */
+.m5-slide:has(.m5-full) .m5-art { inset: 0; width: auto; right: 0; z-index: 0; }
+.m5-slide:has(.m5-full) .m5-bg { opacity: 0; }
+.m5-full { position: absolute; inset: 0; display: block; }
+.m5-full-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; image-rendering: auto; }
+.m5-full::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #06141cf0 0%, #06141cc0 34%, #06141c00 62%); }
+.m5-full-bnh::after { background: linear-gradient(90deg, #071233f0 0%, #071233c8 34%, #07123300 62%); }
+.m5-full-logo { position: absolute; left: 16px; top: 12px; z-index: 1; height: 34px; width: auto; }
+.m5-slide:has(.m5-full) .m5-txt { width: 50%; }
+.m5-slide:has(.m5-full-bnh) .m5-txt { justify-content: flex-end; padding-top: 52px; padding-bottom: 22px; gap: 4px; }
+.m5-slide:has(.m5-full-bnh) .m5-txt > small { display: none; }
+@media (max-width: 700px) {
+  .m5-slide:has(.m5-full) .m5-txt { width: 62%; }
+  .m5-full::after { background: linear-gradient(90deg, #06141cf4 0%, #06141cd0 48%, #06141c20 80%); }
+  .m5-full-bnh::after { background: linear-gradient(90deg, #071233f4 0%, #071233d0 48%, #07123320 80%); }
+  .m5-full-logo { height: 26px; }
+}
+@media (max-height: 520px) { .m5-full-logo { top: 6px; height: 20px; } .m5-slide:has(.m5-full-bnh) .m5-txt { padding-top: 30px; } }
+/* both logos with the × (My Hero Academia, Inazuma Rogue) */
+.m5-full-logos { position: absolute; left: 16px; top: 10px; z-index: 1; display: flex; align-items: center; gap: 8px; }
+.m5-full-logos img { height: 34px; width: auto; image-rendering: auto; filter: drop-shadow(0 2px 3px #000a); }
+.m5-full-logos i { font-style: normal; font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 2px 3px #000; }
+.m5-full-rogue::after { background: linear-gradient(90deg, #0a1206f0 0%, #0a1206c8 34%, #0a120600 62%); }
+.m5-slide:has(.m5-full-logos) .m5-txt { justify-content: flex-end; padding-top: 52px; padding-bottom: 22px; gap: 4px; }
+.m5-slide:has(.m5-full-logos) .m5-txt > small { display: none; }
+@media (max-width: 700px) { .m5-full-logos img { height: 24px; } .m5-full-logos i { font-size: 14px; } .m5-full-rogue::after { background: linear-gradient(90deg, #0a1206f4 0%, #0a1206d0 48%, #0a120620 80%); } }
+@media (max-height: 520px) { .m5-full-logos { top: 5px; } .m5-full-logos img { height: 18px; } .m5-slide:has(.m5-full-logos) .m5-txt { padding-top: 28px; } }
+/* the title and the line under it stay small over the author's art (the art is the protagonist) */
+.m5-slide:has(.m5-full) .m5-txt b { font-size: 13px; line-height: 1.25; }
+.m5-slide:has(.m5-full) .m5-txt > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 10px; }
+/* the desktop carousel is lower: the slides with both logos keep one line of text */
+@media (min-width: 701px) { .m5-slide:has(.m5-full-logos) .m5-txt > span { -webkit-line-clamp: 1; } }
+/* 3.4: a video inside a news item (the Inazuma Rogue teaser) */
+.nb-video { margin: 12px 0; border-radius: 10px; overflow: hidden; background: #000; border: 2px solid #ffffff22; }
+.nb-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }

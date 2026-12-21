@@ -17,6 +17,13 @@ export const TIKTOK_DUEL_URL = '';
 /** the author's other games (informative only: no payments inside InaZurvivors; support goes through KOFI_URL, an outside link) */
 export const CREATOR_GAMES_URL = 'https://astrastorm.itch.io/';
 /** (author) 3.2: support button on the main menu, Ko-fi page of the creator */
+/** 3.4 (author): Inazuma Rogue's social links for its announcement (label + url); empty until the author gives them */
+export const ROGUE_SOCIALS: { label: string; url: string }[] = [
+  { label: tr('Jugar a Inazuma Rogue'), url: 'https://franmndezzzz.github.io/Inazuma-Rogue/juego/' },
+  { label: 'YouTube', url: 'https://www.youtube.com/channel/UClunzXVbqu8sKtWmAeR-mZg' },
+  { label: 'Twitch', url: 'https://www.twitch.tv/franmen_' },
+  { label: 'TikTok', url: 'https://www.tiktok.com/@inazumaroguefg' },
+];
 export const KOFI_URL = 'https://ko-fi.com/astraastra85316';
 /** (author) 3.3: the InaZurvivors Discord server: a button on the main menu and a banner at its top */
 export const DISCORD_URL = 'https://discord.gg/jpKqqS8sNK';
@@ -41,6 +48,23 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // (author: «el gacha sale mañana a las 12h ... el banner del carrusel ya saldrá para verlo y salta a la noticia de inazurvivors 3.4»)
+  {
+    version: '3.4', date: '2026-12-21',
+    title: tr("InaZurvivors 3.4 — Victory Road"),
+    tagline: tr("Diez futbolistas de Victory Road, el 22 de diciembre a las 12:00"),
+    intro: tr("El 22 de diciembre a las 12:00 abre la máquina de Victory Road con diez futbolistas nuevos, cada uno con sus supertécnicas de Victory Road. Hasta entonces todavía no se pueden fichar."),
+    features: [
+      { icon: '🌟', title: tr("Diez futbolistas nuevos"), text: tr("Destin, Victorio, Briar, Raika, Alix, Nikas, Cedric, Harper, Thierry Reyes y Mark Evans Mayor. Hay Leyendas, Míticos y Legendarios.") },
+      { icon: '🎰', title: tr("Máquina Victory Road"), text: tr("Abre el 22 de diciembre a las 12:00 en Fichajes, con fichas normales.") },
+      { icon: '👻', title: tr("Dos Espíritus Guerreros nuevos"), text: tr("Niké, de Harper, y el Animador, de Cedric, cada uno con su definitiva propia.") },
+      { icon: '⚡', title: tr("Trueno de primavera"), text: tr("La técnica combinada de Briar y Raika.") },
+      { icon: '📋', title: tr("Destin, entrenador"), text: tr("Destin Billows también sale en la máquina como entrenador.") },
+      { icon: '🦸', title: tr("InaZurvivors x My Hero Academia"), text: tr("La colaboración con My Hero Academia llega muy pronto.") },
+      { icon: '🧟', title: tr("InaZurvivors x Inazuma Rogue"), text: tr("Colaboración con Inazuma Rogue el 1 de enero (fecha provisional).") },
+    ],
+    start: [tr("El 22 de diciembre a las 12:00, entra en Fichajes y elige la máquina Victory Road.")],
+  },
   // (author: «en el release solo debe salir la 3.3 con lo del discord y ya, nada más»)
   {
     version: '3.3', date: '2026-12-20',
