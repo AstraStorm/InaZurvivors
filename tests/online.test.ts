@@ -1349,6 +1349,8 @@ describe('3.41 Inaz-Lotería (database)', () => {
       ids[u] = `00000000-0000-0000-0000-0000000074${String(n).padStart(2, '0')}`;
       await db.query('insert into auth.users (id, email) values ($1, $2)', [ids[u], `${u}@example.test`]);
     }
+    // the real code closed on 2026-12-23: the tests open it again, so they do not depend on the day they run
+    await db.query(`update private.promo_codes set rewards = rewards || '{"until": "2099-01-01T00:00:00+01:00"}' where code = 'LOTERIA'`);
   });
 
   it('LOTERIA gives one ticket per account, picked by the server, and nothing before the draw', async () => {
@@ -1382,6 +1384,6 @@ describe('3.41 Inaz-Lotería (database)', () => {
   it('the code closes when its day is over', async () => {
     await db.query(`update private.promo_codes set rewards = rewards || '{"until": "2020-01-01T00:00:00+01:00"}' where code = 'LOTERIA'`);
     expect((await redeem('lot_c', 'LOTERIA')).status).toBe('closed');
-    await db.query(`update private.promo_codes set rewards = rewards || '{"until": "2026-12-23T00:00:00+01:00"}' where code = 'LOTERIA'`);
+    await db.query(`update private.promo_codes set rewards = rewards || '{"until": "2099-01-01T00:00:00+01:00"}' where code = 'LOTERIA'`);
   });
 });
