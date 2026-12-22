@@ -409,6 +409,22 @@ body.reduced-motion .menu-lights i { animation: none; }
 .reduced-motion *, .reduced-motion *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition: none !important; }
 .toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 60; background: #06102bf0; color: var(--yellow); border: 2px solid var(--yellow); padding: 8px 16px; font-size: 11px; animation: screenIn .2s both; }
 .btn.arm { filter: hue-rotate(90deg) brightness(1.2); }
+/* (2026-12-22) a new version is live: a card at the top that never blocks the game (ui/appUpdate.ts) */
+.updnote { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 9000; display: flex; align-items: center; gap: 12px;
+  width: min(540px, 94vw); box-sizing: border-box; padding: 10px 12px; background: #06102bf2; border: 2px solid var(--yellow); box-shadow: 0 6px 0 #0008, 0 0 24px #ffd84a55;
+  color: #fff; font-size: 11px; line-height: 1.5; animation: unIn .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+.updnote .un-ico { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font-size: 22px; color: #06102b; background: var(--yellow);
+  border-radius: 50%; animation: unSpin 2.4s linear infinite; }
+.updnote .un-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.updnote .un-txt b { color: var(--yellow); font-size: 12px; }
+.updnote .un-btns { display: flex; gap: 6px; flex: none; }
+.updnote.in-run { top: auto; bottom: 14px; opacity: .92; } /* in a run: down, out of the HUD's way */
+.updnote.sure { border-color: #ff6a4a; }
+@keyframes unIn { from { opacity: 0; transform: translate(-50%, -16px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes unSpin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .updnote, .updnote .un-ico { animation: none; } }
+@media (max-width: 560px) { .updnote { flex-wrap: wrap; } .updnote .un-btns { width: 100%; justify-content: flex-end; } }
+.opt-row .opt-hint { max-width: 62%; text-align: right; color: #b8c4e8; font-size: 10px; line-height: 1.5; }
 .cine { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #16307a, #040a1e 75%); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .cine-shot { width: min(900px, 92vw); text-align: center; opacity: 0; }
 .cine-shot.in { animation: cineIn .7s ease-out both; }

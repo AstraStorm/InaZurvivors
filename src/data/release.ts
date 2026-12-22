@@ -50,6 +50,20 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.5 (author: «sube lo del launcher ya … como 3.5 y haz un banner por la ocasión»): the game installs as an app
+  {
+    version: '3.5', date: '2026-12-23',
+    title: tr("InaZurvivors 3.5 — ¡Instala el juego!"),
+    tagline: tr("Con su propio icono, en PC y en el móvil"),
+    image: 'art/v35/banner.webp',
+    intro: tr("InaZurvivors ya se puede instalar como una app: su icono en el escritorio o en la pantalla de inicio y su propia ventana, sin la barra del navegador. Es el mismo juego y la misma partida: no hay nada aparte que descargar y se actualiza solo."),
+    features: [
+      { icon: '💻', title: tr("Instálalo en el PC"), text: tr("En Chrome o Edge, pulsa «Instalar» arriba en el menú, junto a Noticias. También está en Ajustes → Instalar el juego.") },
+      { icon: '📱', title: tr("Y en el móvil"), text: tr("En Android, el mismo botón «Instalar». En iPhone y iPad: botón Compartir de Safari y «Añadir a pantalla de inicio».") },
+      { icon: '🔔', title: tr("Aviso de actualizaciones"), text: tr("Si sale una versión nueva mientras juegas, te avisa arriba. En partida te deja acabarla: el juego nunca se recarga solo.") },
+    ],
+    start: [tr("Pulsa «Instalar» arriba en el menú o toca el banner de la 3.5 en el carrusel.")],
+  },
   // 3.42 (author: «gracias por los 300 jugadores y más de 400 cuentas … 5 multis gratis del victory road, 5 piedras alius, 5 fichas EG y 10k monedas de evento»)
   {
     version: '3.42', date: '2026-12-22',

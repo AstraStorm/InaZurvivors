@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import '@fontsource/press-start-2p';
+import { initInstall, startUpdateWatch } from './ui/appUpdate';
 import './style.css';
 import './style14.css';
 import './styleNews32.css';
@@ -91,6 +92,8 @@ async function fetchJson<T>(url: string, onProgress: (k: number) => void, guessB
 
 // hashed resources never change, so the worker can keep them; music stays out because Audio asks for byte ranges
 if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('sw.js').catch(() => undefined);
+// (author, 2026-12-22) installable as an app: the browser's install offer is kept from the start (ui/appUpdate.ts)
+initInstall();
 // pre-2.0: the test build (served from /pruebas/) says so at all times, so nobody mistakes it for the real game
 if (import.meta.env.BASE_URL.includes('/pruebas/')) {
   document.title = `[PRUEBAS] ${document.title}`;
@@ -163,6 +166,8 @@ async function boot() {
   game.scene.add('Replay', ReplayScene, false);
   const app = new App(game, manifest, save, mugs.frames, icons.frames);
   await app.start();
+  // (author) a new version live while someone plays: a notice, never a reload on its own
+  startUpdateWatch({ inRun: () => !!document.getElementById('hud'), save: () => app.saveNow() });
   progress(1, tr('¡Listo!'));
   // Modo Duelo (dev only, still in the works): ?qa=duelmatch plays the tutorial match
   if (import.meta.env.DEV && new URLSearchParams(location.search).get('qa') === 'duelmatch') {

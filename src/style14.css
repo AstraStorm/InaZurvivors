@@ -77,6 +77,7 @@
 .m4-twbar .m4-dc-go { box-shadow: 0 3px 0 #3d1a85; }
 @media (max-width: 640px) { .m4-twbar .m4-dc-go { display: none; } } /* four lines of text: the whole banner is the button */
 .m4-kofi { text-decoration: none; background: #ff5e5b; border-color: #ffb3b1; color: #fff; } .m4-kofi:hover { background: #ff7a77; } .m4-kofi svg { width: 18px; height: 18px; fill: currentColor; }
+.m4-install { background: #1f7a3a; border-color: #7fe0a0; color: #fff; } .m4-install:hover { background: #2a9a4c; } .m4-install svg { width: 18px; height: 18px; fill: currentColor; } .m4-install[hidden] { display: none; }
 .m4-itch { text-decoration: none; } .m4-itch svg { width: 18px; height: 18px; fill: currentColor; }
 /* 2.02: narrower windows (the bar used to run off the right edge below ~900 px): icon-only tools, then two rows */
 @media (max-width: 1000px) { .m4-tool > span { display: none; } }

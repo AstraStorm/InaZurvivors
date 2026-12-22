@@ -46,6 +46,9 @@ const TRAIN_TEAM = 5, TRAIN_SLOTS = 4;
 import { CLUB_CHEMISTRY, kitBonus } from '../systems/kitBonus';
 import { squadPotential } from '../systems/synergy';
 import { championsTable, recordTriumph } from '../systems/hallOfFame';
+import { canInstall, installHint, isInstalledApp, onInstallChange, promptInstall } from './appUpdate';
+/** 3.5: the «Instala InaZurvivors» slide of the carousel, until then */
+const V35_SLIDE_END = '2027-01-15T00:00:00+01:00';
 import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, DISCORD_PATH, DISCORD_URL, KOFI_URL, NEXT_RELEASE, PUBLIC_RELEASES, PUBLIC_VERSION, releaseByVersion, TIKTOK_30_URL, TIKTOK_DUEL_URL, TIKTOK_PATH, TIKTOK_URL, VERSION_LABEL } from '../data/release';
 import { vrIsNew, vrLeftMs, vrOpen } from '../systems/vrEvent';
 /** the My Hero Academia «Próximamente» banner, until its own release */
@@ -144,6 +147,8 @@ const starIcon = (cls: string) => `<svg class="${cls}" viewBox="0 0 24 24"><path
 /** pre-2.0: what a player shows of himself in a co-op room */
 interface CoopProfile { coach?: string | null; name: string; icon: { kind: 'emblem' | 'player' | 'coach'; id: number } | null; crest: string; kit: string; pennant: string | null; frame: string | null; wins: number; squad: { id: number; r: string; st: number; hero: boolean }[] }
 /** the author's other games (Créditos and the menu bar): a controller */
+/** (2026-12-22) install the game as an app */
+const INSTALL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3V3ZM4 15h2v3h12v-3h2v5H4v-5Z"/></svg>';
 const GAMEPAD_SVG = '<svg class="dg-pad" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 4.8 6.4l-1.2 4A2.8 2.8 0 0 1 15.9 18l-1.6-2H9.7l-1.6 2a2.8 2.8 0 0 1-4.7-.6l-1.2-4A5 5 0 0 1 7 7Zm0 3v1.5H5.5v1.5H7v1.5h1.5V13H10v-1.5H8.5V10H7Zm9.3.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm-2 2.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z"/></svg>';
 const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -379,6 +384,8 @@ export class App {
    * guest choice when there is no session); anyone with a profile gets a title screen to continue as they are.
    */
   async start() {
+    // the install button appears or goes away when the browser offers it (or the game was just installed)
+    onInstallChange(() => { const b = document.getElementById('m4install'); if (b) b.hidden = !canInstall(); });
     this.startSocial(); // pre-2.0: friends online, co-op invitations
     void syncServerTime().then(() => rollPeriods(this.save)); // daily shop, pass and missions rotate on the server's clock
     let after: (() => void) | null = null;
@@ -876,6 +883,13 @@ export class App {
   }
 
   // ------------------------------------------------------------- helpers
+  /** (2026-12-22, author: «un launcher del juego») the browser's install dialog: the game as an app with its own icon and window */
+  private async installApp() {
+    const ok = await promptInstall();
+    if (ok) this.toast(tr('¡Instalado! Ya puedes abrir InaZurvivors desde su icono.'), 4000);
+  }
+  /** (2026-12-22) before an update reload (ui/appUpdate.ts) */
+  saveNow() { storeSave(this.save); }
   private persist() { syncActiveSquad(this.save); storeSave(this.save); void this.pushCloud(); } // 1.76: the live team also refreshes its saved slot
   private owned(id: number) { return this.save.owned[String(id)]; }
   private unlockedRoster() { return this.m.roster.filter((p) => this.owned(p.id)); }
@@ -1521,6 +1535,7 @@ export class App {
           <button class="m4-tool m4-twitch" id="m4twitch" title="${tr('Directos de Twitch: recompensas y el Entrenador Twitch')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TWITCH_PATH}"/></svg><span>Twitch</span></button>
           <a class="m4-tool m4-kofi" href="${KOFI_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Apoyar al creador en Ko-fi')}" aria-label="${tr('Apoyar al creador en Ko-fi (se abre en una pestaña nueva)')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h13a3.5 3.5 0 0 1 0 7h-1v1a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V6Zm12 2v3h1a1.5 1.5 0 0 0 0-3h-1Zm-6 1.6c-.6-.9-2.4-.7-2.4.7 0 1.2 1.4 2.1 2.4 2.9 1-.8 2.4-1.7 2.4-2.9 0-1.4-1.8-1.6-2.4-.7Z"/></svg><span>${tr('Apoyar')}</span></a>
           <a class="m4-tool m4-itch" href="${CREATOR_GAMES_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Otros juegos del creador')}" aria-label="${tr('Otros juegos del creador (se abre en una pestaña nueva)')}">${GAMEPAD_SVG}</a>
+          <button class="m4-tool m4-install" id="m4install" title="${tr('Instalar el juego como app')}"${canInstall() ? '' : ' hidden'}>${INSTALL_SVG}<span>${tr('Instalar')}</span></button>
           <button class="m4-tool" data-go="devlog" title="${tr('Noticias')}">${uiIcon('news')}<span>${tr('Noticias')}</span>${unseenLog ? '<i class="m4-dot"></i>' : ''}</button>
           <button class="m4-tool" data-go="options" title="${tr('Ajustes')}">${uiIcon('cog')}<span>${tr('Ajustes')}</span></button>
           <button class="m4-tool" id="mute" title="${tr('Sonido')}" aria-pressed="${!this.save.settings.muted}">${uiIcon(this.save.settings.muted ? 'soundOff' : 'soundOn')}</button>
@@ -1665,6 +1680,7 @@ export class App {
     document.getElementById('credits')!.addEventListener('click', () => this.credits());
     document.getElementById('menubug')!.addEventListener('click', () => this.bugReportModal());
     document.getElementById('m4twitch')?.addEventListener('click', () => this.twitchModal()); // 3.3
+    document.getElementById('m4install')?.addEventListener('click', () => { void this.installApp(); });
     // toggled in place: the menu is never rebuilt for a button press
     document.getElementById('mute')!.addEventListener('click', (e) => {
       this.save.settings.muted = !this.save.settings.muted;
@@ -1898,6 +1914,11 @@ export class App {
     // 3.41: the Inaz-Lotería goes first while its code lasts
     const li = slides.findIndex((x) => x.art.includes('m5-full-lot'));
     if (li > 0 && lotteryCodeOpen(now)) slides.unshift(...slides.splice(li, 1));
+    // 3.5 (author): the game installs as an app; the slide installs it right away when the browser allows it, else opens its news
+    if (+now < Date.parse(V35_SLIDE_END) && !isInstalledApp()) slides.unshift({ kicker: tr('NUEVO · VERSIÓN 3.5'), title: tr('¡Instala InaZurvivors!'),
+      text: tr('Con su icono y su propia ventana, en PC y en el móvil. El mismo juego y la misma partida.'),
+      cta: canInstall() ? tr('Instalar ahora') : tr('Cómo instalarlo'), color: '#3fd46a', tag: '3.5', art: `<span class="m5-full m5-full-v35"><img class="m5-full-bg" src="art/v35/banner.webp" alt=""></span>`,
+      act: () => { if (canInstall()) void this.installApp(); else this.devlog('version-3.5'); } });
     // 3.42 (author): thanks for the 300 players and 400+ accounts, with the author's banner; a tap gives the gift (once), first of all
     if (thanks300Open(now) && !thanks300Claimed(this.save)) slides.unshift({ kicker: tr('REGALO PARA TODOS'), title: tr('¡Gracias por los 300 jugadores y más de 400 cuentas!'),
       text: tr('Toca y llévate 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento.'),
@@ -8826,6 +8847,7 @@ export class App {
       <div class="opt-row"><span>${tr('Números de daño')}</span>${seg('damageNumbers', [['1', tr('Visibles')], ['0', tr('Ocultos')]], s.damageNumbers ? '1' : '0')}</div>
       <div class="opt-row"><span>${tr('Calidad gráfica')}</span>${seg('quality', [['alta', tr('Alta')], ['media', tr('Media')], ['baja', tr('Baja')]], s.quality)}</div>
       <h3 style="margin-top:12px">${tr('Pantalla y controles')}</h3>
+      <div class="opt-row"><span>${tr('Instalar el juego')}</span>${canInstall() ? `<button class="btn small blue" id="optinstall">${tr('Instalar')}</button>` : `<small class="opt-hint">${installHint()}</small>`}</div>
       <div class="opt-row"><span>${tr('Pantalla completa')}</span><button class="btn small blue" id="fs">${document.fullscreenElement ? 'Salir' : 'Activar'}</button></div>
       <div class="opt-row"><span>${tr('Cámara')}</span>${seg('camera', [['cerca', tr('Cerca')], ['normal', tr('Normal')], ['lejos', tr('Lejos')]], s.camera)}</div>
       <div class="opt-row"><span>${tr('Escala de interfaz')}</span>${seg('uiScale', [['0.85', '85%'], ['1', '100%'], ['1.15', '115%'], ['1.3', '130%']], String(s.uiScale))}</div>
@@ -8863,6 +8885,7 @@ export class App {
     document.getElementById('optideas')!.addEventListener('click', () => { void this.adminSuggestionsPanel(); });
     document.getElementById('optplayers')!.addEventListener('click', () => { void this.adminPlayers(); });
     if (onlineConfigured() && signedIn()) amIAdmin().then((yes) => { for (const id of ['optadmin', 'optplayers', 'optideas']) { const b = document.getElementById(id); if (b) b.hidden = !yes; } }).catch(() => undefined);
+    document.getElementById('optinstall')?.addEventListener('click', () => { void this.installApp().then(() => this.options()); });
     document.getElementById('fs')!.addEventListener('click', () => {
       const done = () => this.options();
       (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).then(done, done);
