@@ -13,6 +13,7 @@ import { guideEntries, guideFor, guideHub, menuTourSteps, runTour, showTip } fro
 import { deathCause } from '../systems/deathCause';
 import { serverNow, syncServerTime, timeSource, trustedClock } from '../online/serverTime';
 import { PASS, PASS_TOTAL, claimPass, passStatus, type PassReward } from '../systems/weeklyPass';
+import { THANKS300, spendVrMulti, thanks300Claimed, thanks300Open, vrMultisLeft } from '../systems/thanks300';
 import { LOTTERY_CODE, LOTTERY_ORDER, LOTTERY_PRIZES, lotteryCodeOpen, lotteryLabel, lotteryNumber, lotteryShown, type LotteryCategory, type LotteryStatus } from '../systems/lottery';
 import { applyReward, codePlayer, creatorGiftINA483, hasRedeemed, INA483_ODDS, normalizeCode, redeemLocal, type CodeReward } from '../systems/promo';
 import { LOSE_PRIZE, matchDecree, paySectorPrize, REBEL_ENEMY_HP, REBEL_POINTS, SECTOR_START, sectorOf, sectorOpen, sectorRun, sectorWeek, sectorWeekEnd, SIDES, weeklyDecree, WIN_PRIZE, type MatchDecree, type SectorRun, type SideId } from '../systems/sector';
@@ -684,6 +685,39 @@ export class App {
 
   /** 3.41 Inaz-Lotería: the ticket on the author's panel, the draw (once the numbers are in), the prize and «Cobrar».
    *  `fresh`: the ticket was just given (the figures roll in). */
+  /** 3.42: the carousel's thank-you gift (systems/thanks300.ts): the code GRACIAS300, online on the server, as a guest on this device */
+  private thanks300Busy = false;
+  private async thanks300Claim() {
+    if (this.thanks300Busy) return;
+    this.thanks300Busy = true;
+    const code = THANKS300.code;
+    let status: string, reward: CodeReward | undefined;
+    try {
+      if (onlineConfigured() && signedIn()) {
+        const r = await redeemCode(code);
+        status = r.status; reward = r.reward ?? undefined;
+        if (status === 'ok' && reward) applyReward(this.save, code, reward, this.byId, serverNow());
+        if (status === 'used' && !hasRedeemed(this.save, code)) (this.save.redeemedCodes ??= []).push(code);
+      } else ({ status, reward } = redeemLocal(this.save, code, this.m.roster));
+    } catch { status = 'error'; }
+    this.thanks300Busy = false;
+    if (status === 'used') { this.persist(); this.toast(tr('Ya has recogido este regalo.')); if (this.screenKey === 'menu-mode') this.mainMenu(); return; }
+    if (status !== 'ok' || !reward) { sfx('error'); this.toast(status === 'closed' || status === 'invalid' ? tr('Este regalo ya no está disponible.') : tr('Error de conexión. Inténtalo de nuevo.')); return; }
+    this.persist();
+    sfx('legend');
+    document.querySelector('.g300-modal')?.remove();
+    const box = document.createElement('div');
+    box.className = 'tut-modal g300-modal';
+    const row = (n: number | string, what: string) => `<li><b>${n}</b><span>${what}</span></li>`;
+    box.innerHTML = `<div class="panel g300-panel"><img class="g300-art" src="art/gracias300/banner.webp" alt=""><h2>${tr('¡Gracias por los 300 jugadores y más de 400 cuentas!')}</h2>
+      <ul class="g300-list">${row('5', tr('×10 gratis de Victory Road'))}${row(reward.aliusStones ?? 0, tr('Piedras Alius'))}${row(reward.egTokens ?? 0, tr('Fichas EG'))}${row((reward.eventTokens ?? 0).toLocaleString(locale()), tr('fichas de evento'))}</ul>
+      <p class="note">${tr('Las ×10 gratis se usan en la máquina de Victory Road.')}</p>
+      <div class="tut-nav"><button class="btn small blue" id="g300-close">${tr('Cerrar')}</button><span class="spacer"></span><button class="btn" id="g300-go">${tr('Ir a Victory Road')}</button></div></div>`;
+    document.body.appendChild(box);
+    box.querySelector('#g300-close')!.addEventListener('click', () => { box.remove(); if (this.screenKey === 'menu-mode') this.mainMenu(); });
+    box.querySelector('#g300-go')!.addEventListener('click', () => { box.remove(); this.gachaBanner = 'vr'; this.gacha(); });
+  }
+
   private async lotteryScreen(fresh = false) {
     document.querySelector('.lot-modal')?.remove();
     const box = document.createElement('div');
@@ -1864,6 +1898,11 @@ export class App {
     // 3.41: the Inaz-Lotería goes first while its code lasts
     const li = slides.findIndex((x) => x.art.includes('m5-full-lot'));
     if (li > 0 && lotteryCodeOpen(now)) slides.unshift(...slides.splice(li, 1));
+    // 3.42 (author): thanks for the 300 players and 400+ accounts, with the author's banner; a tap gives the gift (once), first of all
+    if (thanks300Open(now) && !thanks300Claimed(this.save)) slides.unshift({ kicker: tr('REGALO PARA TODOS'), title: tr('¡Gracias por los 300 jugadores y más de 400 cuentas!'),
+      text: tr('Toca y llévate 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento.'),
+      cta: tr('¡Recoger regalo!'), color: '#ffcc2a', tag: tr('GRATIS'), art: `<span class="m5-full m5-full-g300"><img class="m5-full-bg" src="art/gracias300/banner.webp" alt=""></span>`,
+      act: () => void this.thanks300Claim() });
     return slides;
   }
   private promoHtml(slides: ReturnType<App['promoSlides']>) {
@@ -8097,6 +8136,9 @@ export class App {
     }).join('');
     const sb = starBonus(1);
     const has = !!this.m.capsule;
+    // 3.42: the free ×10 of Victory Road (GRACIAS300), only on its machine
+    const freeN = banner.id === 'vr' ? vrMultisLeft(this.save) : 0;
+    const freeBtn = freeN ? `<button class="btn g300-free" data-pull="10" data-free="1">${tr('×10 GRATIS · quedan {n}', { n: freeN })}</button>` : '';
     setMusicContext('gacha');
     this.show(`<div class="screen gacha-screen">${this.titlebar(tr('Máquina de fichajes'), 'Menú')}
       ${thanksOpen && !ev ? `<button class="pn-eventcta thanks-cta" id="thanksev"><span class="th-faces">${bannerPool(this.m.roster, 'evento').filter((p) => p.exclusive).slice(0, 5).map((p) => this.mug(p.id, 40)).join('')}</span><span><small>${tr('EVENTO · TERMINA EN {x1}', { x1: this.leftText(thanksLeftMs(serverNow())) })}</small><b>${tr('Banner de agradecimiento')}</b><em>${tr('Ataque a los Titanes, Los Siete Pecados Capitales y Axel Encapuchado · {cost} fichas de evento la tirada', { cost: THANKS_EVENT.cost })}</em></span></button>` : ''}
@@ -8110,7 +8152,7 @@ export class App {
         <span class="bt-tx"><b>Victory Road</b><small>${esc(this.m.vrTeaser.filter((p) => p.rarity === 'leyenda').map((p) => p.nickname).join(', '))}…</small></span><em class="bt-price">${uiIcon('lock')}</em></button>` : ''}</div>
       <div class="banner-head bh4${collab ? ' bh-bl' : ''}${collab === 'sendokai' ? ' bh-sd' : ''}" style="--bc:${banner.color}"><div class="bh-tx"><small>${collab ? tr('COLABORACIÓN') : tr('MÁQUINA')}</small>${collab ? this.collabLogo(collab) : `<b>${esc(banner.label)}</b>`}<span>${tr('{tagline} · {poolLength} futbolistas', { tagline: esc(banner.tagline), poolLength: pool.length })}</span> ${teamSel}
           <div class="bh-chips"><span>${uiIcon('capsule')}×1 · <b>${PULL_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×10 · <b>${MULTI_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×100 · <b>${HUNDRED_COST}</b>${ev ? tr(' de evento') : ''}</span>${ev ? `<span>${tr('Termina en')} <b>${this.leftText(banner.id === 'bluelock' ? bluelockLeftMs(serverNow()) : banner.id === 'sendokai' ? sendokaiLeftMs(serverNow()) : banner.id === 'gta' ? gtaLeftMs(serverNow()) : thanksLeftMs(serverNow()))}</b></span>` : ''}<span class="ok">${tr('×10: Épico o mejor asegurado')}</span>${hot ? `<span class="hot">${tr('★ Destacada hoy: Épico ×{x1} · Legendario, Mítico y Leyenda ×{x2}', { x1: String(FEATURED_BOOST.epico).replace('.', ','), x2: String(FEATURED_BOOST.legendario).replace('.', ',') })}</span>` : ''}</div>
-          <details class="rk-how"><summary>${tr('{x1}Precio y reglas', { x1: uiIcon('help') })}</summary><div>${ev ? tr('Los futbolistas especiales solo salen aquí, con {x1} Comunes, Raros y Épicos de relleno. Se paga con fichas de evento: cada partida en Rango S o X te da tantas como fichas normales mientras dura el evento.', { x1: pool.filter((p) => !p.exclusive).length }) : banner.id === 'equipo' ? tr('Solo futbolistas del equipo elegido; las rarezas altas tienen un tope por jugador.') : tr('Cada futbolista sale en una sola máquina: la de la primera saga en la que aparece. Precio según sus Míticos ({mythics}): sin estrellas 5 · sin Míticos 10 · de 1 a 5 Míticos 15 · 6 o más 20.', { mythics: price.mythics })}</div></details>${banner.id === 'bluelock' ? this.blRewards() : banner.id === 'sendokai' ? this.sdRewards() : banner.id === 'gta' ? this.gtaRewards() : banner.id === 'comunidad' ? this.communityNote() : ''}</div>
+          ${freeBtn ? `<div class="g300-row">${freeBtn}</div>` : ''}<details class="rk-how"><summary>${tr('{x1}Precio y reglas', { x1: uiIcon('help') })}</summary><div>${ev ? tr('Los futbolistas especiales solo salen aquí, con {x1} Comunes, Raros y Épicos de relleno. Se paga con fichas de evento: cada partida en Rango S o X te da tantas como fichas normales mientras dura el evento.', { x1: pool.filter((p) => !p.exclusive).length }) : banner.id === 'equipo' ? tr('Solo futbolistas del equipo elegido; las rarezas altas tienen un tope por jugador.') : tr('Cada futbolista sale en una sola máquina: la de la primera saga en la que aparece. Precio según sus Míticos ({mythics}): sin estrellas 5 · sin Míticos 10 · de 1 a 5 Míticos 15 · 6 o más 20.', { mythics: price.mythics })}</div></details>${banner.id === 'bluelock' ? this.blRewards() : banner.id === 'sendokai' ? this.sdRewards() : banner.id === 'gta' ? this.gtaRewards() : banner.id === 'comunidad' ? this.communityNote() : ''}</div>
         <div class="feat-row"><small>${tr('DESTACADOS')}</small><div>${feat}</div></div>${this.machineCoaches(banner.id)}</div>
       <div class="ie3-machine">${has ? `<div class="ds-top"><img id="globe" src="${this.cap('globe0')}" alt=""></div>
         <div class="ds-bottom" style="background-image:url(${this.cap('panel_bottom')})">
@@ -8164,8 +8206,11 @@ export class App {
       const bpool = bannerPool(this.m.roster, b.id, this.gachaTeam);
       const bp = bannerPrice(bpool, b.id);
       const claimsBefore = new Set(this.teamClaimList().map((c) => `${c.team}|${c.kind}`));
-      const res = pull(bpool, this.save, Number(el.dataset.pull) as 1 | 10 | 100, Math.random, { cost: bp.cost, multiCost: bp.multiCost, odds: rarityOdds(bpool, b.id, featuredMachine(serverNow()) === b.id), currency: b.id === 'evento' || b.id === 'bluelock' || b.id === 'sendokai' || b.id === 'gta' ? 'eventTokens' : 'tokens' });
+      const free = !!el.dataset.free && b.id === 'vr' && vrMultisLeft(this.save) > 0; // 3.42: a free ×10 of Victory Road
+      if (el.dataset.free && !free) { this.pulling = false; return; }
+      const res = pull(bpool, this.save, free ? 10 : Number(el.dataset.pull) as 1 | 10 | 100, Math.random, { cost: bp.cost, multiCost: free ? 0 : bp.multiCost, odds: rarityOdds(bpool, b.id, featuredMachine(serverNow()) === b.id), currency: b.id === 'evento' || b.id === 'bluelock' || b.id === 'sendokai' || b.id === 'gta' ? 'eventTokens' : 'tokens' });
       if (!res) { this.pulling = false; return; }
+      if (free) spendVrMulti(this.save);
       recordHistory(this.save, res);
       addCounter(this.save, 'news', res.filter((x) => x.isNew).length);
       const coachGot = this.rollCoach(b.id, res.length) ?? this.rewardCoach(); // pre-2.0; 2.9: Tampo for the five

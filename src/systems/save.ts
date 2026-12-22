@@ -99,6 +99,8 @@ export interface SaveData {
   alius?: AliusSave;
   /** (author) Fichas de evento: they only pay the Banner de agradecimiento (thanksEvent.ts) */
   eventTokens?: number;
+  /** 3.42: free ×10 of the Victory Road machine left (GRACIAS300, systems/thanks300.ts) */
+  vrMultis?: number;
   /** (author) runs won while InaZurvivors x BlueLock is open: 3 give its banner (collabEvent.ts) */
   blWins?: number;
   /** 2.9: the same for InaZurvivors x Desafío Sendokai */
@@ -410,6 +412,7 @@ export function validate(s: SaveData): SaveData {
   s.trainTokens = Math.max(0, Math.floor(num(s.trainTokens, 0)));
   s.eventTokens = Math.max(0, Math.floor(num(s.eventTokens, 0)));
   s.egTokens = Math.max(0, Math.floor(num(s.egTokens, 0)));
+  if (s.vrMultis !== undefined) s.vrMultis = Math.max(0, Math.floor(num(s.vrMultis, 0)));
   const season = sanitizeSeason(s.season);
   if (season) s.season = season; else delete s.season;
   // 2.2: the Sector Quinto side (only the two names), weeks collected as small integers

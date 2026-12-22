@@ -59,9 +59,11 @@ export function eraOf(p: Pick<RosterEntry, 'teams'> & { era?: RosterEntry['era']
   return 'original';
 }
 
-/** saga of the encyclopedia -> its machine, in story order (a character goes to the earliest one) */
-const SAGA_MACHINE: [string, BannerId][] = [[tr('Fútbol Frontier'), 'ff'], [tr('Invasión Alius'), 'alius'], [tr('Viaje por Japón'), 'alius'], [tr('Mundial FFI'), 'ffi'],
-  ['GO', 'go'], [tr('Chrono Stones'), 'chrono'], ['Galaxy', 'galaxy'], ['Ares', 'ares'], ['Orion', 'orion'], ['Victory Road', 'vr']];
+/** saga of the encyclopedia -> its machine, in story order (a character goes to the earliest one).
+ *  The saga names are sagaOf()'s Spanish ids, never tr(): translated, they matched nothing and the FF, Alius and FFI
+ *  machines came out empty in every language but Spanish (their players fell to the Fichatrón). */
+const SAGA_MACHINE: [string, BannerId][] = [['Fútbol Frontier', 'ff'], ['Invasión Alius', 'alius'], ['Viaje por Japón', 'alius'], ['Mundial FFI', 'ffi'],
+  ['GO', 'go'], ['Chrono Stones', 'chrono'], ['Galaxy', 'galaxy'], ['Ares', 'ares'], ['Orion', 'orion'], ['Victory Road', 'vr']];
 /** Miximax forms (sync-assets isMixi): «+» in the name or ending in « MM» — they come from Chrono Stone */
 const isMixi = (name: string) => /\+| MM$/.test(name);
 

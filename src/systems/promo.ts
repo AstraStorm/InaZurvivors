@@ -12,6 +12,7 @@ import { addCopy } from './gacha';
 import { giveGoldKey } from './seasonPass';
 import { aliusState } from './aliusSave';
 import type { SaveData } from './save';
+import { THANKS300 } from './thanks300';
 import { tr } from '../i18n/i18n';
 import { NAVIDAD_EXCLUSIVE } from './navidad';
 import { REYES_EXCLUSIVE } from './reyes';
@@ -20,7 +21,8 @@ export interface CodeReward { tokens: number; coins: number; player: number | nu
   /** 2.3: footballers given for sure, one copy each (INA303) */ players?: number[]; /** 2.3: the Llave dorada of the season open now */ goldKey?: boolean;
   /** 3.0: Piedras Alius (ALIUS10) */ aliusStones?: number; /** 3.3: duel-only footballers (linking Discord) */ duelPlayers?: number[];
   /** 3.3: coaches given (the Entrenador Twitch, a drop of the streams) */ coaches?: string[];
-  /** 3.41: the Inaz-Lotería ticket, its number picked by the server (LOTERIA) */ lotteryTicket?: number }
+  /** 3.41: the Inaz-Lotería ticket, its number picked by the server (LOTERIA) */ lotteryTicket?: number;
+  /** 3.42: free ×10 of the Victory Road machine (GRACIAS300) */ vrMultis?: number }
 export type RedeemStatus = 'ok' | 'used' | 'invalid' | 'error';
 
 /** 1.81: INA483's guaranteed footballer (the server migration 20261106000200_ina483.sql uses the same odds) */
@@ -38,7 +40,7 @@ export function creatorGiftINA483(s: SaveData): boolean {
 /** Codes a guest can redeem without a connection (the same reward the server gives). */
 export const LOCAL_CODES: Record<string, { tokens: number; coins: number; legendary: boolean; label: string; eventTokens?: number; egTokens?: number;
   /** 1.81: chance of each rarity (percent) for the guaranteed footballer; without it, a Legendario */ odds?: Partial<Record<Rarity, number>>;
-  pennants?: string[]; players?: number[]; goldKey?: boolean; aliusStones?: number }> = {
+  pennants?: string[]; players?: number[]; goldKey?: boolean; aliusStones?: number; vrMultis?: number }> = {
   // (author) 1.75: thanks to the 50+ people playing: a free ×10 of the Banner de agradecimiento and 10.000 coins
   GRACIAS: { tokens: 0, coins: 10000, eventTokens: 150, legendary: false, label: tr('Gracias por jugar: un ×10 gratis del Banner de agradecimiento y 10.000 monedas') },
   // (author) 1.81: 5 ×10 of the Banner de agradecimiento (750 fichas de evento), 20.000 coins, a Legendario or higher
@@ -57,6 +59,9 @@ export const LOCAL_CODES: Record<string, { tokens: number; coins: number; legend
   EGU3RR3R0: { tokens: 0, coins: 0, egTokens: 3, legendary: false, label: tr('3 Fichas EG para despertar tu primer Espíritu Guerrero') },
   // (author) 3.0: 10 Piedras Alius, once (the server credits them to the cloud save's Alius cap)
   ALIUS10: { tokens: 0, coins: 0, aliusStones: 10, legendary: false, label: tr('10 Piedras Alius para el Altar') },
+  // (author) 3.42: thanks for the 300 players and 400+ accounts, from the carousel (systems/thanks300.ts)
+  GRACIAS300: { tokens: 0, coins: 0, eventTokens: THANKS300.eventTokens, egTokens: THANKS300.egTokens, aliusStones: THANKS300.aliusStones, vrMultis: THANKS300.vrMultis, legendary: false,
+    label: tr('Gracias por los 300 jugadores: 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento') },
 };
 
 /** the footballer a code guarantees: rarity by `odds` (Legendario when absent), never an event-only one */
@@ -88,6 +93,7 @@ export function applyReward(s: SaveData, code: string, r: CodeReward, roster?: M
   for (const id of r.duelPlayers ?? []) if (!(s.duelPlayers ??= []).includes(id)) s.duelPlayers.push(id);
   for (const id of r.coaches ?? []) if (!(s.coaches ??= { owned: [] }).owned.includes(id)) s.coaches.owned.push(id);
   if (typeof r.lotteryTicket === 'number') s.lottery = { number: r.lotteryTicket };
+  if (r.vrMultis) s.vrMultis = (s.vrMultis ?? 0) + r.vrMultis;
   (s.redeemedCodes ??= []).push(normalizeCode(code));
 }
 
@@ -99,7 +105,7 @@ export function redeemLocal(s: SaveData, code: string, roster: RosterEntry[], rn
   const pool = roster.filter((p) => p.rarity === 'legendario' && p.exclusive !== NAVIDAD_EXCLUSIVE && p.exclusive !== REYES_EXCLUSIVE); // Temporada 2 / Navidad y Reyes: never one of them
   const player = !def.legendary ? null : def.odds ? codePlayer(roster, def.odds, rng) : pool.length ? pool[Math.floor(rng() * pool.length)].id : null;
   const reward: CodeReward = { tokens: def.tokens, coins: def.coins, player, ...(def.eventTokens ? { eventTokens: def.eventTokens } : {}), ...(def.egTokens ? { egTokens: def.egTokens } : {}), ...(def.pennants ? { pennants: def.pennants } : {}),
-    ...(def.players ? { players: def.players } : {}), ...(def.goldKey ? { goldKey: true } : {}), ...(def.aliusStones ? { aliusStones: def.aliusStones } : {}) };
+    ...(def.players ? { players: def.players } : {}), ...(def.goldKey ? { goldKey: true } : {}), ...(def.aliusStones ? { aliusStones: def.aliusStones } : {}), ...(def.vrMultis ? { vrMultis: def.vrMultis } : {}) };
   applyReward(s, c, reward, new Map(roster.map((p) => [p.id, p])));
   (s.guestCodes ??= []).push(c);
   return { status: 'ok', reward };

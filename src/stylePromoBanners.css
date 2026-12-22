@@ -42,3 +42,16 @@
 .m5-slide:has(.m5-full-ny) .m5-txt { justify-content: flex-end; padding-bottom: 22px; }
 /* 3.41 the Inaz-Lotería panel as a slide: the boxes on the right stay visible */
 .m5-full-lot .m5-full-bg { object-position: center center; }
+/* 3.42: the thank-you gift (app.ts thanks300Claim): the author's banner in the carousel, its modal and the free ×10 */
+.m5-full-g300::after { background: linear-gradient(90deg, #0a1240f2 0%, #0a1240c8 36%, #0a124000 64%); }
+.m5-full-g300 .m5-full-bg { object-position: right center; }
+.g300-panel { max-width: 560px; text-align: center; }
+.g300-art { width: 100%; border-radius: 10px; display: block; margin-bottom: 10px; }
+.g300-list { list-style: none; padding: 0; margin: 10px 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.g300-list li { display: flex; flex-direction: column; align-items: center; padding: 8px; border-radius: 10px; background: #ffffff10; border: 1px solid #ffcc2a55; }
+.g300-list b { font-size: 22px; color: #ffcc2a; }
+.g300-free { background: linear-gradient(180deg, #3ad6c4, #19a394); color: #fff; font-weight: 800; box-shadow: 0 0 14px #3ad6c488; animation: g300pulse 1.6s ease-in-out infinite; }
+@keyframes g300pulse { 50% { box-shadow: 0 0 22px #3ad6c4cc; } }
+@media (prefers-reduced-motion: reduce) { .g300-free { animation: none; } }
+.g300-row { display: flex; margin: 8px 0 4px; }
+.g300-row .g300-free { font-size: 16px; padding: 12px 28px; }
