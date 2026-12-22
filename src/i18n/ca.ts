@@ -5447,6 +5447,7 @@ export const CA: Record<string, string> = {
   "¡Quiero mi billete!": "Vull el meu bitllet!",
   "El Gordo: 5.000 fichas, 3.000.000 de monedas, 30 Fichas EG y 25 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 5.000 fitxes, 3.000.000 de monedes, 30 Fitxes EG i 25 Pedres Àlius. També hi ha segon, tercer, quarts i cinquens premis, les dues últimes xifres del Gordo i el reintegrament.",
   "Gracias por los 300 jugadores: 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento": "Gràcies pels 300 jugadors: 5 ×10 gratis de Victory Road, 5 Pedres Alius, 5 Fitxes EG i 10.000 fitxes d'esdeveniment",
+  "VICTORY10: 3 ×10 gratis de Victory Road y 1.000 fichas": "VICTORY10: 3 ×10 gratis de Victory Road i 1.000 fitxes",
   "REGALO PARA TODOS": "UN REGAL PER A TOTHOM",
   "¡Gracias por los 300 jugadores y más de 400 cuentas!": "Gràcies pels 300 jugadors i més de 400 comptes!",
   "Toca y llévate 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento.": "Toca i emporta't 5 ×10 gratis de Victory Road, 5 Pedres Alius, 5 Fitxes EG i 10.000 fitxes d'esdeveniment.",

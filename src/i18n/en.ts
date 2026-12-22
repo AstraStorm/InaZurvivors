@@ -5446,6 +5446,7 @@ export const EN: Record<string, string> = {
   "¡Quiero mi billete!": "I want my ticket!",
   "El Gordo: 5.000 fichas, 3.000.000 de monedas, 30 Fichas EG y 25 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 5,000 tokens, 3,000,000 coins, 30 FS Tokens and 25 Alius Stones. There are also second, third, fourth and fifth prizes, the last two figures of El Gordo and the refund.",
   "Gracias por los 300 jugadores: 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento": "Thanks for 300 players: 5 free Victory Road ×10, 5 Alius Stones, 5 EG Tokens and 10,000 event tokens",
+  "VICTORY10: 3 ×10 gratis de Victory Road y 1.000 fichas": "VICTORY10: 3 free Victory Road ×10 and 1,000 tokens",
   "REGALO PARA TODOS": "A GIFT FOR EVERYONE",
   "¡Gracias por los 300 jugadores y más de 400 cuentas!": "Thank you for 300 players and over 400 accounts!",
   "Toca y llévate 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento.": "Tap and get 5 free Victory Road ×10, 5 Alius Stones, 5 EG Tokens and 10,000 event tokens.",

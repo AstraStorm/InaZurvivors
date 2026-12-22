@@ -5447,6 +5447,7 @@ export const DE: Record<string, string> = {
   "¡Quiero mi billete!": "Ich will mein Los!",
   "El Gordo: 5.000 fichas, 3.000.000 de monedas, 30 Fichas EG y 25 Piedras Alius. También hay segundo, tercero, cuartos y quintos premios, las dos últimas cifras del Gordo y el reintegro.": "El Gordo: 5.000 Marken, 3.000.000 Münzen, 30 KG-Marken und 25 Alius-Steine. Dazu gibt es zweite, dritte, vierte und fünfte Preise, die letzten zwei Ziffern von El Gordo und die Rückerstattung.",
   "Gracias por los 300 jugadores: 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento": "Danke für 300 Spieler: 5 Gratis-×10 von Victory Road, 5 Alius-Steine, 5 KG-Marken und 10.000 Event-Marken",
+  "VICTORY10: 3 ×10 gratis de Victory Road y 1.000 fichas": "VICTORY10: 3 Gratis-×10 von Victory Road und 1.000 Marken",
   "REGALO PARA TODOS": "EIN GESCHENK FÜR ALLE",
   "¡Gracias por los 300 jugadores y más de 400 cuentas!": "Danke für 300 Spieler und über 400 Konten!",
   "Toca y llévate 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento.": "Tippe und hol dir 5 Gratis-×10 von Victory Road, 5 Alius-Steine, 5 KG-Marken und 10.000 Event-Marken.",

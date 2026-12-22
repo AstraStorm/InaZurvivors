@@ -62,6 +62,8 @@ export const LOCAL_CODES: Record<string, { tokens: number; coins: number; legend
   // (author) 3.42: thanks for the 300 players and 400+ accounts, from the carousel (systems/thanks300.ts)
   GRACIAS300: { tokens: 0, coins: 0, eventTokens: THANKS300.eventTokens, egTokens: THANKS300.egTokens, aliusStones: THANKS300.aliusStones, vrMultis: THANKS300.vrMultis, legendary: false,
     label: tr('Gracias por los 300 jugadores: 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento') },
+  // (author) VICTORY10: 3 free ×10 of the Victory Road machine (save.vrMultis, the same as GRACIAS300) and 1.000 fichas, once
+  VICTORY10: { tokens: 1000, coins: 0, vrMultis: 3, legendary: false, label: tr('VICTORY10: 3 ×10 gratis de Victory Road y 1.000 fichas') },
 };
 
 /** the footballer a code guarantees: rarity by `odds` (Legendario when absent), never an event-only one */
