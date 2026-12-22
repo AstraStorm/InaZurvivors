@@ -55,3 +55,8 @@
 @media (prefers-reduced-motion: reduce) { .g300-free { animation: none; } }
 .g300-row { display: flex; margin: 8px 0 4px; }
 .g300-row .g300-free { font-size: 16px; padding: 12px 28px; }
+/* 3.42 (author): the version's banner over its news article (app.ts newsDetail) and in the special edition (newsAnnounce) */
+.nb-banner { margin: 0; line-height: 0; background: #0a0f1e; border-bottom: 2px solid #ffffff1a; }
+.nb-banner img { display: block; width: 100%; height: auto; max-height: 300px; object-fit: cover; object-position: center; }
+.na-banner { margin: 10px 0 4px; line-height: 0; border-radius: 10px; overflow: hidden; border: 2px solid var(--ac, #ffcc2a); box-shadow: 0 6px 18px #0006; }
+.na-banner img { display: block; width: 100%; height: auto; max-height: 220px; object-fit: cover; }

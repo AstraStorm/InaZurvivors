@@ -36,7 +36,8 @@ export type NewsBlock =
 export interface NewsItem { id: string; kind: NewsKind; date: string; title: string; summary: string; icon?: string; pinned?: boolean; blocks: NewsBlock[]; version?: string;
   /** (author) hidden until this moment (ISO date with its zone; the game passes the server's clock) */ from?: string;
   /** 3.2: footballers on its cover, its colour, and whether the menu announces it once as a special edition */
-  art?: number[]; accent?: string; announce?: boolean }
+  art?: number[]; accent?: string; announce?: boolean;
+  /** 3.42 (author: «que en las noticias salgan los banners arriba»): the promo banner over the article (path under public/) */ banner?: string }
 
 export const NEWS_KIND_LABEL: Record<NewsKind, string> = { novedad: tr('NOVEDAD'), aviso: tr('AVISO'), actualizacion: tr('ACTUALIZACIÓN'), fix: tr('FIX'), evento: tr('EVENTO') };
 
@@ -44,7 +45,7 @@ export const AUTHOR_NEWS: NewsItem[] = [
   // 3.4 (author: «tengo un video teaser del evento del rogue, ponlo en un anuncio aparte con el video que se pueda ver ...
   // y ponga tmb en el anuncio del inazuma rogue sus redes sociales»)
   {
-    id: 'teaser-inazuma-rogue', kind: 'evento', date: '2026-12-21', icon: '🧟', pinned: true, from: '2026-12-21T00:00:00+01:00', accent: '#7ad83a',
+    id: 'teaser-inazuma-rogue', kind: 'evento', date: '2026-12-21', icon: '🧟', pinned: true, from: '2026-12-21T00:00:00+01:00', accent: '#7ad83a', banner: 'art/rogue/banner.webp',
     title: tr("InaZurvivors x Inazuma Rogue: el teaser"),
     summary: tr("Mira el teaser de la colaboración con Inazuma Rogue. Llega el 1 de enero (fecha provisional)."),
     blocks: [
@@ -443,7 +444,7 @@ export function releaseNews(r: PublicRelease, online = true): NewsItem {
   return {
     // v1.4: a «Fix» (1.31, 1.22...) is a patch, shown in its own colour; a version number change (1.3, 1.4) is an update
     id: `version-${r.version}`, kind: isFix(r) ? 'fix' : 'actualizacion', date: r.date, icon: '⚙', version: r.version,
-    title: r.title, summary: r.tagline,
+    title: r.title, summary: r.tagline, ...(r.image ? { banner: r.image } : {}),
     // 3.4 (author: «desfija los mensajes antiguos, mira de fijar los nuevos»): the newest update stays on top with the newest news
     pinned: r.version === PUBLIC_RELEASES[0].version,
     blocks: [

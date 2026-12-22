@@ -69,6 +69,7 @@ const ALL_RELEASES: PublicRelease[] = [
     version: '3.41', date: '2026-12-21',
     title: tr("InaZurvivors 3.41 — Inaz-Lotería"),
     tagline: tr("Un billete gratis que juega con el Sorteo de Navidad"),
+    image: 'art/loteria/panel.webp',
     intro: tr("Canjea el código LOTERIA hoy o mañana y recibe un billete de la Inaz-Lotería con un número al azar del 00000 al 99999. Juega con el Sorteo de Navidad de la Lotería Nacional del 22 de diciembre."),
     features: [
       { icon: '🎟️', title: tr("Tu billete"), text: tr("Uno por cuenta; el número lo elige el servidor. Míralo cuando quieras en el menú, en «Lotería», junto al Bingo.") },
@@ -82,6 +83,7 @@ const ALL_RELEASES: PublicRelease[] = [
     version: '3.4', date: '2026-12-21',
     title: tr("InaZurvivors 3.4 — Victory Road"),
     tagline: tr("Diez futbolistas de Victory Road, el 22 de diciembre a las 12:00"),
+    image: 'art/vr/banner.webp',
     intro: tr("El 22 de diciembre a las 12:00 abre la máquina de Victory Road con diez futbolistas nuevos, cada uno con sus supertécnicas de Victory Road. Hasta entonces todavía no se pueden fichar."),
     features: [
       { icon: '🌟', title: tr("Diez futbolistas nuevos"), text: tr("Destin, Victorio, Briar, Raika, Alix, Nikas, Cedric, Harper, Thierry Reyes y Mark Evans Mayor. Hay Leyendas, Míticos y Legendarios.") },

@@ -5130,6 +5130,7 @@ export class App {
         <header class="na-mast"><svg viewBox="0 0 60 100" aria-hidden="true"><polygon points="38,0 6,56 26,56 16,100 56,38 34,38"/></svg>
           <div><b>${tr('LA GACETA {x1}', { x1: '<span>INAZURVIVORS</span>' })}</b><small>${esc(long)} · ${esc(VERSION_LABEL)}</small></div><em class="na-ed">${tr('EDICIÓN ESPECIAL')}</em></header>${version ? `<span class="na-ver"><small>${tr('NUEVA VERSIÓN')}</small><b>${esc(version)}</b></span>` : ''}
         <span class="na-stamp">${tr('¡ÚLTIMA HORA!')}</span>
+        ${n.banner ? `<figure class="na-banner"><img src="${esc(n.banner)}" alt=""></figure>` : ''}
         <h2 class="na-head">${esc(n.title)}</h2>
         <p class="na-deck">${newsText(n.summary)}</p>
         ${art.length ? (() => { const fig = (id: number, i: number) => { const p = this.byId.get(id)!; return `<figure class="na-fig${i === 0 ? ' hero' : ''}" style="--i:${i};--rc:${RARITY_COLOR[p.rarity]}"><span class="na-mug">${this.mug(id, i === 0 ? 112 : 64)}</span><figcaption>${esc(p.nickname ?? p.name)}</figcaption></figure>`; };
@@ -5173,7 +5174,8 @@ export class App {
       return '<hr class="nb-hr">';
     }).join('');
     const long = new Date(`${n.date}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
-    return `<header class="nb-hero k-${n.kind}"><span class="nb-ic big">${this.newsLogo(n)}</span><div>
+    // 3.42 (author): the version's banner over the article, like the official game notices
+    return `${n.banner ? `<figure class="nb-banner"><img src="${esc(n.banner)}" alt="" loading="lazy"></figure>` : ''}<header class="nb-hero k-${n.kind}"><span class="nb-ic big">${this.newsLogo(n)}</span><div>
         <div class="nb-meta"><em class="nb-tag">${NEWS_KIND_LABEL[n.kind]}</em>${n.pinned ? '<i class="nb-pin">📌 Fijada</i>' : ''}<small>${esc(long)}</small>${n.version ? `<small>· v${esc(n.version)}</small>` : ''}</div>
         <h2>${esc(n.title)}</h2><p>${esc(n.summary)}</p></div></header>
       <div class="nb-body">${body}</div>
