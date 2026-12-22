@@ -44,10 +44,26 @@ export interface PublicRelease {
   start: string[];
   /** 3.0: a version announced for a day and hour (ISO) stays out of the game, the news and the version stamp until then */
   from?: string;
+  /** 3.42: the version's banner (path under public/), which Destin_Bot puts in its #actualizaciones post */
+  image?: string;
 }
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.42 (author: «gracias por los 300 jugadores y más de 400 cuentas … 5 multis gratis del victory road, 5 piedras alius, 5 fichas EG y 10k monedas de evento»)
+  {
+    version: '3.42', date: '2026-12-22',
+    title: tr("InaZurvivors 3.42 — ¡Gracias por los 300 jugadores!"),
+    tagline: tr("Más de 400 cuentas: un regalo para todos"),
+    image: 'art/gracias300/banner.webp',
+    intro: tr("Ya sois más de 300 jugadores y más de 400 cuentas. Para celebrarlo, toca el banner del menú y recoge tu regalo: una vez por cuenta, hasta el 1 de febrero."),
+    features: [
+      { icon: '🎁', title: tr("El regalo"), text: tr("5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento.") },
+      { icon: '🎰', title: tr("×10 gratis de Victory Road"), text: tr("En la máquina de Victory Road aparece el botón «×10 GRATIS» hasta que gastes las cinco.") },
+      { icon: '🛠️', title: tr("Máquinas de Inazuma Eleven 1, 2 y 3"), text: tr("Arreglado: en los idiomas que no eran el español, Fútbol Frontier, Invasión Alius y Mundial FFI salían vacías y no se podía tirar.") },
+    ],
+    start: [tr("En el menú, toca el primer banner del carrusel: «¡Gracias por los 300 jugadores y más de 400 cuentas!».")],
+  },
   // 3.41 (author: «en españa mañana es la loteria nacional ... los que canjeen el codigo "LOTERIA" reciben un ticket»)
   {
     version: '3.41', date: '2026-12-21',

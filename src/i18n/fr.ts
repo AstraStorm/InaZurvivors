@@ -5457,4 +5457,13 @@ export const FR: Record<string, string> = {
   "Las ×10 gratis se usan en la máquina de Victory Road.": "Les ×10 gratuits s'utilisent dans la machine Victory Road.",
   "Ir a Victory Road": "Aller à Victory Road",
   "×10 GRATIS · quedan {n}": "×10 GRATUIT · encore {n}",
+  "InaZurvivors 3.42 — ¡Gracias por los 300 jugadores!": "InaZurvivors 3.42 — Merci pour les 300 joueurs !",
+  "Más de 400 cuentas: un regalo para todos": "Plus de 400 comptes : un cadeau pour tous",
+  "Ya sois más de 300 jugadores y más de 400 cuentas. Para celebrarlo, toca el banner del menú y recoge tu regalo: una vez por cuenta, hasta el 1 de febrero.": "Vous êtes plus de 300 joueurs et plus de 400 comptes. Pour fêter ça, touche la bannière du menu et récupère ton cadeau : une fois par compte, jusqu'au 1er février.",
+  "El regalo": "Le cadeau",
+  "5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento.": "5 ×10 gratuits de Victory Road, 5 Pierres Alius, 5 Jetons EG et 10 000 jetons d'événement.",
+  "En la máquina de Victory Road aparece el botón «×10 GRATIS» hasta que gastes las cinco.": "La machine Victory Road affiche un bouton «×10 GRATUIT» jusqu'à ce que tu les aies tous utilisés.",
+  "Máquinas de Inazuma Eleven 1, 2 y 3": "Machines d'Inazuma Eleven 1, 2 et 3",
+  "Arreglado: en los idiomas que no eran el español, Fútbol Frontier, Invasión Alius y Mundial FFI salían vacías y no se podía tirar.": "Corrigé : dans les langues autres que l'espagnol, Football Frontier, Invasion Alius et Coupe du monde FFI étaient vides et on ne pouvait pas tirer.",
+  "En el menú, toca el primer banner del carrusel: «¡Gracias por los 300 jugadores y más de 400 cuentas!».": "Dans le menu, touche la première bannière du carrousel : «Merci pour les 300 joueurs et plus de 400 comptes !».",
 };
