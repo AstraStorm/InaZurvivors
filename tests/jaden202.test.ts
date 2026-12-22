@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clearRoad, compensateJaden202, compensateJaden3, jadenProgress, jadensFor, JADEN_ID, ROAD_PRIZE_ID } from '../src/systems/road';
-import type { SaveData } from '../src/systems/save';
+import { exportSave, importSave, newSave, type SaveData } from '../src/systems/save';
 
 const jaden = { id: JADEN_ID, rarity: 'leyenda' as const };
 const save = (clears: number, owned = false) => ({ owned: owned ? { [String(JADEN_ID)]: { stars: 0, copies: 1 } } : {}, coins: 0, road: { clears: { maxima: clears } } }) as unknown as SaveData;
@@ -29,6 +29,15 @@ describe('Jaden: 3 clears on Máxima, then a copy every 3 (2.3; every 5 in 2.02)
     expect(got).toEqual([null, null, 'new', null, null, 'copy']);
     expect(clearRoad(s, 'normal').prize).toBeNull();
     expect(ROAD_PRIZE_ID).toBe(900900);
+  });
+
+  it('the Máxima clears toward Noah survive saving and loading the game', () => {
+    const s = newSave([], null);
+    for (let i = 0; i < 2; i++) clearRoad(s, 'maxima');
+    const back = importSave(exportSave(s));
+    expect(back.road!.prize).toBe(2);
+    expect(back.road!.clears.maxima).toBe(2);
+    expect(clearRoad(back, 'maxima').prize).toBe('new');
   });
 
   it('old clears are made up once: what the new rule gives minus one every 10', () => {

@@ -143,7 +143,7 @@ export interface SaveData {
   /** pre-2.0: coaches owned and the one on the bench (coaches.ts) */
   coaches?: { owned: string[]; bench?: string };
   /** pre-2.0: Road to Fútbol Frontier — the road in progress and the clears per difficulty (road.ts) */
-  road?: { active?: { diff: 'facil' | 'normal' | 'maxima'; level: number; squad: number[] }; clears: Partial<Record<'facil' | 'normal' | 'maxima', number>> };
+  road?: { active?: { diff: 'facil' | 'normal' | 'maxima'; level: number; squad: number[] }; clears: Partial<Record<'facil' | 'normal' | 'maxima', number>>; /** 3.2: Máxima clears since Noah is the prize (road.ts) */ prize?: number };
   roadIntroSeen?: boolean;
   /** 2.7: the screens whose tip was shown on their first visit (guide.ts), tips switched off, the menu tour seen */
   helpSeen?: string[];
@@ -533,6 +533,8 @@ export function validate(s: SaveData): SaveData {
   if (rd) {
     const DIFFS = ['facil', 'normal', 'maxima'] as const, cl = obj(rd.clears) ?? {};
     s.road = { clears: Object.fromEntries(DIFFS.filter((d) => num(cl[d], 0) > 0).map((d) => [d, Math.floor(num(cl[d], 0))])) };
+    // 3.2 fix (player report: «al salir del juego se reinicia el contador»): the Máxima clears toward Noah survive a reload
+    if (num(rd.prize, 0) > 0) s.road.prize = Math.floor(num(rd.prize, 0));
     const ac = obj(rd.active);
     if (ac && DIFFS.includes(ac.diff as never) && Array.isArray(ac.squad)) s.road.active = { diff: ac.diff as never, level: Math.max(0, Math.floor(num(ac.level, 0))), squad: (ac.squad as unknown[]).filter((id): id is number => Number.isInteger(id) && !!owned[String(id)]).slice(0, 5) };
   } else delete s.road;
