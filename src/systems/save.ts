@@ -1,4 +1,5 @@
 import { sanitizeBingo, type BingoSave } from './bingo';
+import { sanitizeCoinShop, type CoinShopSave } from './coinShop';
 import { RARITY_ORDER, type Rarity } from '../data/manifest';
 import { PENNANT_BY_ID } from '../data/pennants';
 import type { AutoPick } from './autoPick';
@@ -54,7 +55,9 @@ export interface SaveData {
   kit: string;
   crest: string;
   /** today's catalogue is stored when first rolled, so later roster or rarity changes can't reshuffle it */
-  daily: { key: string; bought: number[]; offers?: { playerId: number; price: number; discount: number; tag?: string }[]; layout?: number };
+  daily: { key: string; bought: number[]; offers?: { playerId: number; price: number; discount: number; tag?: string }[]; layout?: number; /** renewals paid today (coinShop.ts) */ rerolls?: number };
+  /** the coin counter of the Tienda: weekly exchanges and boosts for the next match (coinShop.ts) */
+  coinShop?: CoinShopSave;
   /** Fix 1.12: promotional codes redeemed by this save, and those redeemed as a guest still to be linked to an account */
   redeemedCodes?: string[];
   /** 3.3: footballers that only exist in the Modo Duelo (systems/duel/discordPlayer.ts), owned (Discord: linking Discord) */
@@ -497,6 +500,8 @@ export function validate(s: SaveData): SaveData {
   }
   s.owned = owned;
   // 3.0: the Alius state, and the Alius footballers owned as mirrors of their originals (before the squad is checked)
+  const cshop = sanitizeCoinShop(s.coinShop);
+  if (cshop) s.coinShop = cshop; else delete s.coinShop;
   const al = sanitizeAliusState(s.alius);
   if (al) s.alius = al; else delete s.alius;
   syncAliusOwned(s);

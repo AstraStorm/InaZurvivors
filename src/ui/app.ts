@@ -38,7 +38,8 @@ import { MAX_TECH_BOOST, boostCost, buyTechBoost, buyTechUnlock, isBought, isLoc
 import { GEAR_SLOTS, applyGear, buildGear, buyGear, equipGear, type GearItem } from '../systems/gear';
 import { SAGAS, sagaOf, setTeamLabels, setTeamSagas, teamLabel, teamNames } from '../data/sagas';
 import { canClaim, claimAllTeamRewards, claimTeamReward, grantFavorite, hasCrest, hasKit, teamCaptain, teamMembers, teamProgress, type TeamRewardKind } from '../systems/teamRewards';
-import { buyOffer, isBought as isOfferBought, msToNextDay, msToNextWeek, PRICE, rollDaily, type Offer } from '../systems/dailyShop';
+import { buyOffer, isBought as isOfferBought, msToNextDay, msToNextWeek, PRICE, rerollDaily, rollDaily, type Offer } from '../systems/dailyShop';
+import { AMULET_BONUS, BOOSTS, BOOST_STOCK_MAX, EXCHANGE, REROLL_MAX, boostOn, boostStock, buyBoost, buyExchange, exchangeLeft, rerollCost, takeBoosts, toggleBoost, type BoostId, type ExchangeId } from '../systems/coinShop';
 import { rankDef, RANKS, RANK_ORDER, rankZDaysLeft, rankZLeftMs, rankZOpen } from '../systems/difficulty';
 import { squadCombos, COMBOS, COMBO_MAX_LEVEL, comboDamage, playsAs } from '../systems/combos';
 /** v1.6: training field limits: footballers on the pitch and active techniques each */
@@ -7614,6 +7615,29 @@ export class App {
    * Fix 1.12 shop: a featured strip (2 featured, the favourite team's offer, the weekly special) over a grid of the six
    * daily offers, with a rarity filter. Every offer shows portrait, name, rarity, team, price, state and time left.
    */
+  /**
+   * (author: «más usos para las monedas») the Tienda's coin counter (systems/coinShop.ts): fichas for coins a few times a
+   * week, and boosts for the next match kept in stock (each can be paused).
+   */
+  private coinCounterHtml(now: number, weekLeft: string) {
+    const d = new Date(now);
+    const exArt = (id: ExchangeId) => id === 'fichas' ? `<span class="cl-off-ic tokens">${uiIcon('capsule')}</span>` : id === 'entreno' ? `<span class="cl-off-ic train">${uiIcon('perks')}</span>` : `<span class="cl-off-ic eg">${this.egIcon(30)}</span>`;
+    const have: Record<ExchangeId, number> = { fichas: this.save.tokens, entreno: this.save.trainTokens ?? 0, eg: this.save.egTokens ?? 0 };
+    const BOOST_ICON: Record<BoostId, string> = { revivir: '✚', mejora: '✪', amuleto: '◉' };
+    const ex = EXCHANGE.map((it) => { const left = exchangeLeft(this.save, it.id, d);
+      return `<article class="shop-card cs-card${left ? '' : ' sold'}"><div class="shop-tag tag-semanal">${tr('◆ SEMANAL')}</div><div class="shop-art cs-art">${exArt(it.id)}</div>
+        <b class="shop-name">${esc(it.label)}</b><small class="shop-left">${esc(it.desc)}</small>
+        <div class="shop-state">${tr('Quedan {x1}/{x2} esta semana · tienes {x3}', { x1: left, x2: it.perWeek, x3: have[it.id].toLocaleString(locale()) })}</div>
+        <button class="btn small" data-csx="${it.id}" ${left && this.save.coins >= it.price ? '' : 'disabled'}>${left ? `${it.price.toLocaleString(locale())} ◉` : tr('Agotado')}</button></article>`; }).join('');
+    const bo = BOOSTS.map((it) => { const st = boostStock(this.save, it.id), on = boostOn(this.save, it.id), full = st >= BOOST_STOCK_MAX;
+      return `<article class="shop-card cs-card cs-boost${st ? ' has' : ''}"><div class="shop-tag tag-destacado">${tr('PRÓXIMA PARTIDA')}</div><div class="shop-art cs-art"><span class="cs-bic b-${it.id}">${BOOST_ICON[it.id]}</span></div>
+        <b class="shop-name">${esc(it.label)}</b><small class="shop-left">${esc(it.desc)}</small>
+        <div class="shop-state">${tr('En reserva: {x1}/{x2}', { x1: st, x2: BOOST_STOCK_MAX })}${st ? ` · <button class="chip${on ? ' on' : ''}" data-cst="${it.id}">${on ? tr('✔ Se usará') : tr('En pausa')}</button>` : ''}</div>
+        <button class="btn small" data-csb="${it.id}" ${!full && this.save.coins >= it.price ? '' : 'disabled'}>${full ? tr('Reserva llena') : `${it.price.toLocaleString(locale())} ◉`}</button></article>`; }).join('');
+    return `<h3 class="shop-sec">${tr('Intercambio de monedas')} <small class="cs-note">${tr('se renueva en {weekLeft}', { weekLeft })}</small></h3><div class="shop-grid cs-grid">${ex}</div>
+      <h3 class="shop-sec">${tr('Para tu próxima partida')} <small class="cs-note">${tr('una de cada al empezar una partida normal (no en entrenamiento, cooperativo, Road, clan ni Año Nuevo)')}</small></h3><div class="shop-grid cs-grid">${bo}</div>`;
+  }
+
   private shopFilter = 'todas';
   dailyShop() {
     setMusicContext('menu');
@@ -7654,8 +7678,10 @@ export class App {
         return `<article class="shop-card pn-shopcard r-${d.rarity}${fresh ? ' is-new' : ''}" style="--rc:${RARITY_COLOR[d.rarity]}">${fresh ? `<span class="shop-tag tag-nuevo">${tr('¡NUEVO!')}</span>` : ''}${isFrame(d) ? `<div class="shop-art fr-prev">${this.framed(this.frameFace(), d.id)}</div>` : `<div class="shop-art pn-prev">${pennantRibbon(d)}</div>`}<b class="shop-name">${esc(d.name)}</b>
           <div class="shop-meta"><span class="rar ${d.rarity}">${RARITY_LABEL[d.rarity].toUpperCase()}</span></div><small class="shop-left">${esc(d.tagline)}</small>
           <button class="btn small" data-pnbuy="${d.id}" ${own || this.save.coins < (d.price ?? 0) ? 'disabled' : ''}>${own ? '✔ Tuyo' : `${d.price?.toLocaleString(locale())} ◉`}</button></article>`; }).join('')}</div>`).join('')}
+      ${this.coinCounterHtml(+now, weekLeft)}
       <h3 class="shop-sec">${tr('Destacados')}</h3><div class="shop-grid shop-top">${top.map(card).join('')}</div>
-      <h3 class="shop-sec">${tr('Del día')} <span class="shop-filters">${rars.map((r) => `<button class="chip${this.shopFilter === r ? ' on' : ''}" data-sf="${r}">${r === 'todas' ? 'Todas' : RARITY_LABEL[r as Rarity]}</button>`).join('')}</span></h3>
+      <h3 class="shop-sec">${tr('Del día')} ${(() => { const n = this.save.daily.rerolls ?? 0, c = rerollCost(n); // Tienda: renew today's footballers
+        return `<button class="btn small blue cs-reroll" id="shopreroll" ${n >= REROLL_MAX || this.save.coins < c ? 'disabled' : ''} title="${tr('Cambia los futbolistas del día que no has comprado. Hasta {x1} veces al día.', { x1: REROLL_MAX })}">${n >= REROLL_MAX ? tr('Sin renovaciones hoy') : `${tr('↻ Renovar')} · ${c.toLocaleString(locale())} ◉ <small>${n}/${REROLL_MAX}</small>`}</button>`; })()} <span class="shop-filters">${rars.map((r) => `<button class="chip${this.shopFilter === r ? ' on' : ''}" data-sf="${r}">${r === 'todas' ? 'Todas' : RARITY_LABEL[r as Rarity]}</button>`).join('')}</span></h3>
       <div class="shop-grid shop-day">${day.filter((o) => this.shopFilter === 'todas' || this.byId.get(o.playerId)?.rarity === this.shopFilter).map(card).join('') || `<p class="note">${tr('Nada de esta rareza hoy.')}</p>`}</div></div>`);
     this.on('[data-back]', 'click', () => this.mainMenu());
     this.on('[data-sf]', 'click', (_e, el) => { this.shopFilter = el.dataset.sf ?? 'todas'; this.dailyShop(); });
@@ -7669,6 +7695,22 @@ export class App {
       if (d && buyPennant(this.save, d.id)) { this.persist(); sfx('buy'); this.toast(tr('¡{dName} es tuyo! Póntelo en tu Perfil.', { dName: d.name }), 3500); } else sfx('error');
       this.dailyShop();
     }));
+    const rr = document.getElementById('shopreroll');
+    if (rr) rr.addEventListener('click', () => this.armed(rr, () => {
+      if (rerollDaily(this.save, this.m.roster, serverNow())) { this.persist(); sfx('buy'); this.toast(tr('¡Ofertas del día renovadas!')); } else sfx('error');
+      this.dailyShop();
+    }));
+    this.on('[data-csx]', 'click', (_e, el) => this.armed(el, () => {
+      const it = EXCHANGE.find((x) => x.id === el.dataset.csx);
+      if (it && buyExchange(this.save, it.id, new Date(serverNow()))) { this.persist(); sfx('powerup'); this.toast(`+${it.label}`); } else sfx('error');
+      this.dailyShop();
+    }));
+    this.on('[data-csb]', 'click', (_e, el) => this.armed(el, () => {
+      const it = BOOSTS.find((x) => x.id === el.dataset.csb);
+      if (it && buyBoost(this.save, it.id, new Date(serverNow()))) { this.persist(); sfx('buy'); this.toast(tr('¡{x1}! Se usará en tu próxima partida.', { x1: it.label }), 3500); } else sfx('error');
+      this.dailyShop();
+    }));
+    this.on('[data-cst]', 'click', (_e, el) => { toggleBoost(this.save, el.dataset.cst as BoostId, new Date(serverNow())); this.persist(); this.dailyShop(); });
     this.on('[data-offer]', 'click', (_e, el) => this.armed(el, () => {
       if (buyOffer(this.save, this.m.roster, Number(el.dataset.offer), serverNow())) { this.persist(); sfx('buy'); this.toast(tr('¡Fichado!')); } else sfx('error');
       this.dailyShop();
@@ -9109,6 +9151,8 @@ export class App {
 
   /** 2.1: the last run was on the training field (no pass EXP) */
   private lastRunTraining = false;
+  /** Tienda: this match carries the Amuleto de la fortuna */
+  private runAmulet = false;
   private recoverTimer = 0;
   startRun(mapId: string, team: RosterEntry[], candidates: RosterEntry[] = team, training?: TrainingSetup, coop?: CoopRun & { rank: Rank }) {
     // 2.2 Sector Quinto: in a plain solo match of the event, a member of a side meets Zabel's decree first (accept or
@@ -9211,6 +9255,10 @@ export class App {
         dismiss: (ids) => this.dismissModal(ids),
       },
     };
+    // Tienda: the boosts in stock go to this match, if it is a plain one (coinShop.ts)
+    const boosts = plain ? takeBoosts(this.save) : new Set<BoostId>();
+    this.runAmulet = boosts.has('amuleto');
+    if (boosts.size) { init.boosts = { revive: boosts.has('revivir'), card: boosts.has('mejora') }; this.persist(); }
     this.runInfo = { map: map.name, difficulty: this.save.difficulty };
     // author: a loading screen with the team running instead of a spinner (ui/runLoader.ts)
     const kitInfo = this.m.kits?.[kitKey];
@@ -9990,8 +10038,15 @@ export class App {
     const effects = perkEffects(this.save);
     // 1.93: the Juegos del Clan paid half; full since the 1-a-day limit; 3.2: the Premio upgrade adds 5 % a level
     const clanMul = this.clanMatch ? CLAN_REWARD_MULT * (1 + 0.05 * clanUpg(this.save, 'premio')) : 1;
-    const { rewards, total, records, tokens, tokenTotal: tokens0, training, trainTotal, eg, egTotal: eg0 } = applyRun(this.save, r, effects.coinMult, effects.rewardMult * clanMul, effects.extraTokens, effects.egChance, undefined, this.lastRunTraining ? undefined : { mult: boostOf('coins', serverNow()), label: boostLabel() });
+    const { rewards, total: total0, records, tokens, tokenTotal: tokens0, training, trainTotal, eg, egTotal: eg0 } = applyRun(this.save, r, effects.coinMult, effects.rewardMult * clanMul, effects.extraTokens, effects.egChance, undefined, this.lastRunTraining ? undefined : { mult: boostOf('coins', serverNow()), label: boostLabel() });
     let tokenTotal = tokens0;
+    // Tienda: the Amuleto de la fortuna spent at the start of this match (coinShop.ts)
+    let total = total0;
+    if (this.runAmulet && !recovered) {
+      const extra = Math.round(total0 * AMULET_BONUS);
+      if (extra > 0) { rewards.push({ label: tr('Amuleto de la fortuna (+{x1} %)', { x1: Math.round(AMULET_BONUS * 100) }), coins: extra }); this.save.coins += extra; total += extra; }
+    }
+    this.runAmulet = false;
     if (this.clanMatch) {
       // every line of fichas at half (the coins were already halved through rewardMult)
       if (CLAN_REWARD_MULT < 1) for (const t of tokens) { const half = Math.floor(t.coins * CLAN_REWARD_MULT); this.save.tokens -= t.coins - half; tokenTotal -= t.coins - half; t.coins = half; t.label += ' · clan ½'; }

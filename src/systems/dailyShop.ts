@@ -11,6 +11,7 @@ import type { Rarity, RosterEntry } from '../data/manifest';
 import { grantCopy } from './gacha';
 import { dayKey, weekKey } from './missions';
 import type { SaveData } from './save';
+import { REROLL_MAX, rerollCost } from './coinShop';
 
 export const PRICE: Record<Rarity, number> = { comun: 200, raro: 600, epico: 1800, legendario: 6000, mitico: 25000, leyenda: 0, alius: 0 };
 export type OfferTag = 'diaria' | 'destacado' | 'favorito' | 'semanal';
@@ -82,10 +83,27 @@ export function rollDaily(save: SaveData, pool: RosterEntry[], now = new Date())
   if (save.weeklyShop?.key !== wk) save.weeklyShop = { key: wk, offer: weeklyOffer(pool, wk, save.shopSeed), bought: false };
   const weekly = save.weeklyShop.offer as Offer | null;
   if (save.daily.key !== key || !save.daily.offers?.length || (save.daily.layout ?? 1) < SHOP_LAYOUT) {
-    save.daily = { key, layout: SHOP_LAYOUT, bought: save.daily.key === key ? save.daily.bought : [],
+    save.daily = { key, layout: SHOP_LAYOUT, bought: save.daily.key === key ? save.daily.bought : [], ...(save.daily.key === key && save.daily.rerolls ? { rerolls: save.daily.rerolls } : {}),
       offers: dailyOffers(pool, key, save.shopSeed, save.favoriteTeam, weekly ? [weekly.playerId] : []) };
   }
   return [...(save.daily.offers as Offer[]), ...(weekly ? [weekly] : [])];
+}
+
+/**
+ * (author: «más usos para las monedas») today's footballers rolled again for coins (coinShop.ts rerollCost). What was
+ * already bought today stays bought and out of the new roll; the weekly special doesn't change.
+ */
+export function rerollDaily(save: SaveData, pool: RosterEntry[], now = new Date()): boolean {
+  rollDaily(save, pool, now);
+  const n = save.daily.rerolls ?? 0, cost = rerollCost(n);
+  if (n >= REROLL_MAX || save.coins < cost) return false;
+  save.coins -= cost;
+  const weekly = save.weeklyShop?.offer as Offer | null | undefined;
+  const keep = (save.daily.offers as Offer[]).filter((o) => save.daily.bought.includes(o.playerId));
+  const fresh = dailyOffers(pool, `${dayKey(now)}:r${n + 1}`, save.shopSeed, save.favoriteTeam, [...save.daily.bought, ...(weekly ? [weekly.playerId] : [])]);
+  save.daily.offers = [...keep, ...fresh.slice(0, Math.max(0, fresh.length - keep.length))];
+  save.daily.rerolls = n + 1;
+  return true;
 }
 
 export const isBought = (save: SaveData, o: Offer) => (o.tag === 'semanal' ? !!save.weeklyShop?.bought : save.daily.bought.includes(o.playerId));

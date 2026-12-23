@@ -37,6 +37,7 @@ import './styleGta.css'; // InaZurvivors x GTA VI
 import './styleCommunity.css'; // (author) celebration notice, banner vote and Bingo Inazuma
 import './styleAlius.css'; // 3.0 Altar de la Piedra Alius
 import './styleReyes.css'; // Navidad y Reyes: Jude's clock, the Kings' chest and their gift
+import './styleCoinShop.css'; // la Tienda: intercambio de monedas, mejoras para la próxima partida y renovar ofertas
 import type { Manifest } from './data/manifest';
 import { applyRosterFixes } from './data/rosterFixes';
 import { addAliusRoster } from './data/alius';

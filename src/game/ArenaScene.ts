@@ -204,6 +204,8 @@ export interface ArenaInit {
   road?: boolean;
   /** 2.1: the season pass's Llave dorada: chance per rival knocked out (already ×2 in co-op) and its picture; absent = none */
   goldKey?: { chance: number; texture: string | null };
+  /** the Tienda's boosts for this match (systems/coinShop.ts): a Revivir charge from the start, a free upgrade choice */
+  boosts?: { revive?: boolean; card?: boolean };
   /** 3.0: the run's id, when the app already gave it to the server (season_run_start); absent = a new one here */
   runId?: string;
   /** 2.02: record the run (replay.ts) with this kit and game version in its header; the app uploads it at the end */
@@ -351,6 +353,8 @@ export class ArenaScene extends Phaser.Scene {
   /** v1.5: inherited techniques fired and combined techniques with an Aura taking part (achievements) */
   private auraTechUses = 0;
   private auraCombos = 0;
+  /** the dark-purple rim of each Alius footballer (drawAlius), added once per body */
+  private aliusGlow = new WeakMap<Phaser.GameObjects.Container, Phaser.FX.Glow | null>();
   private bonusTokens = 0;
   private padHeld: Record<number, boolean> = {};
   private xpCombo = 0;
@@ -699,6 +703,15 @@ export class ArenaScene extends Phaser.Scene {
     const byId = new Map(this.members.map((m) => [m.entry.id, m]));
     for (const m of this.members) {
       if (!v.aliusIds.has(m.entry.id)) continue;
+      // (author: «un aura morado oscuro que resiga el jugador, como con Volt») a thin dark-purple rim stuck to the
+      // silhouette (body + head), the same 3 px glow as Volt's; it breathes with the pulse and brightens with the Resonancia
+      let glow = this.aliusGlow.get(m.f.container);
+      if (glow === undefined) {
+        const pfx = (m.f.container as unknown as { postFX?: { addGlow(c: number, o: number, i: number, k: boolean, q: number, d: number): Phaser.FX.Glow } }).postFX;
+        try { glow = pfx?.addGlow(0x6a1fd0, 3, 0, false, 0.2, 4) ?? null; } catch { glow = null; } // canvas renderer: no glow
+        this.aliusGlow.set(m.f.container, glow);
+      }
+      if (glow) { glow.color = v.resonance ? 0x8f45f0 : 0x6a1fd0; glow.outerStrength = 3 + 1.5 * pulse; }
       const x = m.f.x, y = m.f.y + 2, rc = v.resonance ? 0xd4a4ff : 0x9a4dff;
       g.fillStyle(0x2a0a4a, 0.5).fillEllipse(x, y, 34, 12);
       g.lineStyle(2, rc, 0.45 + 0.45 * pulse).strokeEllipse(x, y, 30 + pulse * 8, 10 + pulse * 3);
@@ -882,6 +895,13 @@ export class ArenaScene extends Phaser.Scene {
     if (this.cfg.coop?.role === 'guest') sp = this.arena.randomCellAround(sp.x, sp.y, 30, 60, this.rng) ?? sp; // pre-2.0: next to the host, not on top of him
     this.cfg.team.slice(0, MAX_TEAM).forEach((p, i) => this.addMember(p, sp.x + (i ? (i % 2 ? -1 : 1) * 18 * Math.ceil(i / 2) : 0), sp.y + (i ? 14 : 0)));
     if (this.cfg.training) this.applyTraining(this.cfg.training);
+    if (this.cfg.boosts?.revive && !this.cfg.training) this.reviveCharges = Math.min(MAX_REVIVES, this.reviveCharges + 1); // Tienda: Revivir de reserva
+    if (this.cfg.boosts?.card && !this.cfg.training) this.time.delayedCall(1200, () => { // Tienda: Cofre de técnica inicial
+      if (!this.members.length) return;
+      this.fx.label(this.members[0].f.x, this.members[0].f.y - 34, tr('Cofre de técnica'));
+      sfx('evolve');
+      this.offerCards();
+    });
     // soft follow with a small dead zone: the captain can move a little without dragging the view along
     this.cameras.main.startFollow(this.members[0].f.container, true, 0.09, 0.09).setDeadzone(18, 14);
     this.arena.updateFlow(sp.x, sp.y);
