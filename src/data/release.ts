@@ -50,6 +50,18 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.61 (author): a right click while moving left the key held and the captain walking alone (game/controls.ts)
+  {
+    version: '3.61', date: '2026-12-24',
+    title: tr("InaZurvivors 3.61 — Arreglo del clic derecho"),
+    tagline: tr("El capitán ya no se queda andando solo"),
+    intro: tr("Si pulsabas el clic derecho sin querer mientras te movías con el teclado, el capitán seguía andando solo en esa dirección. Ya está arreglado."),
+    features: [
+      { icon: '🖱️', title: tr("Clic derecho en partida"), text: tr("Durante la partida ya no abre el menú del navegador, así que no te corta el movimiento.") },
+      { icon: '⌨️', title: tr("Teclas atascadas"), text: tr("Si el menú del navegador se abre en otra pantalla, el juego suelta todas las teclas: nada se queda pulsado.") },
+    ],
+    start: [],
+  },
   // 3.6 (author: «añade en la tienda cosas que se puedan comprar con las monedas y darles más usos»; aura de los Alius)
   {
     version: '3.6', date: '2026-12-23',

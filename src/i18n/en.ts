@@ -5545,4 +5545,11 @@ export const EN: Record<string, string> = {
   "Ahora mismo no se puede conseguir.": "Not available right now.",
   "Salió en: {x1}.": "Was in: {x1}.",
   "Ningún futbolista se llama así.": "No footballer has that name.",
+  "InaZurvivors 3.61 — Arreglo del clic derecho": "InaZurvivors 3.61 — Right-click fix",
+  "El capitán ya no se queda andando solo": "The captain no longer walks on alone",
+  "Si pulsabas el clic derecho sin querer mientras te movías con el teclado, el capitán seguía andando solo en esa dirección. Ya está arreglado.": "If you right-clicked by accident while moving with the keyboard, the captain kept walking in that direction on their own. That is now fixed.",
+  "Clic derecho en partida": "Right click during a match",
+  "Durante la partida ya no abre el menú del navegador, así que no te corta el movimiento.": "It no longer opens the browser menu during a match, so it doesn't interrupt your movement.",
+  "Teclas atascadas": "Stuck keys",
+  "Si el menú del navegador se abre en otra pantalla, el juego suelta todas las teclas: nada se queda pulsado.": "If the browser menu opens on another screen, the game releases every key: nothing stays pressed.",
 };

@@ -5546,4 +5546,11 @@ export const FR: Record<string, string> = {
   "Ahora mismo no se puede conseguir.": "Impossible à obtenir pour le moment.",
   "Salió en: {x1}.": "Était dans : {x1}.",
   "Ningún futbolista se llama así.": "Aucun footballeur ne porte ce nom.",
+  "InaZurvivors 3.61 — Arreglo del clic derecho": "InaZurvivors 3.61 — Correction du clic droit",
+  "El capitán ya no se queda andando solo": "Le capitaine ne continue plus à marcher tout seul",
+  "Si pulsabas el clic derecho sin querer mientras te movías con el teclado, el capitán seguía andando solo en esa dirección. Ya está arreglado.": "Si tu faisais un clic droit par erreur en te déplaçant au clavier, le capitaine continuait à marcher tout seul dans cette direction. C'est corrigé.",
+  "Clic derecho en partida": "Clic droit en partie",
+  "Durante la partida ya no abre el menú del navegador, así que no te corta el movimiento.": "Pendant la partie, il n'ouvre plus le menu du navigateur et n'interrompt donc plus ton déplacement.",
+  "Teclas atascadas": "Touches bloquées",
+  "Si el menú del navegador se abre en otra pantalla, el juego suelta todas las teclas: nada se queda pulsado.": "Si le menu du navigateur s'ouvre sur un autre écran, le jeu relâche toutes les touches : rien ne reste enfoncé.",
 };

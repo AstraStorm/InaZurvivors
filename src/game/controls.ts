@@ -12,6 +12,14 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e) => heldKeys.add(moveKey(e)), true);
   window.addEventListener('keyup', (e) => heldKeys.delete(moveKey(e)), true);
   window.addEventListener('blur', () => heldKeys.clear());
+  // the browser's right-click menu keeps the keyup for itself and fires no blur: a key held at that moment stayed held
+  // and the captain walked on alone. During play the menu does not open (text boxes keep theirs); where it does, let go.
+  window.addEventListener('contextmenu', (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    const typing = !!el?.closest('input, textarea, select, [contenteditable]');
+    if (!typing && (el?.tagName === 'CANVAS' || document.getElementById('hud'))) e.preventDefault();
+    else heldKeys.clear();
+  }, true);
 }
 
 const DEAD = 0.22;
