@@ -1727,9 +1727,9 @@ body.reduced-motion .pcard.hero.hero, body.reduced-motion .pcard.hero.hero::afte
   .nb { grid-template-columns: 1fr; } .nb-list { max-height: 42vh; } .nb-detail { max-height: none; }
   .nb-hero { padding: 16px; gap: 12px; } .nb-ic.big { width: 54px; height: 54px; font-size: 30px; } .nb-body { padding: 12px 16px 4px; font-size: 15px; } .nb-foot { padding: 12px 16px 16px; }
 }
-.nb-ic, .nb-pin, .nb-h span, .nb-ul li, .nb-hero .nb-meta { font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', var(--nb-read), sans-serif; }
+.nb-ic, .nb-pin, .nb-h span, .nb-ul li, .nb-hero .nb-meta { font-family: var(--nb-read), 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji'; } /* text fonts FIRST: the emoji fonts of phones have their own 0-9, wide and off the line */
 .nb-item .nb-meta small, .nb-hero .nb-meta small, .nb-tag { font-family: var(--px); }
-.nb-ul li { font-family: 'Segoe UI', 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', system-ui, sans-serif; }
+.nb-ul li { font-family: 'Segoe UI', system-ui, sans-serif, 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji'; }
 
 /* ============================================================ Fix 1.32: cards — no overlaps, and more juice ======== */
 .pcard .pc-top { position: absolute; z-index: 7; left: 6px; top: 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; }

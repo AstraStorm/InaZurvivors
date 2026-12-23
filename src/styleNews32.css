@@ -61,10 +61,10 @@
 .na-actions .btn{font-family:'Segoe UI',system-ui,sans-serif}
 @media (max-width:560px){
   .na-paper{padding:14px 14px 16px}
-  .na-head{margin-right:0;margin-top:44px}
-  .na-stamp{top:58px;right:12px}
+  .na-head{margin-right:0;margin-top:62px}
+  .na-stamp{top:74px;right:12px}
   .na-ed{display:none}
-  .na-ver{top:52px;left:8px}.na-ver b{font-size:22px}
+  .na-ver{top:72px;left:8px} /* under the date, not over it */.na-ver b{font-size:22px}
   .na-ver~.na-head{margin-left:0}
   .na-art{grid-template-columns:1fr;justify-items:center}
 }
