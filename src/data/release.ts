@@ -55,6 +55,7 @@ const ALL_RELEASES: PublicRelease[] = [
     version: '3.6', date: '2026-12-23',
     title: tr("InaZurvivors 3.6 — Más usos para tus monedas"),
     tagline: tr("Intercambio, mejoras para la partida y ofertas renovables en la Tienda"),
+    image: 'art/v36/banner.webp',
     intro: tr("La Tienda estrena mostrador: cambia monedas por fichas cada semana, prepara mejoras para tu próxima partida y renueva los futbolistas del día. Y los Alius ahora brillan con un aura morada oscura que sigue su silueta."),
     features: [
       { icon: '🔁', title: tr("Intercambio de monedas"), text: tr("Cada semana: 10 Fichas de Fichaje, 3 fichas de entrenamiento y 1 Ficha EG a cambio de monedas, con unas pocas compras de cada una. Se renueva el lunes.") },
