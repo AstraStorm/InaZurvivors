@@ -21,6 +21,7 @@ import { activeSeason, addRunXp, adoptServerSeason, buyNormalKey, payLevel, canC
   GOLD_KEY_CHANCE, GOLD_KEY_COOP, LEVEL_XP, LEVELS, PASS_SERVER_AT, MULTI_FICHAS, NORMAL_KEY_PRICE, RANK_PRIZES, RANK_XP, SEASONS, XP_PER_MIN, passPlayersHidden, payRankPrize, type Granted, type SeasonDef, type SeasonReward, type SeasonTrack } from '../systems/seasonPass';
 import { claimSeasonRewards, duelFinish, duelPvpEnd, duelPvpJoin, duelPvpLeave, duelPvpMove, duelPvpPoll, duelPvpSync, duelRanking, duelStart, type PvpPlate } from '../online/client';
 import { clearRoad, compensateJaden202, compensateJaden3, jadenProgress, JADEN_EVERY, JADEN_FIRST, JADEN_ID, ROAD_JADEN_ON, ROAD_PRIZE_ID, ROAD_BY_ID, ROAD_DIFFS, ROAD_SQUAD, roadEligible, roadMatchSec, roadOf, type RoadDiff } from '../systems/road';
+import { whereFinder } from '../systems/whereToGet';
 import { BANNERS, BANNER_ORDER, bannerPool, bannerPrice, eraOf, featured, featuredMachine, FEATURED_BOOST, perPlayerOdds, rarityOdds, teamChoices, type BannerId } from '../systems/banners';
 import { exportSave, importSave, remapIds, remapTechSlots, storeSave, type SaveData, type ParticleLevel, type Rank } from '../systems/save';
 import { addCopy, eligibleTeams, pull, recordHistory, DUPLICATE_REFUND_BY, PULL_COST, MAX_STARS, starBonus, onboardingPull, type PullResult } from '../systems/gacha';
@@ -42,6 +43,8 @@ import { buyOffer, isBought as isOfferBought, msToNextDay, msToNextWeek, PRICE, 
 import { AMULET_BONUS, BOOSTS, BOOST_STOCK_MAX, EXCHANGE, REROLL_MAX, boostOn, boostStock, buyBoost, buyExchange, exchangeLeft, rerollCost, takeBoosts, toggleBoost, type BoostId, type ExchangeId } from '../systems/coinShop';
 import { rankDef, RANKS, RANK_ORDER, rankZDaysLeft, rankZLeftMs, rankZOpen } from '../systems/difficulty';
 import { squadCombos, COMBOS, COMBO_MAX_LEVEL, comboDamage, playsAs } from '../systems/combos';
+/** machines paid with Fichas de evento */
+const EVENT_PAID: BannerId[] = ['evento', 'bluelock', 'sendokai', 'gta'];
 /** v1.6: training field limits: footballers on the pitch and active techniques each */
 const TRAIN_TEAM = 5, TRAIN_SLOTS = 4;
 import { CLUB_CHEMISTRY, kitBonus } from '../systems/kitBonus';
@@ -8156,6 +8159,7 @@ export class App {
 
   private gachaBanner: BannerId = 'evento'; // the special banner opens first
   private gachaTeam = '';
+  private whereQ = '';
   private tabScroll = 0;
   /** 1.88: a pull is only in progress while its knob turns or its capsule is on screen; a lost one frees the machine */
   private pullBusy() { return this.pulling && (performance.now() - this.pullAt < 5000 || !!this.root.querySelector('.reveal')); }
@@ -8179,7 +8183,8 @@ export class App {
     const each = perPlayerOdds(pool, banner.id, hot);
     const price = bannerPrice(pool, banner.id); // Fix 1.31: by how many Míticos the machine holds
     const PULL_COST = price.cost, MULTI_COST = price.multiCost, HUNDRED_COST = MULTI_COST * 10; // 2.01: ×100 = ten ×10
-    const tabs = BANNER_ORDER.filter((b) => (b !== 'evento' || thanksOpen) && (b !== 'bluelock' || blOpen) && (b !== 'sendokai' || sdOpen) && (b !== 'gta' || gtOpen) && (b !== 'comunidad' || cmOpen) && (b !== 'vr' || vrIsOpen)).map((b) => {
+    const isOpen = (b: BannerId) => (b !== 'evento' || thanksOpen) && (b !== 'bluelock' || blOpen) && (b !== 'sendokai' || sdOpen) && (b !== 'gta' || gtOpen) && (b !== 'comunidad' || cmOpen) && (b !== 'vr' || vrIsOpen);
+    const tabs = BANNER_ORDER.filter(isOpen).map((b) => {
       const bp = bannerPool(this.m.roster, b, this.gachaTeam);
       const pr = b === 'equipo' ? { cost: BANNERS.equipo.cost } : bannerPrice(bp, b);
       const star = featured(bp, 1)[0]; // v1.4: each machine shows its best player
@@ -8206,6 +8211,7 @@ export class App {
     const freeBtn = freeN ? `<button class="btn g300-free" data-pull="10" data-free="1">${tr('×10 GRATIS · quedan {n}', { n: freeN })}</button>` : '';
     setMusicContext('gacha');
     this.show(`<div class="screen gacha-screen">${this.titlebar(tr('Máquina de fichajes'), 'Menú')}
+      <div class="wh"><label><span>${tr('¿Dónde sale cada futbolista?')}</span><input id="whq" type="search" autocomplete="off" spellcheck="false" placeholder="${tr('Escribe su nombre…')}" value="${esc(this.whereQ)}"></label><div class="wh-list" id="whlist" aria-live="polite"></div></div>
       ${thanksOpen && !ev ? `<button class="pn-eventcta thanks-cta" id="thanksev"><span class="th-faces">${bannerPool(this.m.roster, 'evento').filter((p) => p.exclusive).slice(0, 5).map((p) => this.mug(p.id, 40)).join('')}</span><span><small>${tr('EVENTO · TERMINA EN {x1}', { x1: this.leftText(thanksLeftMs(serverNow())) })}</small><b>${tr('Banner de agradecimiento')}</b><em>${tr('Ataque a los Titanes, Los Siete Pecados Capitales y Axel Encapuchado · {cost} fichas de evento la tirada', { cost: THANKS_EVENT.cost })}</em></span></button>` : ''}
       ${blOpen && banner.id !== 'bluelock' ? `<button class="pn-eventcta bl-cta" id="blev"><span class="th-faces">${BLUELOCK_EVENT.players.map((id) => this.mug(id, 40)).join('')}</span><span><small>${tr('COLABORACIÓN · TERMINA EN {x1}', { x1: this.leftText(bluelockLeftMs(serverNow())) })}</small><b>${tr('InaZurvivors x BlueLock')}</b><em>${tr('Nagi e Isagi · {cost} fichas de evento la tirada', { cost: BLUELOCK_EVENT.cost })}</em></span></button>` : ''}
       ${cmOpen && banner.id !== 'comunidad' ? `<button class="pn-eventcta cm-cta" id="cmev"><span class="th-faces">${COMMUNITY_BANNER.players.slice(0, 5).map((id) => this.mug(id, 40)).join('')}</span><span><small>${tr('LA COMUNIDAD HA VOTADO · TERMINA EN {x1}', { x1: this.leftText(communityLeftMs(serverNow())) })}</small><b>${tr('Banner de la comunidad')}</b><em>${tr('Los 10 más votados · {cost} fichas la tirada, {multi} la ×10', { cost: COMMUNITY_BANNER.cost, multi: COMMUNITY_BANNER.multiCost })}</em></span></button>` : ''}
@@ -8255,6 +8261,13 @@ export class App {
       this.tabScroll = row.scrollLeft;
     }
     const pick = (b: BannerId) => { if (this.pullBusy()) return; this.pulling = false; this.gachaBanner = b; this.gacha(); };
+    this.bindWhere(isOpen, (b, team) => {
+      if (this.pullBusy()) return;
+      if (team) this.gachaTeam = team;
+      this.whereQ = '';
+      pick(b);
+      this.root.querySelector('.banner-head, .bnh-step')?.scrollIntoView({ block: 'start' });
+    });
     this.onTap('#thanksev', () => pick('evento'));
     this.onTap('#blev', () => pick('bluelock'));
     this.onTap('#sdev', () => pick('sendokai'));
@@ -8295,6 +8308,40 @@ export class App {
       this.claimsAnnounced = this.collectionClaims(); // already told: the menu does not repeat it
     });
     if (has) this.animateGlobe();
+  }
+
+  /** the «¿Dónde sale?» finder on top of the machines (systems/whereToGet.ts): each match with its machines, tap to open one */
+  private bindWhere(isOpen: (b: BannerId) => boolean, go: (b: BannerId, team?: string) => void) {
+    const input = document.getElementById('whq') as HTMLInputElement | null, list = document.getElementById('whlist');
+    if (!input || !list) return;
+    let find: ReturnType<typeof whereFinder> | null = null;
+    const draw = () => {
+      this.whereQ = input.value;
+      if (input.value.trim().length < 2) { list.innerHTML = ''; return; }
+      find ??= whereFinder(this.m.roster, this.m.mainTeams ?? [], isOpen, +serverNow());
+      const hits = searchPlayers(this.m.roster, input.value, 8);
+      list.innerHTML = hits.map((p) => {
+        const w = find!(p);
+        const ms = w.machines.map((x) => {
+          const v = { x1: (+x.odds.toFixed(3)).toLocaleString(locale()), x2: x.cost };
+          const event = EVENT_PAID.includes(x.banner);
+          return `<button class="wh-m" data-wh="${x.banner}" data-wht="${esc(x.team ?? '')}" style="--bc:${BANNERS[x.banner].color}"><b>${esc(BANNERS[x.banner].label)}${x.team ? `: ${esc(teamLabel(x.team))}` : ''}${x.hot ? ' ★' : ''}</b><small>${event ? tr('{x1}% por tirada · {x2} fichas de evento', v) : tr('{x1}% por tirada · {x2} fichas', v)}</small></button>`;
+        }).join('');
+        const more = [
+          w.pass ? tr('Sale en el pase de temporada.') : '',
+          w.road ? tr('Es el premio de Road to Fútbol Frontier: completa Máxima 3 veces.') : '',
+          w.altar ? tr('Se desbloquea en el Altar Alius.') : '',
+          w.kings ? tr('Se consigue con el Regalo de Reyes.') : '',
+          w.shop ? tr('Puede aparecer en la Tienda por {x1} monedas.', { x1: w.shop.toLocaleString(locale()) }) : '',
+        ].filter(Boolean);
+        if (!ms && !more.length) more.push(tr('Ahora mismo no se puede conseguir.'));
+        if (w.past.length) more.push(tr('Salió en: {x1}.', { x1: w.past.map((b) => BANNERS[b].label).join(', ') }));
+        return `<div class="wh-one" style="--rc:${RARITY_COLOR[p.rarity]}">${this.mug(p.id, 48)}<div class="wh-tx"><b>${esc(p.name)}<span class="rar ${p.rarity}">${RARITY_LABEL[p.rarity]}</span></b>${ms}${more.map((t) => `<span>${esc(t)}</span>`).join('')}</div></div>`;
+      }).join('') || `<span class="note">${tr('Ningún futbolista se llama así.')}</span>`;
+      this.onTap('[data-wh]', (el) => go(el.dataset.wh as BannerId, el.dataset.wht || undefined), list);
+    };
+    input.addEventListener('input', draw);
+    draw();
   }
 
   /** ms between globe frames: idle shuffle, faster while the knob turns */

@@ -1,0 +1,17 @@
+/* Máquina de fichajes: «¿Dónde sale?» (systems/whereToGet.ts) */
+/* the sticky title bar must not cover the machine the finder jumps to */
+.gacha-screen .banner-head, .gacha-screen .bnh-step { scroll-margin-top: 160px; }
+.wh { grid-column: 1 / -1; margin-bottom: 12px; padding: 10px 12px; border-radius: 12px; background: #06102bcc; border: 1px solid #7fd3ff40; }
+.wh label { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 11px; color: #ffe9a8; }
+.wh input { flex: 1 1 220px; min-width: 0; font: 600 16px 'Segoe UI', system-ui, sans-serif; color: #fff; background: #0a1d48; border: 1px solid #7fd3ff66; border-radius: 8px; padding: 9px 12px; }
+.wh input:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
+.wh-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 8px; }
+.wh-list:not(:empty) { margin-top: 10px; }
+.wh-one { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 10px; background: #0d2250; border-left: 4px solid var(--rc); min-width: 0; }
+.wh-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; color: #dfe7ff; }
+.wh-tx > b { font-size: 15px; color: #fff; }
+.wh-tx > b .rar { margin-left: 6px; vertical-align: middle; }
+.wh-m { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--bc); background: color-mix(in srgb, var(--bc) 22%, #0a1a40); color: #fff; font: inherit; cursor: pointer; }
+.wh-m:hover, .wh-m:focus-visible { background: color-mix(in srgb, var(--bc) 42%, #0a1a40); }
+.wh-m b { font-size: 14px; }
+.wh-m small { font-size: 12px; opacity: .85; }
