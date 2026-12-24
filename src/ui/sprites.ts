@@ -5,6 +5,7 @@
 import type { Manifest, RosterEntry, SheetInfo } from '../data/manifest';
 import { frameAt } from '../game/rig';
 import { recolor, skinDiffers, type Skin } from '../game/skin';
+import { crownCell } from '../game/winterArena';
 
 const images = new Map<string, HTMLImageElement>();
 function img(src: string) {
@@ -71,7 +72,18 @@ function render(c: HTMLCanvasElement, t: number) {
     const source = skinDiffers(fromSkin, p.skin) ? recolor(texture, bi, fromSkin!, p.skin!) : undefined;
     drawCell(ctx, body, frame.b, 20, 41, anim.mirror, scale, source);
   }
-  drawCell(ctx, p.head, frame.h, 20, 41, anim.mirror !== frame.hf, scale);
+  const flip = anim.mirror !== frame.hf;
+  drawCell(ctx, p.head, frame.h, 20, 41, flip, scale);
+  if (c.dataset.hat) { // the winter dressing: same hat and same place as in a run (Footballer.wear)
+    const hat = img('art/navidad/gorro-mini.png'), at = crownCell(`ui:${p.id}`, hi, p.head.frameW, p.head.frameH, frame.h);
+    if (hat.naturalWidth) {
+      ctx.save();
+      ctx.translate(20 * scale, 41 * scale);
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(hat, Math.round(at.x - p.head.originX - 9) * scale, (at.y - p.head.originY + 6 - 15) * scale, hat.naturalWidth * scale, hat.naturalHeight * scale);
+      ctx.restore();
+    }
+  }
 }
 
 /**

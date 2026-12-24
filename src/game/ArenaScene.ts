@@ -99,6 +99,8 @@ import { capFps } from '../systems/perf';
 import { NavidadEngine } from './navidadEngine';
 import { isXmasTech } from '../systems/navidad';
 import { ReyesEngine } from './reyesEngine';
+import { HAT_KEY, SnowField, preloadWinter } from './winterArena';
+import { winterOn } from '../systems/winter';
 import { NoahEngine } from './noahEngine';
 import { isNoahTech } from '../systems/noah';
 import { isReyesTech } from '../systems/reyes';
@@ -463,6 +465,7 @@ export class ArenaScene extends Phaser.Scene {
   preload() {
     const { manifest: m, map, unlocked, team } = this.cfg;
     this.load.on('progress', (p: number) => this.cfg.hooks.loading?.(p));
+    if (winterOn()) preloadWinter(this);
     const sheet = (key: string, s: { texture: string; frameW: number; frameH: number }) => {
       if (!this.textures.exists(key)) this.load.spritesheet(key, s.texture, { frameWidth: s.frameW, frameHeight: s.frameH });
     };
@@ -924,6 +927,13 @@ export class ArenaScene extends Phaser.Scene {
     this.events.on('resume', () => { this.input.keyboard?.resetKeys(); });
     // pre-2.0: nothing outside the camera is drawn (cull.ts); the simulation is untouched
     this.events.on('postupdate', () => { this.cullStats = cullOffscreen(this); });
+    if (winterOn()) { // the winter dressing: snow over the pitch and the captain's hat (drawing only)
+      const snow = new SnowField(this);
+      const fall = (_t: number, dt: number) => snow.tick(dt, this.fx.settings.particles, this.fx.settings.reducedMotion);
+      this.events.on('postupdate', fall);
+      this.events.once('shutdown', () => this.events.off('postupdate', fall));
+      this.members[0]?.f.wear(HAT_KEY);
+    }
     // 2.02: only solo runs are recorded (in co-op half the world is the partner's)
     if (this.cfg.record && !this.cfg.training && !this.cfg.coop) {
       this.rec = new ReplayRecorder({ v: 1, map: this.cfg.map.id, rank: this.rank.id, kit: this.cfg.record.kit, team: this.cfg.team.map((p) => p.id), version: this.cfg.record.version, at: new Date().toISOString() });

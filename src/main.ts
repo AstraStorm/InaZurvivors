@@ -36,6 +36,7 @@ import './styleAwaken.css'; // 2.8 Moneda de Despertar, co-op endless notice
 import './styleGta.css'; // InaZurvivors x GTA VI
 import './styleCommunity.css'; // (author) celebration notice, banner vote and Bingo Inazuma
 import './styleAlius.css'; // 3.0 Altar de la Piedra Alius
+import './styleWinter.css'; // the winter dressing: snow and Santa hats (systems/winter.ts)
 import './styleReyes.css'; // Navidad y Reyes: Jude's clock, the Kings' chest and their gift
 import './styleCoinShop.css'; // la Tienda: intercambio de monedas, mejoras para la próxima partida y renovar ofertas
 import './styleWhere.css'; // Máquina de fichajes: el buscador «¿Dónde sale?»

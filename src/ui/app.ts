@@ -141,6 +141,8 @@ import { firstPad, moveKey } from '../game/controls';
 import { setEgArt } from '../game/fxKeshin';
 import { currentTrack, initMusic, setMusicContext, setMusicSource, setMusicVolume, musicUnlocked } from '../game/music';
 import { LOW_FX } from '../systems/perf';
+import { winterOn } from '../systems/winter';
+import { dressMenu } from './winterMenu';
 
 type Frames = Record<string, { frame: { x: number; y: number; w: number; h: number }; sheet?: number }>;
 
@@ -1633,6 +1635,7 @@ export class App {
       </section>
       <footer class="menu-foot legal-foot"><span>${tr('Fangame gratuito, sin ánimo de lucro y no oficial, creado por AstraStorm17. Inazuma Eleven y todos sus derechos pertenecen a LEVEL-5 y sus respectivos titulares. Este proyecto no está afiliado, patrocinado ni aprobado por LEVEL-5. ·')} <button id="credits" class="legal-link">${tr('Aviso legal')}</button> · ${esc(VERSION_LABEL)}</span></footer>
       ${musicUnlocked() ? '' : `<div class="audio-hint">${tr('Haz clic en cualquier parte para activar la música')}</div>`}</div>`, 'menu-mode');
+    if (winterOn()) dressMenu(this.root, this.save.settings); // snow and Santa hats, 1 December to 6 January
     this.on('[data-sheet]', 'click', (e, el) => { e.stopPropagation(); this.collection(Number(el.dataset.sheet)); });
     // Fix 1.31: notice when the Colección has something new to collect (once per new reward, not on every visit)
     if (claims > Math.max(0, this.claimsAnnounced)) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.claimNotice(this.teamClaimList(), tr('¡Para recoger en la Colección!')); }, 400);

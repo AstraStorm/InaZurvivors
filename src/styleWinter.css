@@ -1,0 +1,17 @@
+/* The winter dressing (systems/winter.ts, ui/winterMenu.ts): snow over the menu, its piles on the buttons and the hats.
+   Nothing here takes a click. */
+.wt-host { position: relative; }
+.menu-root > canvas.wt-sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; image-rendering: pixelated; }
+.m4-main.wt-host { margin-top: 18px; } /* room for the hat under the tagline */
+.wt-cap { position: absolute; z-index: 3; pointer-events: none; image-rendering: pixelated; transition: transform .12s; }
+.wt-cap[hidden] { display: none; }
+/* on the top right corner of JUGAR (`left` comes from ui/winterMenu.ts) */
+.wt-hat-play { position: absolute; z-index: 4; top: -40px; width: 87px; height: 68px; pointer-events: none;
+  transform: rotate(20deg); filter: drop-shadow(0 3px 0 #0006); transition: transform .16s cubic-bezier(.2, 1.6, .4, 1); }
+.m4-play:hover ~ .wt-play, .m4-team:hover ~ .wt-team, .m4-duel:hover ~ .wt-duel { transform: translateY(-2px); }
+.m4-play:hover ~ .wt-hat-play { transform: translateY(-5px) rotate(27deg); }
+.m4-play:active ~ .wt-play { transform: translateY(3px); }
+.m4-play:active ~ .wt-hat-play { transform: translateY(3px) rotate(20deg); }
+.m4-hero-art > .mug { position: relative; }
+/* on the 64 px portrait's own grid (58x45), so its pixels are the same size as the footballer's */
+.wt-hat-hero { position: absolute; left: 14.0625%; width: 90.625%; height: 70.3125%; max-width: none; pointer-events: none; image-rendering: pixelated; }

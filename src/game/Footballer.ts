@@ -6,6 +6,7 @@
 import Phaser from 'phaser';
 import type { BodyInfo, RigAnimation, RosterEntry } from '../data/manifest';
 import { animIndex, directionFromVector, flipsFor, frameAt } from './rig';
+import { crownOf } from './winterArena';
 
 export const headKey = (id: number) => `head:${id}`;
 export const bodyKey = (kind: 'field' | 'gk') => `body:${kind}`;
@@ -14,6 +15,8 @@ export class Footballer {
   readonly container: Phaser.GameObjects.Container;
   readonly body: Phaser.GameObjects.Sprite;
   readonly head: Phaser.GameObjects.Sprite;
+  /** winter dressing: the Santa hat over the head, moved with every head frame */
+  private hat: Phaser.GameObjects.Image | null = null;
   private anims: Map<number, RigAnimation>;
   private animTime = 0;
   private currentAnim = -1;
@@ -64,7 +67,19 @@ export class Footballer {
       this.body.setFrame(frame.b).setFlipX(flips.body);
       this.head.setFrame(frame.h).setFlipX(flips.head);
     }
+    if (this.hat) {
+      const c = crownOf(this.head), side = this.head.flipX ? -1 : 1;
+      this.hat.setPosition(c.x * side, this.head.y + c.y + 6).setFlipX(this.head.flipX).setOrigin(this.head.flipX ? 0.59 : 0.41, 0.83);
+    }
     this.container.setDepth(this.container.y);
+  }
+
+  /** puts a hat (a texture already loaded) on the head */
+  wear(texture: string) {
+    if (this.hat || !this.container.scene.textures.exists(texture)) return;
+    this.hat = this.container.scene.add.image(0, 0, texture);
+    this.container.add(this.hat);
+    this.update(0);
   }
 
   private hopTween: Phaser.Tweens.Tween | null = null;
