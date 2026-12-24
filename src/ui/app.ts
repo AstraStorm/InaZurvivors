@@ -80,7 +80,7 @@ import { awaken, awakenCoins, awakenLevel, canAwaken, giveAwakenGift, ascendAll,
 import { USERNAME_MAX, validateUsername } from '../systems/username';
 import { ALTAR_COLOR, ALTAR_ICON, ALTAR_INFO, ALTAR_LABEL, ALTAR_MODE, ALTAR_REWARD } from '../systems/altars';
 import { adaptedPassive, passiveText, talentChanges, talentText } from '../systems/talents';
-import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, discordLink, discordSync, lotteryClaim, lotteryStatus, mySuggestions, redeemCode, submitSuggestion, twitchCode, twitchSync, twitchUnlink, type SuggestionRow } from '../online/client';
+import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, discordLink, discordSync, recoverGifts, lotteryClaim, lotteryStatus, mySuggestions, redeemCode, submitSuggestion, twitchCode, twitchSync, twitchUnlink, type SuggestionRow } from '../online/client';
 import { TWITCH_CHANNEL, TWITCH_COACH, TWITCH_PATH, TWITCH_REWARDS, TWITCH_URL } from '../systems/twitch';
 /** 3.3: the /vincular token of Discord, kept in this browser until the player is signed in */
 const DISCORD_TOKEN = 'inaz-discord-link';
@@ -109,7 +109,7 @@ import { fmtNum, getLang, LANGS, locale, resolveLang, setLang, tr, type Lang } f
 import { tEl, tTech } from '../i18n/data';
 import { buzz, HAPTIC, setHaptics } from '../game/haptics';
 import { accountId, adminBannerVotes, adminBugReports, aliusEventClaim, bannerVoteTop, bingoClaim, castBannerVote, myBannerVote, adminDuelMetrics, adminMetrics, adminPlayerStats, adminUpdateBug, amIAdmin, consumeAuthRedirect, deleteAccount, deleteMyBugReports, deleteShot, myBugReports, notifyBug, shotUrl, submitBugReport, uploadShot, getCloudSave, leaderboard, seasonBuyNormalKey, seasonClaimLevels, seasonRunFinish, seasonRunStart, seasonRunTick, seasonState, myPosition, passHolders, sectorSides, profileBanners, profileFrames, sectorClaim, sectorCredit, sectorJoin, sectorStatus, type SectorPrize, type SectorStatus, publicProfile, type PublicProfile, myProfile, onlineConfigured, putCloudSave, reserveUsername, resetMyProgress, signedEmail, signedIn, signInWithGoogle, signOut, submitScore, usernameAvailable, type BoardQuery, type BoardRow, type BugFilter, type BugRow, type CloudSave } from '../online/client';
-import { backup, linkPlan, progressOf, summarize, type SaveSummary } from '../online/cloudSync';
+import { backup, isOwnUpload, linkPlan, markPush, progressOf, summarize, type SaveSummary } from '../online/cloudSync';
 import { epochOf, freshProgress, resetSummary } from '../systems/resetProgress';
 import { scoreOf, localBoard, mapMult, recordBest } from '../systems/leaderboard';
 import { coachRequirement, emblemUnlocked, iconAllowed, machineCoachIcon, machineCoachIcons, DEFAULT_EMBLEM } from '../systems/profileUnlocks';
@@ -392,7 +392,7 @@ export class App {
     onInstallChange(() => { const b = document.getElementById('m4install'); if (b) b.hidden = !canInstall(); });
     this.startSocial(); // pre-2.0: friends online, co-op invitations
     void syncServerTime().then(() => rollPeriods(this.save)); // daily shop, pass and missions rotate on the server's clock
-    let after: (() => void) | null = null;
+    let after: (() => void | Promise<void>) | null = null;
     if (onlineConfigured()) {
       // 3.3: the button of /vincular in Discord; kept until the player is signed in (a guest signs in with Google first)
       const dq = new URLSearchParams(location.search).get('discord');
@@ -408,7 +408,7 @@ export class App {
         void amIAdmin().then((yes) => { if (!yes || duelOpen()) return; setDuelAdmin(true); if (this.screenKey === 'menu-mode') this.mainMenu(); }).catch(() => undefined);
         const acct = this.resolveAccount();
         after = await Promise.race([acct, new Promise<null>((ok) => window.setTimeout(() => ok(null), 6000))]);
-        if (!after) void acct.then((fn) => fn?.()).catch(() => undefined);
+        if (!after) void acct.then((fn) => fn?.()).then(() => this.giftsSync()).catch(() => undefined);
       }
       if (ret?.signedIn && !after) window.setTimeout(() => this.toast(this.save.onlineName ? tr('¡Hola de nuevo, {onlineName}!', { onlineName: this.save.onlineName }) : tr('¡Conectado con Google!'), 3500), 600);
     }
@@ -416,11 +416,38 @@ export class App {
     void this.intro(this.save.introSeen).then(() => {
       if (!returning) { this.afterIntro(); after?.(); return; }
       this.titleScreen(() => {
-        this.mainMenu(); after?.(); void this.discordSync().then(() => this.twitchSync());
+        this.mainMenu(); void Promise.resolve(after?.()).then(() => this.giftsSync());
         // 3.3: the rewards of a Twitch stream watched with the game open, out of a match
-        window.setInterval(() => { if (!document.hidden && !document.getElementById('hud')) void this.twitchSync(); }, 10 * 60_000);
+        window.setInterval(() => { if (!document.hidden && !document.getElementById('hud')) void this.giftsSync(); }, 10 * 60_000);
       });
     });
+  }
+
+  /**
+   * 3.62: everything the server hands over on its own (gifts lost before, Discord, Twitch). Never while the copy to play
+   * with is still to be chosen: the server marks a gift as used at once, and it was lost with the copy not chosen.
+   */
+  private async giftsSync() {
+    await this.recoverLostGifts();
+    await this.discordSync();
+    await this.twitchSync();
+  }
+
+  private async recoverLostGifts() {
+    if (!onlineConfigured() || !signedIn() || !this.cloudLinked) return;
+    try {
+      let n = 0;
+      for (const g of await recoverGifts(this.save.redeemedCodes ?? [])) {
+        if (hasRedeemed(this.save, g.code)) continue;
+        applyReward(this.save, g.code, g.reward, this.byId, serverNow());
+        n++;
+      }
+      if (!n) return;
+      this.persist();
+      sfx('legend');
+      this.toast(tr('🎁 Hemos recuperado {n} regalo(s) que se perdieron al sincronizar tu progreso.', { n }), 6000);
+      if (this.screenKey === 'menu-mode') this.mainMenu();
+    } catch { /* offline: tried again next time */ }
   }
 
   /**
@@ -440,6 +467,7 @@ export class App {
         try { localStorage.removeItem(DISCORD_TOKEN); } catch { /* blocked */ }
         this.toast(r.status === 'ok' ? tr('¡Cuenta de Discord vinculada ({name})! Los regalos de Discord llegarán aquí.', { name: r.discord_name ?? '' }) : tr('El enlace de Discord caducó: vuelve a usar /vincular en Discord.'), 4500);
       }
+      if (!this.cloudLinked) return; // 3.62: see giftsSync
       const got: CodeReward[] = [];
       for (const g of (await discordSync()).gifts) {
         if (hasRedeemed(this.save, g.code)) continue;
@@ -467,7 +495,7 @@ export class App {
     try {
       const st = await twitchSync();
       const got: CodeReward[] = [];
-      for (const g of st.gifts) {
+      for (const g of this.cloudLinked ? st.gifts : []) { // 3.62: see giftsSync
         if (hasRedeemed(this.save, g.code)) continue;
         const r = await redeemCode(g.code);
         if (r.status === 'ok' && r.reward) { applyReward(this.save, g.code, r.reward, this.byId, serverNow()); got.push(r.reward); }
@@ -599,7 +627,7 @@ export class App {
    * the cloud until a name is reserved, either in profile creation or, for a guest who already played, in a short
    * welcome step. Returns what must be shown once the screen is up (a choice or that welcome), if anything.
    */
-  private async resolveAccount(): Promise<(() => void) | null> {
+  private async resolveAccount(): Promise<(() => void | Promise<void>) | null> {
     try {
       const profile = await myProfile();
       if (!profile) {
@@ -613,7 +641,7 @@ export class App {
       const local = summarize(this.save), remote = cloud ? summarize(cloud.data as SaveData) : null;
       const plan = linkPlan(this.save.onboardingDone ? local : null, remote);
       if (plan === 'bajar-nube' && cloud) this.adoptCloud(cloud, this.save.onboardingDone);
-      else if (plan === 'elegir' && cloud && this.save.cloudVersion !== cloud.version) return () => { void this.linkCloud(true).then(() => { if (document.querySelector('.menu-root')) this.mainMenu(); }); };
+      else if (plan === 'elegir' && cloud && this.save.cloudVersion !== cloud.version && !isOwnUpload(this.save, cloud)) return () => this.linkCloud(true).then(() => { if (document.querySelector('.menu-root')) this.mainMenu(); });
       else if (this.save.onboardingDone) await this.linkCloud();
       void this.linkGuestCodes();
       void this.seasonSync(); // 3.0: the pass as the server keeps it
@@ -4610,7 +4638,7 @@ export class App {
    */
   private bugBountyAt = 0;
   private async claimBugBounty() {
-    if (!onlineConfigured() || !signedIn() || Date.now() - this.bugBountyAt < 60000) return;
+    if (!onlineConfigured() || !signedIn() || !this.cloudLinked || Date.now() - this.bugBountyAt < 60000) return; // 3.62: see giftsSync
     this.bugBountyAt = Date.now();
     let rows: { code: string; title: string; tokens: number }[] = [];
     let notes: { code: string; title: string; status: string; reply: string }[] = [];
@@ -4999,6 +5027,9 @@ export class App {
       const plan = linkPlan(local, remote);
       if (plan === 'subir-local' || (plan === 'nada' && !cloud)) { this.cloudLinked = true; this.save.cloudVersion = 0; await this.pushCloud(true); return; }
       if (plan === 'bajar-nube' && cloud) { this.adoptCloud(cloud); return; }
+      if (cloud && this.save.cloudVersion !== cloud.version && isOwnUpload(this.save, cloud)) { // 3.62: our own last upload
+        this.cloudLinked = true; this.save.cloudVersion = cloud.version; await this.pushCloud(true); return;
+      }
       if (cloud && (ask || this.save.cloudVersion !== cloud.version)) {
         const choice = await this.chooseSave(local, remote!, cloud.updated_at);
         if (choice === 'nube') this.adoptCloud(cloud);
@@ -5066,6 +5097,7 @@ export class App {
       if (this.cloudBusy) { this.cloudAgain = true; return; }
       this.cloudBusy = true;
       try {
+        markPush(this.save); storeSave(this.save); // 3.62: noted before sending, in case the answer never arrives
         const v = await putCloudSave(this.save, this.save.cloudVersion ?? 0);
         this.save.cloudVersion = v;
         storeSave(this.save);
@@ -5073,6 +5105,7 @@ export class App {
       } catch (e) {
         const m = (e as Error).message;
         if (/progress_reset/.test(m)) { const cloud = await getCloudSave(); if (cloud) this.reloadAfterReset(cloud); }
+        else if (/version_conflict/.test(m) && await getCloudSave().then((c) => !!c && isOwnUpload(this.save, c) && (this.save.cloudVersion = c.version, true)).catch(() => false)) this.cloudAgain = true; // 3.62: our own upload, answered too late
         else if (/version_conflict/.test(m)) { this.cloudState = { status: 'conflicto', at: Date.now(), msg: m }; this.cloudLinked = false; this.toast(tr('Otro dispositivo guardó un progreso más nuevo. Revisa Perfil » Vincular.'), 5000); }
         else if (/too_fast/.test(m)) this.cloudTimer = window.setTimeout(() => void go(), 3000);
         else { this.cloudState = { status: 'error', at: Date.now(), msg: m }; this.cloudTimer = window.setTimeout(() => void go(), 30000); } // retry calmly

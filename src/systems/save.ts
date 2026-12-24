@@ -207,6 +207,8 @@ export interface SaveData {
   hall?: { runId: string; at: string; map: string; rank: string; team: number[]; time: number; kills: number; damage: number; endless: number }[];
   /** version of the cloud copy this device last wrote (optimistic lock) */
   cloudVersion?: number;
+  /** 3.62: the last uploads of this copy (cloudSync.ts): the cloud holding one of them is an older state of this same copy */
+  pushes?: { ids: string[]; base: number };
   /** raised by «Reiniciar progreso»: a copy from an older epoch is stale and can never overwrite a newer one */
   progressEpoch?: number;
 }

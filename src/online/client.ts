@@ -294,6 +294,8 @@ export const discordSync = () => rpc<{ discord_name: string | null; gifts: { cod
  *  wait on the server as codes of this account, redeemed with redeemCode */
 export const twitchCode = () => rpc<{ code: string; expires_at: string }>('twitch_code', {});
 export const twitchSync = () => rpc<{ twitch_name: string | null; ticks: number; coach: boolean; gifts: { code: string; note: string }[] }>('twitch_sync', {});
+/** 3.62: rewards of codes this account redeemed that neither this copy nor the cloud save have (lost choosing a copy) */
+export const recoverGifts = (codes: string[]) => rpc<{ code: string; reward: import('../systems/promo').CodeReward }[]>('recover_gifts', { p_codes: codes });
 export const twitchUnlink = () => rpc<void>('twitch_unlink', {});
 /** 1.85: bug bounty — rewards for the player's reports the admin marked «corregido», taken once (server marks them claimed) */
 /** 1.88: replies to the player's reports, and reports fixed or discarded, not yet shown (taken once) */

@@ -1387,3 +1387,33 @@ describe('3.41 Inaz-Lotería (database)', () => {
     await db.query(`update private.promo_codes set rewards = rewards || '{"until": "2099-01-01T00:00:00+01:00"}' where code = 'LOTERIA'`);
   });
 });
+
+describe('3.62 gifts lost when choosing a copy of the progress', () => {
+  it('come back with the same result, only while both copies lack them, at most 3 times and never from before a reset', async () => {
+    ids.rec = '00000000-0000-0000-0000-00000000fe62';
+    await db.query('insert into auth.users (id, email) values ($1, $2)', [ids.rec, 'rec@example.test']);
+    await as('rec', `select public.reserve_username('Recup')`);
+    const recover = async (codes: string[]) => (await api('rec', 'select public.recover_gifts($1) as r', [JSON.stringify(codes)])).rows[0] as { r: { code: string; reward: unknown }[] };
+    const cloud = (codes: string[], stones = 0) => db.query(`insert into public.saves (user_id, data, version, updated_at) values ($1, $2, 1, now() - interval '1 minute')
+      on conflict (user_id) do update set data = excluded.data, updated_at = excluded.updated_at`, [ids.rec, JSON.stringify({ owned: {}, coins: 0, tokens: 0, alius: { stones, unlocked: [] }, redeemedCodes: codes })]);
+    const result = { tokens: 0, coins: 500000, player: 29, aliusStones: 30 };
+    await db.query(`insert into private.promo_codes (code, rewards) values ('DCREC', '{}'), ('GUESTREC', '{}')`);
+    await db.query(`insert into private.promo_redemptions (user_id, code, result, created_at) values ($1, 'DCREC', $2, now() - interval '2 days'), ($1, 'GUESTREC', '{"guest":true}', now())`, [ids.rec, JSON.stringify(result)]);
+    expect((await recover([])).r).toEqual([]); // no cloud save yet
+    await cloud(['DCREC']);
+    expect((await recover([])).r).toEqual([]); // the cloud has it
+    await cloud([]);
+    expect((await recover(['DCREC'])).r).toEqual([]); // this copy has it
+    expect((await recover([])).r).toEqual([{ code: 'DCREC', reward: result }]);
+    // the economy cap lets it through although it was redeemed two days ago
+    const capped = await db.query(`select private.economy_cap('{"coins":500000,"tokens":0,"alius":{"stones":30,"unlocked":[]}}'::jsonb, s.data, s.updated_at, s.user_id) as d from public.saves s where s.user_id = $1`, [ids.rec]);
+    expect(capped.rows[0]).toMatchObject({ d: { coins: 500000, alius: { stones: 30 } } });
+    expect((await recover([])).r).toHaveLength(1);
+    expect((await recover([])).r).toHaveLength(1);
+    expect((await recover([])).r).toEqual([]);
+    await db.query(`update private.promo_redemptions set recovered = 0 where user_id = $1`, [ids.rec]);
+    await db.query(`insert into private.progress_backups (user_id, username, save_data, save_version, scores, reason, created_at) values ($1, 'Recup', '{}', 1, '[]', 'reset', now() + interval '1 second')`, [ids.rec]);
+    expect((await recover([])).r).toEqual([]);
+    await expect(api('', `select public.recover_gifts('[]')`)).rejects.toThrow();
+  });
+});

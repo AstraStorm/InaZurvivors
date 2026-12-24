@@ -50,6 +50,19 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.62 (player report): gifts lost when choosing between the local and the cloud copy (app.ts giftsSync, recover_gifts)
+  {
+    version: '3.62', date: '2026-12-24',
+    title: tr("InaZurvivors 3.62 — Regalos y guardado en la nube"),
+    tagline: tr("Los regalos ya no se pierden al sincronizar"),
+    intro: tr("Si el juego te pedía elegir entre tu progreso y el de la nube, un regalo recién recibido podía perderse con la copia que no elegías. Ya está arreglado, y los regalos perdidos se recuperan solos."),
+    features: [
+      { icon: '🎁', title: tr("Regalos recuperados"), text: tr("Si perdiste un regalo o un código al elegir copia, lo recibirás al abrir el juego con tu cuenta, sin hacer nada.") },
+      { icon: '☁️', title: tr("Primero eliges, luego llegan"), text: tr("Los regalos esperan a que elijas con qué progreso jugar.") },
+      { icon: '✅', title: tr("Menos preguntas"), text: tr("Si tu último guardado llegó a la nube pero la respuesta se cortó, el juego lo reconoce y ya no te pide elegir.") },
+    ],
+    start: [],
+  },
   // 3.61 (author): a right click while moving left the key held and the captain walking alone (game/controls.ts)
   {
     version: '3.61', date: '2026-12-24',
