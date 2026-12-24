@@ -3618,7 +3618,11 @@ export class App {
     if (version === '3.0') { this.launch30(false); return; }
     // 3.2 (author: «cambia los pop-ups del principio, cúrratelo»): a version whose news is marked `announce` comes as the
     // special edition of La Gaceta instead of the spirits' ring (it was the same ring for every version)
-    const special = allNews(onlineConfigured(), serverNow()).find((n) => n.announce && n.date === PUBLIC_RELEASES.find((r) => r.version === version)?.date);
+    // 3.62 (author: «que ya no salga lo de los EG, siempre sale eso»): any other version comes in La Gaceta too, with its own
+    // news; the spirits' ring is only 2.0's
+    const news = allNews(onlineConfigured(), serverNow());
+    const special = news.find((n) => n.announce && n.date === PUBLIC_RELEASES.find((r) => r.version === version)?.date)
+      ?? (['2.0', '2.4', '2.5', '2.7'].includes(version) ? undefined : news.find((n) => n.id === `version-${version}`));
     if (special) { try { localStorage.setItem(`iz-launch-${version}`, '1'); } catch { /* private window */ } this.newsAnnounce(special, version); return; }
     try { localStorage.setItem(`iz-launch-${version}`, '1'); } catch { /* private window: it may show again */ }
     const rel = PUBLIC_RELEASES.find((r) => r.version === version) ?? PUBLIC_RELEASES[0];
@@ -5181,7 +5185,9 @@ export class App {
     const C: Record<string, string> = { actualizacion: '#2fbf62', fix: '#ff9a2a', novedad: '#3a7bff', aviso: '#e8484e', evento: '#b36bff' };
     const ac = n.accent ?? C[n.kind] ?? '#3a7bff';
     const art = (n.art ?? []).filter((id) => this.byId.has(id)).slice(0, 5);
-    const parts = n.blocks.filter((b): b is { h: string; icon?: string } => 'h' in b).slice(0, 4);
+    const rel = PUBLIC_RELEASES.find((r) => n.id === `version-${r.version}`); // a version's own news: what it brings, one by one
+    const parts = rel ? rel.features.filter((x) => !x.online || onlineConfigured()).slice(0, 4).map((x) => ({ h: x.title, icon: x.icon }))
+      : n.blocks.filter((b): b is { h: string; icon?: string } => 'h' in b).slice(0, 4);
     const long = new Date(`${n.date}T12:00:00`).toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const box = document.createElement('div');
     box.className = 'na-layer';
