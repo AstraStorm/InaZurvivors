@@ -4,6 +4,8 @@
  * their Spanish name too; official dub names except where noted.
  */
 export const EN_TECH_MANUAL: Record<string, string> = {
+  'Mano mágica (Ares)': 'Majin The Hand (Ares)', 'Mega Manos Mágicas': 'Mega Majin', 'Mano de Diamante': 'Diamond Hand', 'Parada de Asura': 'Majin Merge',
+  'Aire en Cadena GGG': 'Triple G Strike', 'Pingüino emperador n.º 2 + Tiburón': 'Emperor Penguin No. 2 feat. Shark',
   'Acelerón': 'Speed Burst', 'Ataque afilado': 'Sharp Attack', 'Ataque cóndor': 'Condor Attack', 'Ataque sombrío': 'Shadow Attack',
   'Balón rodante': 'Rolling Ball', 'Bombazo': 'Bomb Shot', 'Carrera a 3 piernas': 'Three-Legged Race', 'Chut de 200 toques': '200-Touch Shot',
   'Cometa': 'Comet Shot', 'Corte flamígero': 'Blazing Cut', 'Coz': 'Mule Kick', 'Coz 2': 'Mule Kick 2', 'Defensa múltiple': 'Multi Defence',

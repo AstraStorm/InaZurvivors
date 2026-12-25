@@ -35,7 +35,9 @@ export interface ComboDef {
     | 'lluvia-oscura' | 'lluvia-azufre' | 'triple-amenaza' | 'grito-eden' | 'pinguino3'
     | 'equipo-definitivo' | 'escena-nocturna' | 'ultimo-recurso' | 'ultimo-recurso-sigma' | 'ultimo-recurso-dragon'
     // 2.4
-    | 'trueno-primavera';
+    | 'trueno-primavera'
+    // Ares and the ones that were missing (tecArea.ts / tecScene.ts draw them by name)
+    | 'asura' | 'espectro' | 'torre' | 'ggg' | 'jauria' | 'fenix-oscuro';
   /** Fix 1.12: when several are learnable at once, the higher one is offered first */
   priority: number;
   source: string;
@@ -297,6 +299,25 @@ export const COMBOS: ComboDef[] = [
   { id: 'pinguino-emperador-3', name: 'Pingüino emperador n.º 3', jp: '皇帝ペンギン3号', en: 'Emperor Penguin No. 3', element: 'Bosque', power: 130,
     needs: [{ player: 'Caleb Stonewall', level: 3 }, { player: 'David Samford', level: 3 }, { player: 'Jude Sharp', level: 5 }], cooldownMs: 8500, effect: 'pinguino3', priority: 9,
     source: 'Escena: youtube JXrTNXuHQrU (desde 0:12). Jugadores indicados por el autor (Caleb, David y Jude). Elemento y potencia: diseño de InaZurvivors.' },
+  // ---- author: Asura and the «espectro» with Mark of Ares, and other combined techniques the game was missing
+  { id: 'parada-asura', name: 'Parada de Asura', jp: 'ザ・アシュラ', en: 'Majin Merge', element: 'Fuego', power: 120,
+    needs: [{ player: 'Dvalin', level: 3 }, { player: 'Nishikage Seiya', level: 3 }, { player: 'Mark Evans Ares', tech: 'Mega Manos Mágicas', level: 5 }], cooldownMs: 11000, effect: 'asura', priority: 10,
+    source: 'Wiki de Inazuma Eleven (fandom), «The Asura» (Orion): Endou (Mark), Saginuma (Dvalin) y Nishikage; escena youtube 9oILO-JvoZ0. Potencia de Victory Road (100) a la escala del juego. Condición de niveles: regla del Fix 1.51.' },
+  { id: 'ultra-manos-magicas', name: 'Ultra Manos Mágicas', jp: '風神雷神ゴースト', en: 'Mega Majin Trio', element: 'Neutro', power: 120,
+    needs: [{ player: 'Mark Evans Ares', tech: 'Mega Manos Mágicas', level: 5 }], cooldownMs: 10000, effect: 'espectro', priority: 9,
+    source: 'Wiki de Inazuma Eleven (fandom), «Fuujin Raijin Ghost» (Orion): Endou (Mark) suma el espectro a los dioses del viento y del trueno; escena youtube RWjmGCIZclU. Potencia de Victory Road (100) a la escala del juego. Condición de niveles: regla del Fix 1.51.' },
+  { id: 'aire-en-cadena-ggg', name: 'Aire en Cadena GGG', jp: 'ＧＧＧ線上のアリア', en: 'Triple G Strike', element: 'Bosque', power: 120,
+    needs: [{ player: 'Iwato Takashi', level: 3 }, { player: 'Kira Hiroto', level: 3 }, { player: 'Byron Love', level: 5 }], cooldownMs: 8000, effect: 'ggg', priority: 8,
+    source: 'Wiki de Inazuma Eleven (fandom), «GGG Senjou no Aria» (Orion): Aphrodi (Byron), Kira Hiroto e Iwato contra Navy Invader; escena youtube ZCgNA0WLd2g. Potencia de Victory Road (100) a la escala del juego. Condición de niveles: regla del Fix 1.51.' },
+  { id: 'pinguino-2-tiburon', name: 'Pingüino emperador n.º 2 + Tiburón', jp: '皇帝ペンギン２号ｆｅａｔ．シャーク', en: 'Emperor Penguin No. 2 feat. Shark', element: 'Bosque', power: 125,
+    needs: [{ player: 'Nathan Swift', level: 3 }, { player: 'Mizukamiya Seiryuu', level: 3 }, { player: 'Haizaki Ryouhei', level: 5 }], cooldownMs: 8000, effect: 'jauria', priority: 8,
+    source: 'Wiki de Inazuma Eleven (fandom), «Koutei Penguin 2gou feat. Shark» (Orion): Haizaki, Kazemaru (Nathan) y Mizukamiya contra Guardians of Queen. Sin potencia en la wiki: diseño de InaZurvivors. Condición de niveles: regla del Fix 1.51.' },
+  { id: 'torre-perfecta', name: 'Torre perfecta', jp: 'パーフェクト・タワー', en: 'Perfect Tower', element: 'Aire', power: 102,
+    needs: [{ player: 'Scott Banyan', level: 3 }, { player: 'Hurley Kane', level: 3 }, { player: 'Victoria Vanguard', level: 5 }], cooldownMs: 8500, effect: 'torre', priority: 7,
+    source: 'Wiki de Inazuma Eleven (fandom), «Perfect Tower» (Inazuma Eleven 2): Touko (Victoria), Tsunami (Hurley) y Kogure (Scott) contra The Genesis. Potencia de Victory Road (85) a la escala del juego. Condición de niveles: regla del Fix 1.51.' },
+  { id: 'fenix-oscuro', name: 'Fénix oscuro', jp: 'ダークフェニックス', en: 'Dark Phoenix', element: 'Bosque', power: 120,
+    needs: [{ player: 'Maxwell Carson Oscuro', level: 3 }, { player: 'Kevin Dragonfly Oscuro', level: 3 }, { player: 'Nathan Swift Oscuro', level: 5 }], cooldownMs: 8000, effect: 'fenix-oscuro', priority: 8,
+    source: 'Wiki de Inazuma Eleven (fandom), «Dark Phoenix» (Inazuma Eleven 2): Kazemaru (Nathan), Someoka (Kevin) y Max (Maxwell) en los Emperadores Oscuros. Potencia de Victory Road (100) a la escala del juego. Condición de niveles: regla del Fix 1.51.' },
 ];
 /**
  * Fix 1.51 (author): other versions of a footballer can stand in for him in every combined technique — his alias in
@@ -308,7 +329,7 @@ export const COUNTERPARTS: Record<string, string[]> = {
   'Xavier Foster': ['Xene', 'Jordan + Xavier'], // 1.88 (author): Kira Hiroto is another character
   // special footballer (data/special_players.json): Axel in his Okinawa hoodie
   'Axel Blaze': ['Axel Blaze Encapuchado'],
-  'Mark Evans': ['Mark Evans Adulto', 'Mark Evans Mayor'], // 1.88 (bug report): the same character as Mark (identity.ALIASES), so he plays Mark's part too
+  'Mark Evans': ['Mark Evans Adulto', 'Mark Evans Mayor', 'Mark Evans Ares'], // 1.88 (bug report): the same character as Mark (identity.ALIASES), so he plays Mark's part too
   // 1.76: their Miximax fusions also count for Zero Magnum and La Aurora
   'Bai Long': ['Bailong + Zhuge', 'Bailong + Victor', 'Tezcat + Bailong'],
   'Tezcat': ['Arion + Tezcat', 'Tezcat + Bailong'],

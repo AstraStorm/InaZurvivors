@@ -29,6 +29,7 @@
  *     crystal breaks, the ball arcs high in a streak of fire and lands in a burst of rainbow rays.
  */
 import Phaser from 'phaser';
+import { around, BEHIND, fit, GIANT_ALPHA } from './tecFx';
 
 type S = Phaser.Scene;
 type Img = Phaser.GameObjects.Image;
@@ -533,6 +534,8 @@ export function dribbleOf(name: string): MovieDribble | null {
 /** A dribble from (x,y) towards (tx,ty) over `ms`; Hora celestial greys the area round it (time stopped). */
 export function movieDribble(scene: S, d: MovieDribble, x: number, y: number, tx: number, ty: number, lv: number, ms = 420) {
   const ang = Math.atan2(ty - y, tx - x), len = Math.max(30, Math.hypot(tx - x, ty - y));
+  if (d === 'atenea' && fit(scene, 'templo', x, y + 10, BEHIND, 0.8 + lv * 0.02, 1050)?.setAlpha(GIANT_ALPHA)) return; // the temple and its music (tools/tec_fx)
+  if (d === 'hora' && around(scene, 'hora', x, y + 10, 0.84 + lv * 0.02, 1050, 0)) return; // the golden globe under which time stops
   if (d === 'atenea') { ateneaDribble(scene, x, y, ang, len, lv, ms + 200); return; }
   if (d === 'espadareal') {
     play(scene, x, y - 14, AIR + 1, ms * 0.55, (g, k) => { // the golden sword held high

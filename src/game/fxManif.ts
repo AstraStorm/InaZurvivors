@@ -6,6 +6,7 @@
  */
 import Phaser from 'phaser';
 import type { FxStyle } from './fx';
+import { BEHIND, GIANT_ALPHA, around, dragonColor, face, fit, tecFx } from './tecFx';
 
 type S = Phaser.Scene;
 const pt = (x: number, y: number) => new Phaser.Geom.Point(x, y);
@@ -17,6 +18,9 @@ const shade = (c: number, k: number) => {
 /** Fix 1.12: on slow devices the drawn effects redraw every third step (ArenaScene.adaptQuality). */
 let lowPower = false;
 export const setLowPower = (v: boolean) => { lowPower = v; };
+
+/** scale of a pixel art sheet: never so small that its pixels break, never a giant blur */
+const zoom = (k: number) => Phaser.Math.Clamp(k, 0.8, 1.9);
 
 /** Redraws `draw(g, k)` with k going 0 -> 1 over ms, then fades and destroys. */
 function animate(scene: S, x: number, y: number, depth: number, ms: number, draw: (g: Phaser.GameObjects.Graphics, k: number) => void, fade = 220, add = false) {
@@ -43,6 +47,14 @@ function wing(g: Phaser.GameObjects.Graphics, sx: number, size: number, open: nu
 
 /** Phoenix: a bird of fire with its wings beating, rising behind the player. */
 export function phoenix(scene: S, x: number, y: number, size: number, ms: number, c1 = 0xff6a1a, c2 = 0xffd23f) {
+  const bird = tecFx.play(scene, dragonColor(c1) === 'violeta' ? 'fenix_oscuro' : 'fenix', x, y - 20, 8795) ?? tecFx.play(scene, 'ave', x, y - 20, 8795);
+  if (bird) {
+    const s = zoom(size / 34);
+    bird.setAngle(-90).setScale(s * 0.4).setAlpha(0);
+    scene.tweens.add({ targets: bird, alpha: 1, scale: s, y: y - 58, duration: ms * 0.6, ease: 'Back.easeOut' });
+    scene.tweens.add({ targets: bird, alpha: 0, y: y - 84, delay: ms, duration: 220, onComplete: () => bird.destroy() });
+    return bird;
+  }
   return animate(scene, x, y - 26, 8795, ms, (g, k) => {
     const flap = Math.sin(k * Math.PI * 4) * 0.5 + 0.5, s = size * (0.6 + k * 0.5);
     g.y = y - 26 - k * 18;
@@ -73,6 +85,9 @@ export function angelWings(scene: S, x: number, y: number, size: number, ms: num
 
 /** A tornado funnel: stacked rotating ellipses, wider at the top. */
 export function funnel(scene: S, x: number, y: number, size: number, ms: number, c1: number, c2: number) {
+  const whirl = (dragonColor(c1) === 'rojo' && around(scene, 'torbellino_fuego', x, y + 8, zoom(size / 30), ms + 260, 26))
+    || around(scene, 'torbellino', x, y + 8, zoom(size / 30), ms + 260, 26, c1 === 0x9bf0c8 ? undefined : c1);
+  if (whirl) return whirl;
   return animate(scene, x, y + 6, 8794, ms, (g, k) => {
     const h = size * (0.8 + k * 0.6), rings = 9;
     for (let i = 0; i < rings; i++) {
@@ -86,6 +101,8 @@ export function funnel(scene: S, x: number, y: number, size: number, ms: number,
 
 /** Tongues of fire in a ring rising around the player. */
 export function flames(scene: S, x: number, y: number, size: number, ms: number, c1 = 0xff5a1f, c2 = 0xffd23f) {
+  const drawn = around(scene, 'llamas', x, y + 8, zoom(size / 30), ms + 220);
+  if (drawn) return drawn;
   return animate(scene, x, y + 6, 8794, ms, (g, k) => {
     const n = 9;
     for (let i = 0; i < n; i++) {
@@ -99,6 +116,8 @@ export function flames(scene: S, x: number, y: number, size: number, ms: number,
 
 /** A star that grows and bursts, with orbiting sparks: cosmic shots. */
 export function starburst(scene: S, x: number, y: number, size: number, ms: number) {
+  const drawn = fit(scene, 'estrella', x, y - 34, 8796, zoom(size / 30), ms + 200);
+  if (drawn) return drawn;
   return animate(scene, x, y - 18, 8796, ms, (g, k) => {
     const r = size * (0.2 + k * 0.6), spikes = 8, rot = k * 3;
     const pts: Phaser.Geom.Point[] = [];
@@ -110,6 +129,8 @@ export function starburst(scene: S, x: number, y: number, size: number, ms: numb
 
 /** Lightning striking around the player, an electric ring. */
 export function boltStorm(scene: S, x: number, y: number, size: number, ms: number) {
+  const drawn = around(scene, 'rayos', x, y + 8, zoom(size / 30), ms + 160);
+  if (drawn) return drawn;
   return animate(scene, x, y, 8797, ms, (g, k) => {
     g.lineStyle(2, 0x7fd3ff, 0.8).strokeEllipse(0, 6, size * 1.6, size * 0.6);
     const n = 4;
@@ -126,6 +147,8 @@ export function boltStorm(scene: S, x: number, y: number, size: number, ms: numb
 
 /** Crystals of ice growing from the ground around the player. */
 export function iceSpikes(scene: S, x: number, y: number, size: number, ms: number) {
+  const drawn = around(scene, 'hielo', x, y + 8, zoom(size / 30), ms + 260);
+  if (drawn) return drawn;
   return animate(scene, x, y + 6, 8794, ms, (g, k) => {
     const n = 8, grow = Math.min(1, k * 2.5);
     for (let i = 0; i < n; i++) {
@@ -138,6 +161,8 @@ export function iceSpikes(scene: S, x: number, y: number, size: number, ms: numb
 
 /** Shadow tendrils reaching up and two red eyes: dark techniques. */
 export function shadows(scene: S, x: number, y: number, size: number, ms: number) {
+  const drawn = around(scene, 'sombras', x, y + 8, zoom(size / 32), ms + 240);
+  if (drawn) return drawn;
   return animate(scene, x, y + 4, 8794, ms, (g, k) => {
     const n = 7;
     g.fillStyle(0x1a0830, 0.55).fillEllipse(0, 0, size * 2, size * 0.7);
@@ -153,6 +178,11 @@ export function shadows(scene: S, x: number, y: number, size: number, ms: number
 
 /** A charging orb of energy with lines rushing in: cannon shots. */
 export function energyOrb(scene: S, x: number, y: number, size: number, ms: number, color: number) {
+  const drawn = fit(scene, 'orbe', x, y - 14, 8796, zoom(size / 28), ms + 120);
+  if (drawn) {
+    fit(scene, 'orbe', x, y - 14, 8797, zoom(size / 28) * 0.55, ms + 120)?.setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.85); // its white core
+    return drawn.setTint(shade(color, 1.25));
+  }
   return animate(scene, x, y - 14, 8796, ms, (g, k) => {
     const r = size * (0.15 + k * 0.35);
     g.fillStyle(color, 0.3).fillCircle(0, 0, r * 2).fillStyle(color, 0.7).fillCircle(0, 0, r * 1.3).fillStyle(0xffffff).fillCircle(0, 0, r * 0.7);
@@ -162,6 +192,8 @@ export function energyOrb(scene: S, x: number, y: number, size: number, ms: numb
 
 /** Spikes of rock bursting out of the ground in a ring (Montaña). */
 export function rockSpikes(scene: S, x: number, y: number, radius: number, ms: number) {
+  const drawn = around(scene, 'rocas', x, y + 8, zoom(radius / 42), ms + 240);
+  if (drawn) return drawn;
   return animate(scene, x, y + 6, 8794, ms, (g, k) => {
     const n = 10, grow = Math.min(1, k * 3) * (1 - Math.max(0, k - 0.7) * 2);
     for (let i = 0; i < n; i++) {
@@ -175,6 +207,8 @@ export function rockSpikes(scene: S, x: number, y: number, radius: number, ms: n
 
 /** Vines and leaves lashing out (Bosque). */
 export function vines(scene: S, x: number, y: number, radius: number, ms: number) {
+  const drawn = around(scene, 'raices', x, y + 8, zoom(radius / 46), ms + 240);
+  if (drawn) return drawn;
   return animate(scene, x, y + 4, 8794, ms, (g, k) => {
     const n = 6, reach = Math.min(1, k * 2.2);
     for (let i = 0; i < n; i++) {
@@ -195,6 +229,8 @@ export function vines(scene: S, x: number, y: number, radius: number, ms: number
 
 /** Crescent blades of wind spinning out (Aire). */
 export function windBlades(scene: S, x: number, y: number, radius: number, ms: number, color = 0xbff8e0) {
+  const drawn = around(scene, 'viento', x, y, zoom(radius / 46), ms + 160, 4);
+  if (drawn) return drawn;
   return animate(scene, x, y - 4, 8796, ms, (g, k) => {
     const n = 5;
     for (let i = 0; i < n; i++) {
@@ -278,6 +314,14 @@ export function fireIceTwin(scene: S, x: number, y: number, size: number, ms: nu
 
 /** The phoenix itself flies from x0,y0 to x1,y1 (El Fénix). */
 export function phoenixFlight(scene: S, x0: number, y0: number, x1: number, y1: number, size: number, ms: number) {
+  const bird = tecFx.play(scene, 'fenix', x0, y0, 8900);
+  if (bird) {
+    const s = zoom(size / 30);
+    face(bird, Math.atan2(y1 - y0, x1 - x0)).setScale(s);
+    scene.tweens.add({ targets: bird, x: x1, y: y1, duration: ms, ease: 'Quad.easeIn' });
+    scene.tweens.add({ targets: bird, alpha: 0, scale: s * 1.3, delay: ms, duration: 220, onComplete: () => bird.destroy() });
+    return bird;
+  }
   // the bird flaps inside a container that carries it to the target
   const g = phoenix(scene, 0, 26, size, ms);
   const c = scene.add.container(x0, y0, [g]).setDepth(8900);
@@ -412,8 +456,8 @@ export function fireStormCharge(scene: S, x: number, y: number, size: number, ms
     }
     if (k < 0.3) { const s = size * 0.5; g.lineStyle(4, FS_WHITE, 1 - k / 0.3).lineBetween(-s, -s - 14, s, s - 14).lineBetween(s, -s - 14, -s, s - 14); }
   }, 200);
-  // the Majin rises behind and gets its fist ready
-  animate(scene, x, y - size * 0.7, y - 4, ms, (g, k) => majin(g, size * 1.25, Math.min(1, k * 1.8), Math.max(0, (k - 0.75) / 0.25), k), 240);
+  // the Majin rises behind, arms crossed, and throws them open
+  if (!fit(scene, 'majin_fuego', x, y + 8, BEHIND, zoom(size / 32) * 0.85, ms + 420)?.setAlpha(GIANT_ALPHA)) animate(scene, x, y - size * 0.7, y - 4, ms, (g, k) => majin(g, size * 1.25, Math.min(1, k * 1.8), Math.max(0, (k - 0.75) / 0.25), k), 240);
   // stream of fire around the legs while the user spins in the air
   animate(scene, x, y - 4, 8902, ms, (g, k) => {
     if (k < 0.45) return;
@@ -428,6 +472,7 @@ export function fireStormCharge(scene: S, x: number, y: number, size: number, ms
 /** The volley: a ball wrapped in a storm of fire, curving down onto the target; `onHit` fires on arrival with the blast. */
 export function fireStormShot(scene: S, x0: number, y0: number, x1: number, y1: number, size: number, ms: number, onHit: () => void) {
   const ball = scene.add.graphics().setPosition(x0, y0).setDepth(8901).setBlendMode(Phaser.BlendModes.ADD);
+  const fire = tecFx.play(scene, 'bola_fuego', x0, y0, 8902)?.setScale(zoom(size / 34));
   const trail = scene.add.graphics().setDepth(8900).setBlendMode(Phaser.BlendModes.ADD);
   const pts: { x: number; y: number }[] = [];
   const st = { k: 0 };
@@ -436,6 +481,7 @@ export function fireStormShot(scene: S, x0: number, y0: number, x1: number, y1: 
   const cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - size * 2.2;
   scene.tweens.add({ targets: st, k: 1, duration: ms, ease: 'Sine.easeIn', onUpdate: () => {
     const k = st.k, px = (1 - k) * (1 - k) * x0 + 2 * (1 - k) * k * cx + k * k * x1, py = (1 - k) * (1 - k) * y0 + 2 * (1 - k) * k * cy + k * k * y1;
+    if (fire) { face(fire, Math.atan2(py - fire.y, px - fire.x)).setPosition(px, py); return; }
     pts.push({ x: px, y: py });
     if (pts.length > 14) pts.shift();
     if (lowPower && n++ % 2) return;
@@ -448,8 +494,9 @@ export function fireStormShot(scene: S, x0: number, y0: number, x1: number, y1: 
     ball.destroy();
     scene.tweens.add({ targets: trail, alpha: 0, duration: 220, onComplete: () => trail.destroy() });
     onHit();
+    fire?.destroy();
     // the storm of fire breaks on the ground
-    animate(scene, x1, y1, 8901, 520, (g, k) => {
+    if (!fit(scene, 'explosion', x1, y1 + 8, BEHIND, zoom(size / 30))?.setAlpha(0.85)) animate(scene, x1, y1, 8901, 520, (g, k) => {
       const r = size * (0.6 + k * 2.2);
       g.fillStyle(FS_GOLD, 0.6 * (1 - k)).fillCircle(0, 0, r * 0.55);
       g.lineStyle(size * 0.35 * (1 - k), FS_ORANGE, 1 - k).strokeCircle(0, 0, r);

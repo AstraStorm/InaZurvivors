@@ -7,6 +7,7 @@ import type { Rarity, Technique } from '../data/manifest';
 import { fxStyle, trajectory, STYLE_COLORS, type Fx, type FxStyle } from './fx';
 import { holyLight } from './fxAnime';
 import { boltStorm, energyOrb, flames, funnel, iceSpikes, phoenix, shadows, starburst } from './fxManif';
+import { BEHIND, beastOf, fit, isBird } from './tecFx';
 import { movieOf } from './fxMovie';
 import { isCataclysm } from './fxCataclysm';
 import { isAlmighty } from './fxAlmighty';
@@ -16,7 +17,9 @@ export type RecipeId = 'fuego' | 'demonio' | 'supernova' | 'tornado' | 'dragon' 
 
 export interface Recipe { id: RecipeId; windupSec: number; tier: number; style: FxStyle; ballTexture: string; ballScale: number;
   /** v1.5: the technique draws its own charge (fxAnime): no family manifestation on top (Viento celestial had angel wings) */
-  own?: boolean }
+  own?: boolean;
+  /** a condor, a hawk, a phoenix: the scene draws the bird of its name (tecFx beastCharge) */
+  bird?: boolean }
 
 const WINDUP: Record<RecipeId, number> = { fuego: 0.62, demonio: 0.6, supernova: 0.55, tornado: 0.42, dragon: 0.4, fenix: 0.4, meteoro: 0.38, rayo: 0.28, hielo: 0.3, sombra: 0.34, divino: 0.42, canon: 0.3, basico: 0.2 };
 
@@ -63,7 +66,7 @@ export function recipeFor(t: Pick<Technique, 'name' | 'element' | 'power'>, rari
   if (isAlmighty(n)) return { id: 'canon', tier, style: 'energia' as FxStyle, windupSec: 1.1 + tier * 0.05, ballTexture: 'fx:ball', ballScale: 1, own: true }; // 2.1: its golden storm takes a moment
   if (isCataclysm(n)) return { id: 'canon', tier, style: 'fuego' as FxStyle, windupSec: 0.8 + tier * 0.05, ballTexture: 'fx:ball', ballScale: 1, own: true };
   if (movieOf(n)) return { id, tier, style, windupSec: Math.max(0.6, WINDUP[id] + tier * 0.05), ballTexture: 'fx:ball', ballScale: 1, own: true };
-  return { id, tier, style: id === 'supernova' ? 'energia' : style, windupSec: WINDUP[id] + tier * 0.05,
+  return { id, tier, bird: isBird(beastOf(n)), style: id === 'supernova' ? 'energia' : style, windupSec: WINDUP[id] + tier * 0.05,
     ballTexture: id === 'supernova' ? 'fx:nova' : 'fx:ball', ballScale: id === 'supernova' ? 1.1 : 1 };
 }
 
@@ -80,7 +83,7 @@ export function charge(fx: Fx, r: Recipe, x: number, y: number, level: number) {
     meteoro: () => energyOrb(w, x, y - 30, size * 0.8, hold, c2), basico: () => energyOrb(w, x, y, size * 0.6, hold, c1),
   };
   if (r.own) return;
-  manifest[r.id]?.();
+  if (!r.bird) manifest[r.id]?.();
   switch (r.id) {
     case 'fuego': // preparation -> energy -> fire around the player -> whirl; the ball leaves at the end of the windup
       fx.fireStorm(x, y, level, ms, r.tier >= 3);
@@ -137,6 +140,7 @@ export function impact(fx: Fx, r: Recipe, x: number, y: number, radius: number, 
   const [c1, c2] = STYLE_COLORS[r.style];
   switch (r.id) {
     case 'fuego':
+      if (fit(fx.world, 'explosion', x, y + 8, BEHIND, Math.min(1.3, Math.max(0.8, radius / 60)))?.setAlpha(0.8)) break;
       fx.flashDisc(x, y, radius * 0.6, 0xffe24a, 180);
       fx.ring(x, y, radius * 1.2, 0xff6a2a, 480, 3);
       fx.tornado(x, y + 8, 'fuego', Math.ceil(level / 2) + r.tier, 360);

@@ -19,6 +19,7 @@
  *   Ciclón blanco — 1.88: redone from its scene, now in fxCombo183.ts (whiteHurricaneCharge/Shot).
  */
 import Phaser from 'phaser';
+import { around } from './tecFx';
 
 type S = Phaser.Scene;
 type Img = Phaser.GameObjects.Image;
@@ -30,7 +31,7 @@ const BREEZE = 0xc8ffe0, BREEZE2 = 0x7fffc0, GOLD = 0xffd23f, GOLD2 = 0xfff2a0, 
 
 export type AnimeMove = 'brisa' | 'godwind' | 'tth' | 'fuego' | 'tfuego' | 'supernova' | 'bigbang' | 'tierra';
 export function animeOf(name: string): AnimeMove | null {
-  if (/brisa deslizante|easy breezy|soyokaze/i.test(name)) return 'brisa';
+  if (/brisa deslizante|easy breezy|soyokaze|danza del viento/i.test(name)) return 'brisa';
   if (/viento celestial|god ?wind/i.test(name)) return 'godwind';
   if (/tormenta,? tornado,? hurac[aá]n|storm.?tornado.?hurricane/i.test(name)) return 'tth';
   if (/tormenta de fuego|bakunetsu storm|fire ?storm/i.test(name)) return 'fuego';
@@ -114,6 +115,7 @@ function ride(scene: S, ball: Img, frame: (bx: number, by: number, ang: number, 
 
 // ------------------------------------------------------------------ Brisa deslizante (a dribble)
 export function breezeStep(scene: S, x: number, y: number, tx: number, ty: number, level: number, ms = 380) {
+  around(scene, 'brisa', x + (tx - x) * 0.35, y + (ty - y) * 0.35 + 8, 0.8 + level * 0.025, 720, 0); // tools/tec_fx: the ribbons of green and white wind
   const ang = Math.atan2(ty - y, tx - x), len = Math.max(30, Math.hypot(tx - x, ty - y));
   const nx = -Math.sin(ang), ny = Math.cos(ang);
   const lanes = 3 + Math.min(3, Math.floor(level / 3));
@@ -236,6 +238,7 @@ export function animeCharge(scene: S, kind: AnimeMove, x: number, y: number, lev
       break;
     }
     case 'tfuego': { // v1.5: he spins up inside a spiral of flame; a ring of fire stays at his feet
+      if (around(scene, 'torbellino_fuego', x, y + 8, Math.min(1.5, 0.9 + level * 0.05), ms + 220, 26)) break;
       const ring = scene.add.ellipse(x, y + 4, 18, 7).setStrokeStyle(3, FIRE, 0.9).setDepth(y + 1).setBlendMode(ADD);
       scene.tweens.add({ targets: ring, scaleX: 2.4, scaleY: 2.4, duration: ms * 0.6, ease: 'Cubic.easeOut' });
       fade(scene, ring, ms * 0.7, 260);

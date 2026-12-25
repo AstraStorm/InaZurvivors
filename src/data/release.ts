@@ -50,6 +50,20 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.7 (author: «súbelo como siempre»): the techniques in pixel art (tecFx.ts), Mark Evans de Ares and six combined ones
+  {
+    version: '3.7', date: '2026-12-26',
+    title: tr("InaZurvivors 3.7 — Supertécnicas en pixel art"),
+    tagline: tr("Cientos de técnicas redibujadas y Mark Evans de Ares"),
+    intro: tr("Las supertécnicas estrenan dibujos en pixel art, hechos a partir de sus escenas: tiros, paradas, defensas y regates. Además llegan Mark Evans de Ares y seis técnicas combinadas."),
+    features: [
+      { icon: '🎨', title: tr("Técnicas redibujadas"), text: tr("Gigantes, animales, dragones, manos celestiales y muchas más, con su propia animación. El daño y el alcance no cambian.") },
+      { icon: '🧤', title: tr("Mark Evans de Ares"), text: tr("Legendario en el banner de Ares, con Mano mágica, Mega Manos Mágicas, Mano de Diamante y Mejor garantía.") },
+      { icon: '🤝', title: tr("Seis técnicas combinadas"), text: tr("Parada de Asura, Ultra Manos Mágicas, Aire en Cadena GGG, Pingüino emperador n.º 2 + Tiburón, Torre perfecta y Fénix oscuro.") },
+      { icon: '💥', title: tr("El golpe, con el dibujo"), text: tr("En las defensas y los regates, el jugador embiste a la vez que su técnica alcanza al rival.") },
+    ],
+    start: [],
+  },
   // 3.62 (player report): gifts lost when choosing between the local and the cloud copy (app.ts giftsSync, recover_gifts)
   {
     version: '3.62', date: '2026-12-24',

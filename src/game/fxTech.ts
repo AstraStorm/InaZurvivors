@@ -7,6 +7,7 @@
 import Phaser from 'phaser';
 import { manoX } from './fxMovie';
 import type { Fx, HandTint } from './fx';
+import { around, BEHIND, chain, dragonColor, face, fit, GIANT_ALPHA, heavenlyHand, penguin, tecFx, type TecFxName } from './tecFx';
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -63,11 +64,23 @@ export function drawHand(g: G, color: number, fist = false, outline = 0x3a2208) 
   g.fillStyle(dark).fillRoundedRect(-10, 1, 20, 6, 2).lineStyle(2, outline, 1).strokeRoundedRect(-10, 1, 20, 6, 2);
 }
 
+const SHEET: [number, TecFxName][] = [[0xffd84a, 'mano_oro'], [0xffa82a, 'mano_naranja'], [0x3a8aff, 'mano_azul'], [0xff5a3a, 'mano_roja'], [0xd0a0ff, 'mano_violeta']];
 /**
  * One hand that rises (and grows) at x,y, holds and fades: a glow copy behind (ADD, a bit bigger) and the hand with a
  * dark outline of its own colour, in one container so both move together. Returns the container.
  */
 function riseHand(scene: Phaser.Scene, x: number, y: number, color: number, scale: number, opts: { fist?: boolean; rot?: number; delay?: number; hold?: number; add?: boolean; depth?: number; alpha?: number } = {}) {
+  // pixel art: the great hand of its colour, or the grey one tinted when there are many, turned or see-through
+  const own = !opts.fist && !opts.rot && !opts.alpha && scale > 1 ? SHEET.find(([c]) => c === color)?.[1] : undefined;
+  const great = own && fit(scene, own, x, y + 14, BEHIND, Math.min(1.5, scale * 0.8), 620 + (opts.hold ?? 420))?.setAlpha(GIANT_ALPHA);
+  if (great) return great;
+  const h = tecFx.play(scene, opts.fist ? 'puno' : 'palma', x, y + 10, opts.depth ?? 8800);
+  if (h) {
+    h.setTint(shade(color, 1.1)).setRotation((opts.rot ?? 0) - (opts.fist ? Math.PI / 2 : 0)).setScale(scale * 0.25).setAlpha(0);
+    scene.tweens.add({ targets: h, y, scale: Math.max(0.6, scale * 0.85), alpha: opts.alpha ?? 1, duration: 200, delay: opts.delay ?? 0, ease: 'Back.easeOut' });
+    fadeOut(scene, [h], (opts.delay ?? 0) + 200 + (opts.hold ?? 420));
+    return h;
+  }
   const glow = scene.add.graphics().setScale(1.16).setAlpha(0.4);
   drawHand(glow, shade(color, 1.45), opts.fist, shade(color, 1.45));
   const g = scene.add.graphics();
@@ -77,6 +90,15 @@ function riseHand(scene: Phaser.Scene, x: number, y: number, color: number, scal
   scene.tweens.add({ targets: c, y, scale, alpha: opts.alpha ?? 1, duration: 200, delay: opts.delay ?? 0, ease: 'Back.easeOut' });
   fadeOut(scene, [c], (opts.delay ?? 0) + 200 + (opts.hold ?? 420));
   return c;
+}
+
+/** a fist that flies towards `ang` */
+function flyingFist(scene: Phaser.Scene, x: number, y: number, ang: number, color: number): Phaser.GameObjects.Sprite | G {
+  const p = tecFx.play(scene, 'puno', x, y, 8805);
+  if (p) return face(p.setTint(shade(color, 1.1)), ang);
+  const g = scene.add.graphics().setDepth(8805).setPosition(x, y).setRotation(ang + Math.PI / 2);
+  drawHand(g, color, true);
+  return g;
 }
 
 /** Soft glowing aura (ADD blend). */
@@ -127,6 +149,11 @@ export function keeperHand(fx: Fx, scene: Phaser.Scene, name: string, kind: Hand
       // Mano celestial: a golden hand of light behind the keeper. V: wings of light in a V; X: two crossed beams;
       // Bimano / Trimano: two or three hands fanned out
       const tint = handTintOf(owner);
+      // pixel art: every form has its own (tools/tec_fx/_mano.js); the arena lands the blow with the push of the palm
+      if (/celest|divin|dios|god/.test(n) && fit(scene, heavenlyHand(n, tint ? (dragonColor(tint.main) === 'azul' ? 'darren' : 'mark') : null), x, y + 14, BEHIND, Math.min(1.6, s * 0.86))?.setAlpha(GIANT_ALPHA)) {
+        fx.pillar(x, y + 4, tint?.light ?? 0xfff0b0, level + 4);
+        break;
+      }
       const gold = /\bx\b|mano celestial x/.test(n) ? 0xff5a3a : tint ? tint.main : /celest|divin|dios|god/.test(n) ? 0xffd84a : color; // 1.76: X is red; Mark's and Darren's are their own colour
       const count = /trimano|triple/.test(n) ? 3 : /bimano|doble|double/.test(n) ? 2 : 1;
       fx.pillar(x, y + 4, 0xfff0b0, level + 4);
@@ -182,8 +209,7 @@ export function keeperHand(fx: Fx, scene: Phaser.Scene, name: string, kind: Hand
       // Puño vengativo, de furia, de arena, rayo de puño, superpuño: a giant fist punches at the rival
       const fistColor = /arena/.test(n) ? 0xd9b46a : /rayo/.test(n) ? 0xfff27a : color;
       const ang = Math.atan2(ty - y, tx - x);
-      const g = scene.add.graphics().setDepth(8805).setPosition(x, y - 16).setRotation(ang + Math.PI / 2).setScale(s * 0.4);
-      drawHand(g, fistColor, true);
+      const g = flyingFist(scene, x, y - 16, ang, fistColor).setScale(s * 0.4);
       const dist = Math.min(110, Math.hypot(tx - x, ty - y));
       const ex = x + Math.cos(ang) * dist, ey = y - 16 + Math.sin(ang) * dist;
       for (let i = 0; i < 5; i++) { // speed lines
@@ -205,14 +231,15 @@ export function keeperHand(fx: Fx, scene: Phaser.Scene, name: string, kind: Hand
       const list = targets.length ? targets.slice(0, 3 + Math.floor(level / 4)) : [{ x: tx, y: ty }];
       list.forEach((t, i) => {
         const ang = Math.atan2(t.y - y, t.x - x);
-        const g = scene.add.graphics().setDepth(8805).setPosition(x, y - 16).setRotation(ang + Math.PI / 2).setScale(s * 0.5);
-        drawHand(g, color, true);
+        const g = flyingFist(scene, x, y - 16, ang, color).setScale(s * 0.6);
         scene.tweens.add({ targets: g, x: t.x, y: t.y, duration: 220, delay: i * 60, ease: 'Quad.easeIn', onComplete: () => { fx.ring(t.x, t.y, 18, color, 260, 3); fx.burst('energia', t.x, t.y, 8, 80, true); } });
         fadeOut(scene, [g], 300 + i * 60, 160);
       });
       break;
     }
     case 'dimension': {
+      // Mano ultradimensional (Ijigen the Hand), from its scene: the fist hits the pitch, a dome of golden light closes and the ball slides over it
+      if (/ultradimensi/i.test(name) && around(scene, 'cupula', x, y + 8, 0.82 + level * 0.035, 1050, 8)) break;
       // Mano ultradimensional: a rift opens and the hand comes through it
       const rift = scene.add.ellipse(x, y - 30, 10, 80 * s, 0x1a0630, 0.92).setStrokeStyle(4, 0xc07aff).setDepth(8790);
       scene.tweens.add({ targets: rift, width: 70 * s, duration: 200, ease: 'Back.easeOut' });
@@ -236,8 +263,9 @@ export function keeperHand(fx: Fx, scene: Phaser.Scene, name: string, kind: Hand
       // Mano de pingüinos: the hand, with penguins diving out of it
       riseHand(scene, x, y - 4, color, s);
       for (let i = 0; i < 4 + Math.floor(level / 3); i++) {
-        const p = scene.add.graphics().setDepth(8806).setPosition(x, y - 40);
-        p.fillStyle(0x1a1a2a).fillEllipse(0, 0, 10, 14).fillStyle(0xffffff).fillEllipse(0, 2, 6, 9).fillStyle(0xffa020).fillTriangle(-2, -3, 2, -3, 0, 0);
+        const drawn = penguin(scene, 'red', [], true, x, y - 40, 8806);
+        const p = drawn ?? scene.add.graphics().setDepth(8806).setPosition(x, y - 40);
+        if (!drawn) (p as G).fillStyle(0x1a1a2a).fillEllipse(0, 0, 10, 14).fillStyle(0xffffff).fillEllipse(0, 2, 6, 9).fillStyle(0xffa020).fillTriangle(-2, -3, 2, -3, 0, 0);
         const a = -Math.PI / 2 + (i - 2) * 0.5;
         scene.tweens.add({ targets: p, x: x + Math.cos(a) * 70, y: y - 40 + Math.sin(a) * 30 + 60, rotation: a * 2, duration: 520, delay: 160 + i * 50, ease: 'Quad.easeIn' });
         fadeOut(scene, [p], 600 + i * 50, 160);
@@ -322,7 +350,6 @@ export type DragonMode = 'rise' | 'strike' | 'coil';
  */
 export function dragon(scene: Phaser.Scene, mode: DragonMode, x: number, y: number, color: number, color2: number, level: number, ms: number, tx = x, ty = y, big = false) {
   const size = (6.5 + level * 0.4) * (big ? 1.35 : 1);
-  const g = scene.add.graphics().setDepth(8850);
   const len = 0.9;
   const path: DragonPath =
     mode === 'strike' ? (u, t) => {
@@ -342,7 +369,9 @@ export function dragon(scene: Phaser.Scene, mode: DragonMode, x: number, y: numb
           const r = (30 + size * 2) * (1 - t * 0.4);
           return { x: x + Math.cos(a) * r * (1 - u * 0.3), y: y + 6 - (t * 60 + u * 40) + Math.sin(a) * r * 0.35 };
         };
-  const st = { t: 0 };
+  const hue = dragonColor(color);
+  if (chain(scene, `dragon_${hue}`, `cuerpo_${hue}`, Math.min(1.6, Math.max(0.75, size / 9)), ms, mode === 'strike' ? 'Quad.easeIn' : 'Sine.easeInOut', path, mode === 'strike' ? undefined : BEHIND)) return;
+  const g = scene.add.graphics().setDepth(8850), st = { t: 0 };
   drawDragon(g, path, 0, color, color2, size);
   g.setAlpha(0);
   scene.tweens.add({ targets: g, alpha: 0.95, duration: 120 });

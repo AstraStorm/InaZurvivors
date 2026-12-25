@@ -8,6 +8,7 @@
  * Drawn with graphics only (no third-party art), normal blending so navy and orange read over the green pitch.
  */
 import Phaser from 'phaser';
+import { tecFx } from './tecFx';
 
 type S = Phaser.Scene;
 type G = Phaser.GameObjects.Graphics;
@@ -48,6 +49,10 @@ export const isCorrienteNegra = (name: string) => /^corriente negra$|kuroshio ri
 export const corrienteCrashR = (lv: number) => 30 + lv * 6;
 
 export function corrienteNegra(scene: S, x: number, y: number, tx: number, ty: number, lv: number, ms = 650, onCrash?: (cx: number, cy: number, r: number) => void) {
+  if (tecFx.has(scene, 'corriente')) { // its pixel art is drawn by its name (tecDribble.ts); only the crash is kept, on the frame where the beast lands
+    scene.time.delayedCall(600, () => { if (scene.sys.isActive()) onCrash?.(tx, ty, corrienteCrashR(lv)); });
+    return;
+  }
   const ang = Math.atan2(ty - y, tx - x), len = Math.max(40, Math.hypot(tx - x, ty - y)), c = Math.cos(ang), s = Math.sin(ang);
   const nx = -s, ny = c, R = 20 + lv * 3; // the maelstrom (where the beast comes out of) grows with the level
   // 1) the maelstrom: a flat ellipse on the ground, spiral bands of navy and foam turning fast

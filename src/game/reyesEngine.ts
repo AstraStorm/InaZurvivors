@@ -26,6 +26,7 @@ import {
   REYES_AIR, amberBreak, amberPlates, censerLand, chimeFlash, crownPlates, drawBud, drawCloud, drawCrookedCrown, drawDrop, drawFlower, drawGoldShield,
   drawLane, drawPresent, drawShot, drawTrunk, feint, goldPassLines, goldenStep, heelSpiral, honeyStep, incenseCurl, kingStepFx, offeringLit, petalBurst,
   rootBloom, tempTio, troncPlant, wallPass, type RShotKind,
+  kingScene,
 } from './fxReyes';
 
 export type { XEnemy as REnemy, XMember as RMember };
@@ -197,6 +198,7 @@ export class ReyesEngine<E extends XEnemy, M extends XMember> {
       g: h.scene.add.graphics().setDepth(REYES_AIR) };
     goldPassLines(h.scene, this.play.a.x, this.play.a.y, this.play.b.x, this.play.b.y, RN.cabalgataMs[0]);
     nathan.f.hop(h.scene, 8, 260);
+    kingScene(h.scene, 'oriente', m.f.x, m.f.y, lv);
     h.label(c.x, c.y - 46, tr('¡Cabalgata de Oriente!'), '#ffcf3a');
     sfx('kick');
     return cooldownMs; // the usual cooldown of the shot it replaces
@@ -296,6 +298,7 @@ export class ReyesEngine<E extends XEnemy, M extends XMember> {
         }
         if (!target) return null;
         const ang = Math.atan2(target.pos.y - 12 - oy, target.pos.x - ox);
+        kingScene(sc, 'florece', m.f.x, m.f.y, lv);
         this.shoot('cometa', m, ox, oy, ang, s.speed * 1.5, s.damage * 1.15, lv, 'fuego', { pierce: RN.cometPierce(lv), life: 1.4, comet: { bud: false } });
         sfx('kick');
         return cooldownMs;
@@ -378,6 +381,7 @@ export class ReyesEngine<E extends XEnemy, M extends XMember> {
           if (score < bd) { bd = score; target = e; }
         }
         if (!target) return null;
+        kingScene(sc, 'trono', m.f.x, m.f.y, lv);
         this.shoot('ambar', m, ox, oy, Math.atan2(target.pos.y - 12 - oy, target.pos.x - ox), s.speed * 1.25, s.damage * 1.3, lv, 'fuego', { life: 1.4, shards: RN.shards, lit: 0 });
         sfx('kick');
         return cooldownMs;

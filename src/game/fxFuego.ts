@@ -2,15 +2,19 @@
  * Axel Blaze Encapuchado's fire techniques, drawn from the scenes the author linked (watched frame by frame):
  *
  *   Fuego supremo (Maximum Fire, Inazuma Eleven Strikers) — he leaps with the ball over his head while a ring of fire
- *     spins round him; the volley leaves as a white-hot beam with a yellow core, and the impact is a starburst of fire
+ *     spins round him; the volley leaves as a column of fire that rolls over the pitch, and the impact is a starburst of fire
  *     with a column of flame.
  *   Fuego total (Grand Fire) — a huge curtain of fire bursts out, spreads very wide to the sides and then rolls forward
  *     as a wall of flame round a giant fireball, sweeping away everything in its path. Normally the combined technique
  *     of Xavier, Austin and Axel (combos.ts 'fuego-total'); the hooded Axel is the only one who does it alone.
  *
+ * The same shapes in pixel art (tools/tec_fx: aro_supremo, pilar_fuego, rastro_fuego, columna_fuego, cortina_fuego, muro_fuego); the drawings made
+ * here with shapes stay for when their sheets are not loaded.
+ *
  * Visual only: who gets hurt and how much is decided by ArenaScene through the callbacks.
  */
 import Phaser from 'phaser';
+import { face, fit } from './tecFx';
 
 type S = Phaser.Scene;
 const AIR = 8900;
@@ -94,6 +98,14 @@ function embers(scene: S, x: number, y: number, n: number, spread: number, rise:
 /** wind-up: two arcs of fire spin round him (a full ring), embers rise and the ground glows */
 export function supremoCharge(scene: S, x: number, y: number, level: number, ms: number) {
   const scale = 0.85 + level * 0.03;
+  const ringFx = fit(scene, 'aro_supremo', x, y - 14, AIR + 1, scale * 0.8);
+  if (ringFx) { // the arcs of fire turn faster and faster round him and open as he strikes
+    ringFx.setAlpha(0);
+    scene.tweens.add({ targets: ringFx, alpha: 1, scale: scale * 1.1, duration: ms * 0.5, ease: 'Quad.easeOut' });
+    scene.tweens.add({ targets: ringFx, alpha: 0, scale: scale * 1.7, delay: ms + 60, duration: 180, onComplete: () => ringFx.destroy() });
+    scene.time.addEvent({ delay: 90, repeat: Math.floor(ms / 90), callback: () => embers(scene, x, y - 6, 2, 14, 30) });
+    return;
+  }
   const glow = scene.add.ellipse(x, y + 2, 34 * scale, 12 * scale, ORANGE, 0.35).setDepth(AIR - 1);
   const arcs = [0, Math.PI].map((r) => scene.add.image(x, y - 14, arcTex(scene)).setDepth(AIR + 1).setScale(scale).setRotation(r).setAlpha(0));
   scene.tweens.add({ targets: arcs, alpha: 1, duration: 120 });
@@ -117,6 +129,34 @@ export function supremoShot(scene: S, ox: number, oy: number, tx: number, ty: nu
   const halo = scene.add.circle(ox, oy, 12 + level * 0.5, ORANGE, 0.45).setDepth(AIR + 1);
   const st = { p: 0 };
   let prev = { x: ox, y: oy };
+  const k = 0.55 + level * 0.03, pillar = fit(scene, 'pilar_fuego', ox, oy + 10, AIR + 2, k * 0.4);
+  if (pillar) { // (author) what advances is the column of fire itself, and the grass it drags over stays burning behind it
+    for (const o of [beam, ball, halo]) o.destroy();
+    const step = 17 * k / 0.6, dist = Math.hypot(tx - ox, ty - oy), wake: Phaser.GameObjects.Sprite[] = [];
+    scene.tweens.add({ targets: st, p: 1, duration: ms, ease: 'Quad.easeIn',
+      onUpdate: () => {
+        const x = ox + (tx - ox) * st.p, y = oy + (ty - oy) * st.p;
+        while (wake.length * step < dist * st.p) {
+          const q = (wake.length * step) / (dist || 1), fy = oy + (ty - oy) * q + 10;
+          const o = fit(scene, 'rastro_fuego', ox + (tx - ox) * q, fy, AIR + fy * 1e-4, k * 1.5);
+          if (!o) break;
+          o.anims.setProgress((wake.length * 0.37) % 1);
+          wake.push(o);
+        }
+        pillar.setPosition(x, y + 10).setScale(k * Math.min(1, 0.4 + st.p * 3));
+        onLine(prev.x, prev.y, x, y);
+        prev = { x, y };
+      },
+      onComplete: () => {
+        pillar.destroy();
+        wake.forEach((o, n) => scene.tweens.add({ targets: o, alpha: 0, scaleY: 0.2, delay: 120 + n * 22, duration: 240, onComplete: () => o.destroy() }));
+        const r = 40 + level * 4;
+        fit(scene, 'columna_fuego', tx, ty + 10, AIR + 2, (r * 2) / 104, 1250);
+        embers(scene, tx, ty, 14, r * 0.6, 60);
+        onBlast(tx, ty, r);
+      } });
+    return;
+  }
   scene.tweens.add({ targets: st, p: 1, duration: ms, ease: 'Quad.easeIn',
     onUpdate: () => {
       const x = ox + (tx - ox) * st.p, y = oy + (ty - oy) * st.p;
@@ -158,6 +198,10 @@ export function supremoShot(scene: S, ox: number, oy: number, tx: number, ty: nu
 /** wind-up: a curtain of fire bursts up round the shooter (or the meeting point of the combined version) */
 export function totalCharge(scene: S, x: number, y: number, level: number, ms: number) {
   const n = 9, base = 44 + level * 3;
+  if (fit(scene, 'cortina_fuego', x, y + 6, AIR + 1, base / 78, ms + 220)) { // it plays once and goes
+    scene.time.addEvent({ delay: 70, repeat: Math.floor(ms / 70), callback: () => embers(scene, x, y - 8, 3, base * 0.6, 40) });
+    return;
+  }
   const glow = scene.add.ellipse(x, y + 2, base * 2, base * 0.5, ORANGE, 0.3).setDepth(AIR - 1).setScale(0.2, 1);
   scene.tweens.add({ targets: glow, scaleX: 1, duration: ms, ease: 'Cubic.easeOut' });
   for (let k = 0; k < n; k++) {
@@ -188,6 +232,8 @@ export function totalWave(scene: S, ox: number, oy: number, ang: number, level: 
   const core = scene.add.circle(ox, oy, 20 + level, YELLOW, 0.75).setDepth(AIR + 2);
   const halo = scene.add.circle(ox, oy, 32 + level * 1.5, ORANGE, 0.4).setDepth(AIR + 1);
   const scorch = scene.add.graphics().setDepth(AIR - 2);
+  const wall = fit(scene, 'muro_fuego', ox, oy, AIR + 3, 0.25); // the tongues and the ball in one drawing, as wide as what it hurts
+  if (wall) { face(wall, ang); for (const o of [...tongues.map((t) => t.img), ball, core, halo]) o.setVisible(false); }
   const st = { p: 0 };
   let lastEmber = 0;
   scene.tweens.add({ targets: st, p: 1, duration: ms, ease: 'Sine.easeIn',
@@ -201,6 +247,7 @@ export function totalWave(scene: S, ox: number, oy: number, ang: number, level: 
           .setScale(0.9 + spread * 0.4, (0.6 + spread * 1.2 + Math.sin(scene.time.now / 70 + at * 9) * 0.25) * (1 + level * 0.03) * (1 - Math.abs(at) * 0.5));
       }
       ball.setPosition(cx, cy); core.setPosition(cx, cy).setScale(1 + Math.sin(st.p * 40) * 0.1); halo.setPosition(cx, cy);
+      wall?.setPosition(cx, cy).setScale(half / 98);
       // a scorched band stays behind it for a moment
       scorch.clear().fillStyle(RED, 0.16);
       scorch.fillPoints([
@@ -216,6 +263,7 @@ export function totalWave(scene: S, ox: number, oy: number, ang: number, level: 
       scene.tweens.add({ targets: [...tongues.map((t) => t.img), ball, core, halo], alpha: 0, scaleY: 0.2, duration: 260, onComplete: () => { tongues.forEach((t) => t.img.destroy()); ball.destroy(); core.destroy(); halo.destroy(); } });
       scene.tweens.add({ targets: scorch, alpha: 0, duration: 600, onComplete: () => scorch.destroy() });
       const fx = ox + ux * reach, fy = oy + uy * reach;
+      if (wall) { scene.tweens.add({ targets: wall, alpha: 0, x: fx + ux * 26, y: fy + uy * 26, duration: 240, onComplete: () => wall.destroy() }); fit(scene, 'explosion', fx, fy + 14, AIR + 4, 1.4); }
       const ring = scene.add.ellipse(fx, fy, maxHalf * 2, maxHalf * 0.8, ORANGE, 0.35).setDepth(AIR);
       scene.tweens.add({ targets: ring, scale: 1.4, alpha: 0, duration: 360, onComplete: () => ring.destroy() });
       onEnd?.();

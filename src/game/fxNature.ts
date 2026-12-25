@@ -25,6 +25,7 @@
  *   Baile de mariposas — butterflies flutter around the ball.
  */
 import Phaser from 'phaser';
+import { beastCharge, face, penguin, rider, tecFx } from './tecFx';
 
 export type Nature = 'p2' | 'p1' | 'p3' | 'px' | 'p7' | 'pspace' | 'phand' | 'pperfect' | 'paereo' | 'pmulti'
   | 'rosa' | 'floral' | 'fiesta' | 'petalos' | 'hojarasca' | 'hojas' | 'tiburon' | 'orca' | 'ballena' | 'mariposa';
@@ -50,7 +51,7 @@ export function natureOf(name: string): Nature | null {
   if (/tormenta de p[eé]talos|petal storm/i.test(n)) return 'petalos';
   if (/hojarasca/i.test(n)) return 'hojarasca';
   if (/bola de hojas|konoha roll/i.test(n)) return 'hojas';
-  if (/tibur[oó]n|shark/i.test(n)) return 'tiburon';
+  if (/tibur[oó]n|shark|megalodon/i.test(n) && !/profundidades|depths|deep/i.test(n)) return 'tiburon';
   if (/ataque de la ballena|killer whale|orca/i.test(n)) return 'orca';
   if (/bloqueo ballena|whale guard/i.test(n)) return 'ballena';
   if (/mariposa|butterfl/i.test(n)) return 'mariposa';
@@ -90,7 +91,9 @@ const LOOKS: Record<string, PenguinLook> = {
 const RAINBOW = [0xff3b3b, 0xff9a2a, 0xffe23a, 0x4bdc5a, 0x3ab8ff, 0x3a5aff, 0xb35aff];
 
 /** A small emperor penguin seen from the front, 16x20. */
+const penguinReady = (scene: S, look: string | number) => { const p = penguin(scene, look, RAINBOW, false, 0, 0, 0); p?.destroy(); return !!p; };
 function penguinTex(scene: S, look: string | number) {
+  if (penguinReady(scene, look)) return `tec:${look}`; // put() turns it into the pixel art one
   const l = typeof look === 'number' ? { body: look, patch: 0xffffff } : LOOKS[look];
   return tex(scene, `peng_${typeof look === 'number' ? look.toString(16) : look}`, 18, 22, (g) => {
     g.fillStyle(0xff9a1a, 1).fillEllipse(6, 20, 5, 3).fillEllipse(12, 20, 5, 3); // feet
@@ -171,7 +174,11 @@ const whaleTex = (scene: S) => tex(scene, 'whale', 74, 46, (g) => {
 });
 
 // ------------------------------------------------------------------ small helpers
-function put(scene: S, key: string, x: number, y: number, depth = AIR, scale = 1) {
+function put(scene: S, key: string, x: number, y: number, depth = AIR, scale = 1): Img {
+  if (key.startsWith('tec:')) { // on its feet; colours of the rainbow come as numbers
+    const l = key.slice(4), p = penguin(scene, /^\d+$/.test(l) ? Number(l) : l, RAINBOW, false, x, y, depth);
+    if (p) return p.setScale(scale) as unknown as Img;
+  }
   return scene.add.image(x, y, key).setDepth(depth).setScale(scale);
 }
 function fadeKill(scene: S, objs: Phaser.GameObjects.GameObject[], delay: number, duration = 240) {
@@ -230,7 +237,7 @@ export function natureCharge(scene: S, kind: Nature, x: number, y: number, level
       break;
     }
     case 'p1': { // feral penguins peck at the shooter's feet; a dark aura
-      glow(scene, x, y - 6, 18 + level, 0x5a1a8a, ms, 0.35);
+      glow(scene, x, y - 6, 18 + level, 0xff6a1a, ms, 0.4);
       const key = penguinTex(scene, 'feral');
       for (let i = 0; i < 6 + Math.floor(level / 3); i++) {
         const a = rnd(0, Math.PI * 2), p = put(scene, key, x + Math.cos(a) * 40, y + 8 + Math.sin(a) * 16, y + 6, 0.9).setOrigin(0.5, 1);
@@ -342,7 +349,8 @@ export function natureCharge(scene: S, kind: Nature, x: number, y: number, level
       }
       break;
     }
-    case 'tiburon': { // a dark blue-indigo wave rises at the shooter's feet
+    case 'tiburon': { // a dark blue-indigo wave rises at the shooter's feet, and the shark out of it
+      beastCharge(scene, 'tiburon', x, y, x + 1, level, ms);
       const w = scene.add.ellipse(x - 6, y + 6, 20, 10, 0x2a2a8a, 0.8).setStrokeStyle(2, 0x8ab8ff).setDepth(y + 1);
       scene.tweens.add({ targets: w, scaleX: 3, scaleY: 2.4, y: y - 6, duration: ms * 0.7, ease: 'Sine.easeOut' });
       fadeKill(scene, [w], ms * 0.7, 200);
@@ -357,8 +365,9 @@ export function natureShot(scene: S, kind: Nature, ball: Img, level: number, tar
   if (!onlyFirst) return; // multi-ball shots: the escort goes with the first ball only
   const sx = ball.x, sy = ball.y;
   const escort = (look: string | number, n: number, scale: number, place: (i: number, bx: number, by: number, ang: number, t: number) => [number, number, number?]) => {
-    const ps = Array.from({ length: n }, () => put(scene, penguinTex(scene, look), sx, sy, AIR, scale));
-    follow(scene, ball, (bx, by, ang, t) => ps.forEach((p, i) => { const [px, py, rot] = place(i, bx, by, ang, t); p.setPosition(px, py).setRotation(rot ?? 0); }),
+    const fly = Array.from({ length: n }, () => penguin(scene, look, RAINBOW, true, sx, sy, AIR)?.setScale(scale) ?? null);
+    const ps = fly.map((f) => (f as unknown as Img | null) ?? put(scene, penguinTex(scene, look), sx, sy, AIR, scale));
+    follow(scene, ball, (bx, by, ang, t) => ps.forEach((p, i) => { const [px, py, rot] = place(i, bx, by, ang, t), f = fly[i]; p.setPosition(px, py); if (f) face(f, (rot ?? 0) - Math.PI / 2); else p.setRotation(rot ?? 0); }),
       (bx, by) => { ps.forEach((p) => { const a = rnd(0, Math.PI * 2); scene.tweens.add({ targets: p, x: bx + Math.cos(a) * 40, y: by + Math.sin(a) * 26, alpha: 0, angle: rnd(-180, 180), duration: 360, onComplete: () => p.destroy() }); }); });
     return ps;
   };
@@ -374,6 +383,7 @@ export function natureShot(scene: S, kind: Nature, ball: Img, level: number, tar
         const row = Math.floor((i + 1) / 2), s = i === 0 ? 0 : i % 2 ? 1 : -1, [nx, ny] = side(ang), back = 8 + row * 8;
         return [bx - Math.cos(ang) * back + nx * s * row * 6 + Math.sin(t * 30 + i) * 1.5, by - Math.sin(ang) * back + ny * s * row * 6, ang + Math.PI / 2];
       });
+      rider(scene, 'bola_sol', ball, 0.8 + level * 0.04); // the ball burns like a small sun
       follow(scene, ball, () => undefined, (bx, by) => { for (let k = 0; k < 8; k++) glow(scene, bx + rnd(-14, 14), by + rnd(-10, 10), 3, 0xff2a2a, 260, 0.7); });
       break;
     }
@@ -406,7 +416,7 @@ export function natureShot(scene: S, kind: Nature, ball: Img, level: number, tar
     case 'pspace': { // the space penguins come back down through the atmosphere onto the target
       const key = penguinTex(scene, 'space');
       for (let i = 0; i < 5; i++) {
-        const tx = target.x + rnd(-18, 18), ty = target.y + rnd(-8, 8), p = put(scene, key, tx - 40, ty - 240, AIR, 1).setAngle(150);
+        const tx = target.x + rnd(-18, 18), ty = target.y + rnd(-8, 8), f = penguin(scene, 'space', RAINBOW, true, tx - 40, ty - 240, AIR), p = f ? face(f, Math.atan2(240, 40)) : put(scene, key, tx - 40, ty - 240, AIR, 1).setAngle(150);
         const fire = scene.add.circle(p.x, p.y, 7, 0xff7a1a, 0.6).setDepth(AIR - 1).setBlendMode(ADD);
         const delay = 120 + i * 70;
         scene.tweens.add({ targets: [p, fire], x: tx, y: ty, duration: 420, delay, ease: 'Cubic.easeIn', onComplete: () => { glow(scene, tx, ty, 10, 0xffa040, 260, 0.7); p.destroy(); fire.destroy(); } });
@@ -454,8 +464,9 @@ export function natureShot(scene: S, kind: Nature, ball: Img, level: number, tar
     }
     case 'tiburon': { // the pitch turns to ocean, a fin slices the water, and the shark leaps with its jaws at the goal
       const sea = scene.add.graphics().setDepth(sy - 3);
-      const fin = put(scene, finTex(scene, 0x4a2a8a), sx, sy, AIR + 2, 1.2).setOrigin(0.5, 1);
-      ball.setAlpha(0.3);
+      const swims = rider(scene, 'tiburon', ball, 0.8 + level * 0.045, 14); // the shark carries the ball in front of its jaws all the way
+      const fin = put(scene, finTex(scene, 0x4a2a8a), sx, sy, AIR + 2, 1.2).setOrigin(0.5, 1).setVisible(!swims);
+      if (!swims) ball.setAlpha(0.3);
       follow(scene, ball, (bx, by, _a, t) => {
         sea.clear();
         sea.fillStyle(0x1a2a8a, 0.38).fillEllipse((sx + bx) / 2, (sy + by) / 2 + 8, Math.hypot(bx - sx, by - sy) + 40, 26);
@@ -465,8 +476,10 @@ export function natureShot(scene: S, kind: Nature, ball: Img, level: number, tar
         if (Math.random() < 0.6) { const d = scene.add.circle(bx + rnd(-6, 6), by + 8, 1.5, 0xcfefff, 0.9).setDepth(AIR + 1); scene.tweens.add({ targets: d, y: d.y + 6, alpha: 0, duration: 300, onComplete: () => d.destroy() }); }
       }, (bx, by, ang) => {
         fin.destroy();
-        const shark = put(scene, sharkTex(scene), bx, by + 10, AIR + 3, 1.2).setFlipX(Math.cos(ang) < 0).setAngle(Math.cos(ang) < 0 ? 30 : -30);
-        scene.tweens.add({ targets: shark, y: by - 26, angle: 0, duration: 220, ease: 'Cubic.easeOut', yoyo: true, hold: 120, onComplete: () => shark.destroy() });
+        const back = Math.cos(ang) < 0, big = swims ? null : tecFx.play(scene, 'tiburon', bx + (back ? -20 : 20), by + 14, AIR + 3)?.setScale(1 + level * 0.04);
+        if (big && back) big.setOrigin(1 - big.originX, big.originY);
+        const shark = swims ? null : (big ?? put(scene, sharkTex(scene), bx, by + 10, AIR + 3, 1.2)).setFlipX(back).setAngle(back ? 30 : -30);
+        if (shark) scene.tweens.add({ targets: shark, y: by - 26, angle: 0, duration: 220, ease: 'Cubic.easeOut', yoyo: true, hold: 120, onComplete: () => shark.destroy() });
         for (let k = 0; k < 12; k++) { const d = scene.add.circle(bx + rnd(-16, 16), by + 6, rnd(1.5, 3), 0xbfe8ff, 0.9).setDepth(AIR + 2); scene.tweens.add({ targets: d, y: by - rnd(10, 34), x: d.x + rnd(-12, 12), alpha: 0, duration: 480, ease: 'Sine.easeOut', onComplete: () => d.destroy() }); }
         fadeKill(scene, [sea], 360, 300);
       });

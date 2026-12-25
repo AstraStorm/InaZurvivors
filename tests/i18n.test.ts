@@ -106,7 +106,7 @@ describe('i18n', () => {
     expect(tTech('Tornado de fuego')).toBe('Tornado de Foc'); // ca_tech.json (Catalan wiki)
     expect(tTech('Mano Celestial')).toBe('Mà Celestial');
     expect(tTech('Fuego cruzado')).toBe('Foc creuat'); // ca_tech_manual.ts
-    expect(COMBOS.filter((c) => tTech(c.name) === c.name && !['Big Bang', 'Zero Magnum', 'Escena nocturna'].includes(c.name)).map((c) => c.name)).toEqual([]);
+    expect(COMBOS.filter((c) => tTech(c.name) === c.name && !['Big Bang', 'Zero Magnum', 'Escena nocturna', 'Torre perfecta'].includes(c.name)).map((c) => c.name)).toEqual([]);
     expect(tEl('Bosque')).toBe('Bosc');
     expect(tr('Ajustes')).toBe('Configuració');
     setLang('pt');

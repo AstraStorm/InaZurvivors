@@ -6,6 +6,7 @@ import Phaser from 'phaser';
 import type { Technique } from '../data/manifest';
 import type { Settings } from '../systems/save';
 import { ComboMeter } from './fxCombo';
+import { BEHIND, GIANT_ALPHA, chain, fit, majinOf, tecFx } from './tecFx';
 
 export type FxStyle = 'fuego' | 'hielo' | 'viento' | 'rayo' | 'bosque' | 'tierra' | 'sombra' | 'energia';
 export type Trajectory = 'recta' | 'espiral' | 'onda' | 'meteoro' | 'multiple';
@@ -433,8 +434,17 @@ export class Fx {
    * Colmillo de pantera: a beast's jaws of fire. Two rows of fangs open wide around the target and slam shut,
    * with a red flash and slash marks. Drawn with shapes (the original effect is 3D).
    */
-  fangs(x: number, y: number, size: number, level: number) {
-    const w = size * 1.1, h = size * 0.7;
+  fangs(x: number, y: number, size: number, level: number, from?: { x: number; y: number }) {
+    const w = size * 1.1, h = size * 0.7, ox = from?.x ?? x - 90, oy = from?.y ?? y, dir = x < ox ? -1 : 1;
+    // the panther itself: it grows out of the keeper, leaps on the rival and its jaws shut there
+    const cat = tecFx.play(this.scene, 'pantera', ox, oy - 16, 8806);
+    if (cat) {
+      const big = Math.min(1.9, size / 40);
+      if (dir < 0) cat.setFlipX(true).setOrigin(1 - cat.originX, cat.originY);
+      cat.setScale(big * 0.3).setAlpha(0.2);
+      this.scene.tweens.add({ targets: cat, x: x + dir * 22, y: y + 4, scale: big, alpha: 1, duration: 230, ease: 'Cubic.easeIn',
+        onComplete: () => this.scene.tweens.add({ targets: cat, x: x + dir * 46, scale: big * 1.12, alpha: 0, delay: 190, duration: 240, ease: 'Quad.easeOut', onComplete: () => cat.destroy() }) });
+    }
     const jaw = (top: boolean) => {
       const g = this.scene.add.graphics().setDepth(8805).setPosition(x, y);
       const dir = top ? -1 : 1;
@@ -452,8 +462,7 @@ export class Fx {
     };
     const glow = this.scene.add.ellipse(x, y, w * 1.6, h * 2.4, 0xff3a00, 0.28).setBlendMode(Phaser.BlendModes.ADD).setDepth(8790);
     this.scene.tweens.add({ targets: glow, alpha: 0, scaleX: 1.4, scaleY: 1.4, duration: 520, onComplete: () => glow.destroy() });
-    jaw(true);
-    jaw(false);
+    if (!cat) { jaw(true); jaw(false); }
     this.scene.time.delayedCall(230, () => {
       for (let k = -1; k <= 1; k++) {
         const s = this.scene.add.rectangle(x + k * 9, y, 3, size * 1.3, 0xffe0a0, 0.95).setRotation(0.5).setBlendMode(Phaser.BlendModes.ADD).setDepth(8810);
@@ -473,6 +482,7 @@ export class Fx {
       this.deco(circle, { angle: 40, scaleX: 1.3, scaleY: 1.3, alpha: 0, duration: 680 });
     }
     this.orbit(x, y - 16, 'fx:star', tint?.light ?? 0xe6c8ff, 6, 34 + level, 560);
+    if (tecFx.has(this.scene, majinOf(tint?.main))) return; // the Majin pushes its own hand
     const h = this.scene.add.image(x, y + 8, 'fx:hand').setOrigin(0.5, 1).setTint(violet).setBlendMode(Phaser.BlendModes.ADD).setScale(0.3, 1.2).setAlpha(0).setDepth(8800);
     this.scene.tweens.add({ targets: h, y: y - 8, scaleX: s0, scaleY: s0, alpha: 0.9, duration: 200, ease: 'Sine.easeOut' });
     this.scene.tweens.add({ targets: h, scaleX: s0 * 0.75, scaleY: s0 * 0.75, delay: 300, duration: 120, yoyo: true });
@@ -489,6 +499,8 @@ export class Fx {
   entity(kind: 'demonio' | 'majin', x: number, y: number, ms: number, big = false, tint?: HandTint | null) {
     if (!this.free(1)) return;
     const s = big ? 1.35 : 1;
+    // pixel art, in the colour of its keeper
+    if (kind === 'majin' && fit(this.scene, majinOf(tint?.main), x, y + 6, BEHIND, big ? 1.06 : 0.85, ms + 300)?.setAlpha(GIANT_ALPHA)) return;
     const g = this.scene.add.graphics().setDepth(y - 2).setPosition(x, y);
     const pts = (l: number[]) => l.flatMap((v, i) => (i % 2 ? [] : [new Phaser.Geom.Point(v, l[i + 1])]));
     if (kind === 'demonio') {
@@ -595,6 +607,12 @@ export class Fx {
   serpentBite(x0: number, y0: number, x1: number, y1: number, level: number, big = false) {
     const s = this.scene;
     const scale = (1 + level * 0.05) * (big ? 1.3 : 1);
+    const bite = () => { this.burst('bosque', x1, y1, 10 + level, 50, true); this.ring(x1, y1, 22 + level * 2, 0x8fff3a, 320, 2); this.shake(0.003, 80); };
+    const d0 = Math.hypot(x1 - x0, y1 - y0) || 1;
+    if (chain(s, 'serpiente', 'cuerpo_serpiente', Math.min(1.5, 0.9 * scale), 300, 'Quad.easeIn', (u, t) => { // it uncoils from the keeper to the rival
+      const k = u * t, w = Math.sin(u * Math.PI * 2.5 + t * 6) * 12 * scale * (1 - u);
+      return { x: x0 + (x1 - x0) * k - (y1 - y0) / d0 * w, y: y0 + (y1 - y0) * k + (x1 - x0) / d0 * w - Math.sin(u * Math.PI) * 18 };
+    }, 8805)) { s.time.delayedCall(300, bite); return; }
     const body = s.add.graphics().setDepth(8800);
     const head = s.add.graphics().setDepth(8805).setPosition(x0, y0);
     const ang = Math.atan2(y1 - y0, x1 - x0);

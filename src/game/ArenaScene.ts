@@ -45,8 +45,12 @@ import { dribbleOf, frenteCharge, frenteShot, gungnirCharge, gungnirShot, movieC
 import { blackAshCharge, blackAshTrail, illusionBall, signatureOf, stormZone } from './fxSignature';
 import { COMBO189, combo189Charge, combo189Shot, solo189Charge, solo189Of, solo189Shot, type Combo189 } from './fxCombo183';
 import { COMBO183, combo183Charge, combo183Shot, combo183Wind, isMeteorShower, judgementHammer, killerFieldsBlast, maouHand, meteorShower, solo183Charge, solo183Of, solo183Shot, type Combo183 } from './fxCombo183';
+import { around, beastCharge, beastOf, BEHIND, fit, GIANT_ALPHA, HAND_PUSH, MAJIN_PUSH, majinOf, rider, tecFx, tecFxFor, type TecFxName } from './tecFx';
+import { ownFlock, hasScene, sceneBall, sceneCharge, sceneOf } from './tecScene';
+import { areaOf, drawArea, giantBlow, ownHand, areaBeat } from './tecArea';
 import { natureArea, natureCharge, natureOf, natureShot, setNatureLowPower } from './fxNature';
 import { vrArea, vrCharge, vrDribble, vrfxOf, vrShot } from './fxVictory';
+import { drawDribble, dribbleBeat } from './tecDribble';
 import { clasicaBlock, clasicaCharge, clasicaDribble, clasicaOf, clasicaShot } from './fxClasicas';
 import { blackAxeStrike, AXE_MS, CAST_DEPTH, skyBolt, BOLT_MS, spiritApparition, ultBanner } from './fxKeshin';
 import { whiteBreath, BREATH_MS } from './fxGuiverno';
@@ -238,7 +242,8 @@ interface Member {
   slot: number; windup: { i: number; until: number } | null;
   /** 2.0: his warrior spirit's ultimate (slot ULT), fired by the player */
   ult: { tech: Technique; lv: number } | null;
-  dash: { fromX: number; fromY: number; toX: number; toY: number; t: number; dur: number; hits: Set<Enemy>; chain: Set<Enemy>; dmg: number; style: FxStyle; left: number } | null;
+  dash: { fromX: number; fromY: number; toX: number; toY: number; t: number; dur: number; hits: Set<Enemy>; chain: Set<Enemy>; dmg: number; style: FxStyle; left: number;
+    /** the rival it is aimed at when he springs, after winding up (t < 0) */ target?: Enemy; /** only the body of a block: its blow is the area's */ tackle?: boolean; /** ms frozen on the contact */ hold?: number; /** he runs at an even pace, inside a drawing that travels */ run?: boolean } | null;
   vx: number; vy: number; settled: boolean;
   /** v1.65: distance to its formation slot; a new dribble only starts back in formation, so nobody sticks to a boss */
   slotDist: number;
@@ -498,6 +503,10 @@ export class ArenaScene extends Phaser.Scene {
     for (const [c, d] of Object.entries(m.ui?.digits ?? {})) if (!this.cache.bitmapFont.exists(`iz-num-${c}`)) this.load.bitmapFont(`iz-num-${c}`, d.png, d.xml);
     const gk = this.cfg.goldKey?.texture; // 2.1
     if (gk && !this.textures.exists('pase:dorada')) this.load.image('pase:dorada', gk);
+    const cast = [...unlocked, ...team, ...(this.cfg.auras ?? []), ...(this.cfg.coop?.partner.team ?? [])];
+    // the combined techniques they could make together have drawings of their own (tecScene.ts)
+    const combined = COMBOS.filter((d) => d.needs.every((n) => cast.some((p) => p.name.includes(n.player)))).map((d) => ({ name: '', techniques: [d] }));
+    tecFx.loadNames(this, tecFxFor([...cast, ...combined])); // pixel art of the moves these footballers have
   }
 
   // ------------------------------------------------------------- 3.0 Piedra Alius
@@ -1559,7 +1568,7 @@ export class ArenaScene extends Phaser.Scene {
       const r = 46 + lv * 5;
       const dmg = Math.max(s.damage, (t.power ?? 80) * 0.9) * 3 * (1 + 0.15 * (lv - 1));
       m.f.hop(this, 6, 200);
-      this.fx.fangs(bx, by, r, lv);
+      this.fx.fangs(bx, by, r, lv, { x: ox, y: oy });
       sfx('whoosh');
       this.time.delayedCall(230, () => {
         sfx('boom');
@@ -2338,21 +2347,28 @@ export class ArenaScene extends Phaser.Scene {
       if (!target) { m.cds[i] = 150; return; }
       const size = 30 + lv * 2, r = 54 + lv * 5, dmg = s.damage * 2.1;
       const charge = 640;
-      meteorTornadoCharge(this, ox, oy, size, charge);
+      const esc = sceneOf(t.name), own = hasScene(this, esc); // tecScene.ts: the same scene in pixel art; damage, reach and timings are these
+      if (own) sceneCharge(this, esc, ox, oy, lv, charge);
+      else meteorTornadoCharge(this, ox, oy, size, charge);
       sfx('whoosh');
       m.f.hop(this, 16, charge);
       this.time.delayedCall(charge, () => {
         if (this.sys.isActive() === false) return;
         const bx = target.pos.x, by = target.pos.y - 10;
         sfx('kick');
-        meteorTornadoShot(this, m.f.x, m.f.y - size * 2.4, bx, by, size, r, 420, () => { // slower than a plain shot: the tornado trails it
+        const land = () => {
           sfx('boom');
           this.fx.shake(0.006, 220);
           for (const e of this.enemies) {
             const d = Math.hypot(e.pos.x - bx, e.pos.y - 10 - by);
             if (d < r + e.radius) this.hit(e, dmg, (e.pos.x - bx) / (d || 1) * 130, (e.pos.y - by) / (d || 1) * 130, 'fuego', true);
           }
-        });
+        };
+        if (own) {
+          const ball = this.add.image(m.f.x, m.f.y - 14, 'fx:ball').setVisible(false);
+          sceneBall(this, esc, ball, lv, 1.1);
+          this.tweens.add({ targets: ball, x: bx, y: by, duration: 420, ease: 'Quad.easeIn', onComplete: () => { ball.destroy(); if (this.sys.isActive()) land(); } });
+        } else meteorTornadoShot(this, m.f.x, m.f.y - size * 2.4, bx, by, size, r, 420, land); // slower than a plain shot: the tornado trails it
       });
       used();
       m.cds[i] = Math.max(3200, s.cooldownMs * 1.5);
@@ -2365,7 +2381,8 @@ export class ArenaScene extends Phaser.Scene {
       if (!target) { m.cds[i] = 150; return; }
       const size = 34 + lv * 2.5, r = 58 + lv * 5, dmg = s.damage * 2.2;
       const charge = 620;
-      chaosMeteorCharge(this, ox, oy, size, charge);
+      const esc = sceneOf(t.name), own = hasScene(this, esc); // tecScene.ts
+      if (own) sceneCharge(this, esc, ox, oy, lv, charge); else chaosMeteorCharge(this, ox, oy, size, charge);
       sfx('whoosh');
       m.f.hop(this, 8, charge * 0.5);
       this.time.delayedCall(charge, () => {
@@ -2373,14 +2390,17 @@ export class ArenaScene extends Phaser.Scene {
         const bx = target.pos.x, by = target.pos.y - 10;
         const sx = m.f.x, sy = m.f.y - size * 1.25;
         sfx('whoosh');
-        chaosMeteorShot(this, sx, sy, bx, by, size, 300, () => {
+        const land = () => {
           sfx('boom');
           this.fx.shake(0.006, 220);
           for (const e of this.enemies) {
             const d = Math.hypot(e.pos.x - bx, e.pos.y - 10 - by);
             if (d < r + e.radius) this.hit(e, dmg, (e.pos.x - bx) / (d || 1) * 120, (e.pos.y - by) / (d || 1) * 120, 'sombra', true);
           }
-        });
+        };
+        const orb = own ? tecFx.play(this, esc.ball, m.f.x, m.f.y - 14, 8805) : null;
+        if (orb) { orb.setRotation(Math.atan2(by - orb.y, bx - orb.x)).setScale(size / 24); this.tweens.add({ targets: orb, x: bx, y: by, duration: 300, onComplete: () => { orb.destroy(); fit(this, 'explosion', bx, by + 18, BEHIND, 1.3); land(); } }); }
+        else chaosMeteorShot(this, sx, sy, bx, by, size, 300, land);
       });
       used();
       m.cds[i] = Math.max(3200, s.cooldownMs * 1.5);
@@ -2394,32 +2414,36 @@ export class ArenaScene extends Phaser.Scene {
       const recipe = m.recipes[i];
       m.windup = { i, until: this.runTime + recipe.windupSec };
       m.f.hop(this, 5 + lv * 0.6, recipe.windupSec * 1000);
-      charge(this.fx, recipe, ox, oy, lv);
-      if (signatureOf(t.name) === 'ceniza') blackAshCharge(this, ox, oy, lv, recipe.windupSec * 1000);
+      const esc = sceneOf(t.name), own = hasScene(this, esc); // tecScene.ts: the whole charge drawn after its scene in the anime
+      if (own) sceneCharge(this, esc, ox, oy, lv, recipe.windupSec * 1000);
+      else if (natureOf(t.name) !== 'pspace') charge(this.fx, recipe, ox, oy, lv); // the astronaut penguins need no star over them
+      if (signatureOf(t.name) === 'ceniza' && !own) blackAshCharge(this, ox, oy, lv, recipe.windupSec * 1000);
       const nat = natureOf(t.name); // Fix 1.31: penguins, flowers, sharks... drawn after the wiki
-      if (nat) natureCharge(this, nat, ox, oy, lv, recipe.windupSec * 1000);
+      if (nat && !(own && ownFlock(esc))) natureCharge(this, nat, ox, oy, lv, recipe.windupSec * 1000);
+      const beast = this.beastFor(t.name);
+      const called = !!beast && beastCharge(this, beast, ox, oy, target.pos.x, lv, recipe.windupSec * 1000);
       const anime = animeOf(t.name); // v1.4: techniques redrawn from their anime scenes
-      if (anime) animeCharge(this, anime, ox, oy, lv, recipe.windupSec * 1000);
+      if (anime && !own) animeCharge(this, anime, ox, oy, lv, recipe.windupSec * 1000);
       const mv = movieOf(t.name); // 1.76: six more shots redrawn from their scenes (fxMovie.ts)
-      if (mv) movieCharge(this, mv, ox, oy, lv, recipe.windupSec * 1000);
+      if (mv && !own) movieCharge(this, mv, ox, oy, lv, recipe.windupSec * 1000);
       const vb = victorOf(t.name); // Victor Blade's shots redrawn from their scenes (fxVictor.ts)
-      if (vb) victorCharge(this, vb, ox, oy, lv, recipe.windupSec * 1000);
+      if (vb && !own) victorCharge(this, vb, ox, oy, lv, recipe.windupSec * 1000);
       const vfx = vrfxOf(t.name); // 3.4: the Victory Road footballers' shots (fxVictory.ts)
-      if (vfx) vrCharge(this, vfx, ox, oy, lv, recipe.windupSec * 1000);
+      if (vfx && !own) vrCharge(this, vfx, ox, oy, lv, recipe.windupSec * 1000);
       if (isSetsuna(t.name)) setsunaCharge(this, ox, oy, lv, recipe.windupSec * 1000, target.pos.x, target.pos.y, m.f); // author: Impulso efímero redrawn (fxSetsuna.ts)
       if (isCataclysm(t.name)) cataclysmCharge(this, ox, oy, lv, recipe.windupSec * 1000); // author: Golpe cataclismo redrawn (fxCataclysm.ts)
-      if (isAlmighty(t.name)) almightyCharge(this, ox, oy, lv, recipe.windupSec * 1000); // 2.1: Soy todopoderoso (fxAlmighty.ts)
+      if (isAlmighty(t.name) && !own) almightyCharge(this, ox, oy, lv, recipe.windupSec * 1000); // 2.1: Soy todopoderoso (fxAlmighty.ts)
       const s183 = solo183Of(t.name); // 1.83: Disparo sagrado, Tornado dragón (fxCombo183.ts)
-      if (s183) solo183Charge(this, s183, ox, oy, lv, recipe.windupSec * 1000);
+      if (s183 && !own) solo183Charge(this, s183, ox, oy, lv, recipe.windupSec * 1000);
       const s189 = solo189Of(t.name); // 1.88: Remate del tigre, Fénix, Fénix oscuro
-      if (s189) solo189Charge(this, s189, ox, oy, lv, recipe.windupSec * 1000);
+      if (s189 && !own) solo189Charge(this, s189, ox, oy, lv, recipe.windupSec * 1000);
       if (mv === 'vibora') this.darkClone(m, recipe.windupSec * 1000); // Víbora de Orión: her dark clone kicks with her
       const fuego = fuegoOf(t.name); // Axel Blaze Encapuchado: Fuego supremo / Fuego total (fxFuego.ts)
       const clc = clasicaOf(t.name); // the most used moves redrawn after the wiki (fxClasicas.ts)
-      if (clc) clasicaCharge(this, clc, ox, oy, lv, recipe.windupSec * 1000);
-      if (fuego === 'supremo') supremoCharge(this, ox, oy, lv, recipe.windupSec * 1000);
-      else if (fuego === 'total') totalCharge(this, ox, oy, lv, recipe.windupSec * 1000);
-      if (recipe.id === 'dragon') dragon(this, 'rise', ox, oy, c1, c2, lv, recipe.windupSec * 1000 + 160, ox, oy, recipe.tier >= 3);
+      if (clc && !own) clasicaCharge(this, clc, ox, oy, lv, recipe.windupSec * 1000);
+      if (fuego === 'supremo' && !own) supremoCharge(this, ox, oy, lv, recipe.windupSec * 1000);
+      else if (fuego === 'total' && !own) totalCharge(this, ox, oy, lv, recipe.windupSec * 1000);
+      if (recipe.id === 'dragon' && !called && !own) dragon(this, 'rise', ox, oy, c1, c2, lv, recipe.windupSec * 1000 + 160, ox, oy, recipe.tier >= 3);
     } else if (t.type === 'regate') {
       if (!canStartGuardedMove(this.runTime, m.guardLock)) { m.cds[i] = 120; return; }
       if (m === this.members[0]) {
@@ -2431,8 +2455,10 @@ export class ArenaScene extends Phaser.Scene {
         const sig = signatureOf(t.name), dr = dribbleOf(t.name); // 1.76: Espada real, El ojo del huracán, Hora celestial (fxMovie.ts)
         const near0 = dr ? this.nearestEnemy(ox, oy, 160) : null;
         if (isMeteorShower(t.name)) { const near = this.nearestEnemy(ox, oy, 160); meteorShower(this, ox, oy, near ? near.pos.x : ox + 50, near ? near.pos.y - 10 : oy, lv); } // 1.83
-        if (isCorrienteNegra(t.name)) { const near = this.nearestEnemy(ox, oy, 160); corrienteNegra(this, ox, oy, near ? near.pos.x : ox + 50, near ? near.pos.y - 10 : oy, lv, undefined, (cx, cy, cr) => this.waterCrash(cx, cy, cr, s.damage * 1.4, style)); } // pre-2.0 (fxJaden.ts); 2.0: the crash hurts
-        if (dr) {
+        if (isCorrienteNegra(t.name)) { const near = this.nearestEnemy(ox, oy, 160); corrienteNegra(this, ox, oy, near ? near.pos.x : ox + 50, near ? near.pos.y - 10 : oy, lv, undefined, (cx, cy, cr) => this.waterCrash(cx, cy, cr, s.damage * 1.4, style)); }
+        const foe0 = this.nearestEnemy(ox, oy, 160);
+        if (drawDribble(this, t.name, ox, oy + 8, foe0 ? foe0.pos.x : ox + 70, foe0 ? foe0.pos.y : oy + 8, lv)) { /* its own pixel art, by its name (tecDribble.ts) */ }
+        else if (dr) {
           movieDribble(this, dr, ox, oy, near0 ? near0.pos.x : ox + 40, near0 ? near0.pos.y - 10 : oy, lv, 420);
           if (dr === 'hora' || dr === 'atenea') for (const e of this.enemies) if (Math.hypot(e.pos.x - ox, e.pos.y - oy) < 90) e.slowUntil = this.runTime + 1.2; // time stops / the hymn charms them
         } else if (sig === 'espejismo') illusionBall(this, ox, oy, lv);
@@ -2462,20 +2488,22 @@ export class ArenaScene extends Phaser.Scene {
         m.settled = false;
         m.guardUntil = Infinity; // released when the movement phase ends
         if (/drag[oó]n/i.test(t.name)) dragon(this, 'strike', m.f.x, m.f.y - 10, c1, c2, lv, 300, m.f.x + Math.cos(ang) * reach, m.f.y - 10 + Math.sin(ang) * reach);
-        if (signatureOf(t.name) === 'espejismo') illusionBall(this, m.f.x, m.f.y, lv, 420);
+        const art = drawDribble(this, t.name, m.f.x, m.f.y, target.pos.x, target.pos.y, lv, m.f); // tecDribble.ts
+        if (!art && signatureOf(t.name) === 'espejismo') illusionBall(this, m.f.x, m.f.y, lv, 420);
         if (animeOf(t.name) === 'brisa') breezeStep(this, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y + Math.sin(ang) * reach, lv, 300);
         const dr = dribbleOf(t.name); // 1.76 (fxMovie.ts)
-        if (dr) movieDribble(this, dr, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y + Math.sin(ang) * reach, lv, 420);
+        if (dr && !(art && /^lluvia de meteoros$/i.test(t.name))) movieDribble(this, dr, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y + Math.sin(ang) * reach, lv, 420);
         if (isCorrienteNegra(t.name)) corrienteNegra(this, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y - 6 + Math.sin(ang) * reach, lv, undefined, (cx, cy, cr) => this.waterCrash(cx, cy, cr, s.damage * 1.4, style)); // pre-2.0; 2.0: the crash hurts
         if (isMeteorShower(t.name)) meteorShower(this, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y - 10 + Math.sin(ang) * reach, lv); // 1.83
         if (dr === 'hora' || dr === 'atenea') for (const e of this.enemies) if (Math.hypot(e.pos.x - m.f.x, e.pos.y - m.f.y) < 90) e.slowUntil = this.runTime + 1.2;
         if (!dr && signatureOf(t.name) === 'huracan') stormZone(this, m.f.x + Math.cos(ang) * reach * 0.5, m.f.y + Math.sin(ang) * reach * 0.5, 34, lv, 520);
         const cld = clasicaOf(t.name); // fxClasicas.ts
-        if (cld) clasicaDribble(this, cld, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y + Math.sin(ang) * reach, lv);
+        if (cld && !art) clasicaDribble(this, cld, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y + Math.sin(ang) * reach, lv);
         const vrd = vrfxOf(t.name); // 3.4 (fxVictory.ts)
-        if (vrd) vrDribble(this, vrd, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y + Math.sin(ang) * reach, lv);
+        if (vrd && !art) vrDribble(this, vrd, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y + Math.sin(ang) * reach, lv);
+        const beat = dribbleBeat(t.name); // wind-up and lunge at the pace of the drawing
         m.dash = { fromX: m.f.x, fromY: m.f.y, toX: m.f.x + Math.cos(ang) * reach, toY: m.f.y + Math.sin(ang) * reach,
-          t: 0, dur: 220, hits: new Set(), chain: new Set(), dmg: s.damage, style, left: s.count - 1 };
+          t: art ? -beat.wait : 0, dur: art ? beat.dur : 220, hits: new Set(), chain: new Set(), dmg: s.damage, style, left: s.count - 1, target, run: !!art && beat.run };
         sfx('whoosh');
       }
     } else if (t.type === 'defensa') {
@@ -2483,34 +2511,49 @@ export class ArenaScene extends Phaser.Scene {
       const wall = /muro|muralla|pared|barrera|escudo|armadur|bloque|fortal|refugio|falange/i.test(t.name);
       const web = /telara[ñn]a|spider ?web/i.test(t.name);
       this.fx.ring(ox, oy + 8, r, c1, 320, 2 + Math.floor(lv / 2));
-      if (wall) {
+      const area = areaOf(t.name), foe = area ? this.nearestEnemy(ox, oy, r * 2.5) : null; // tecArea.ts: its own pixel art, by its name
+      const drawn = !!area && drawArea(this, area, ox, oy + 8, r, foe ? Math.atan2(foe.pos.y - 10 - oy, foe.pos.x - ox) : this.heading, c1, m === this.members[0] ? undefined : m.f);
+      const blowAt = drawn ? areaBeat(area!) : 0; // the body, the drawing and the damage meet here
+      if (drawn && foe && m !== this.members[0] && !m.dash && m.slotDist <= 36) { // he goes for the rival; the captain is never moved
+        const a = Math.atan2(foe.pos.y - m.f.y, foe.pos.x - m.f.x), go = Math.min(64, r);
+        m.settled = false;
+        m.dash = { fromX: m.f.x, fromY: m.f.y, toX: m.f.x + Math.cos(a) * go, toY: m.f.y + Math.sin(a) * go, t: -(blowAt - 130), dur: 150, hits: new Set(), chain: new Set(), dmg: 0, style, left: 0, target: foe, tackle: true };
+      } else if (drawn) m.f.hop(this, 8, blowAt);
+      if (drawn && (area?.n === 'mazo' || area?.n === 'pison')) this.time.delayedCall(area.n === 'pison' ? 340 : 240, () => { if (!this.ended) { this.fx.shake(0.006, 180); sfx('boom'); } });
+      if (wall && !drawn) {
         const wv = this.add.rectangle(ox, oy + 2, r * 1.4, 10 + lv * 2, c1, 0.55).setStrokeStyle(2, c2).setDepth(m.f.y + 2);
         this.tweens.add({ targets: wv, scaleY: 2.2, alpha: 0, duration: 380, onComplete: () => wv.destroy() });
       }
       this.fx.burst(style, ox, oy + 8, 8 + lv * 3, 70);
-      if (/apisonadora|sabaki/i.test(t.name)) judgementHammer(this, ox, oy + 2, r, lv, () => this.fx.shake(0.006, 180)); // 1.83: the hammer of judgement
+      if (!drawn && /apisonadora|sabaki/i.test(t.name)) judgementHammer(this, ox, oy + 2, r, lv, () => this.fx.shake(0.006, 180)); // 1.83: the hammer of judgement
       const natD = natureOf(t.name);
       const volcano = isCorteVolcanico(t.name); // pre-2.0: the arc and wall of fire of its scene (fxJaden.ts)
-      if (volcano) { const ne = this.nearestEnemy(ox, oy, r * 2.5); corteVolcanico(this, ox, oy + 2, r, ne ? Math.atan2(ne.pos.y - 10 - oy, ne.pos.x - ox) : this.heading, lv); }
-      const clb = clasicaOf(t.name); // fxClasicas.ts: the move as the wiki describes it, instead of the element's burst
+      if (volcano && !drawn) { const ne = this.nearestEnemy(ox, oy, r * 2.5); corteVolcanico(this, ox, oy + 2, r, ne ? Math.atan2(ne.pos.y - 10 - oy, ne.pos.x - ox) : this.heading, lv); }
+      const clb = drawn ? null : clasicaOf(t.name); // fxClasicas.ts: the move as the wiki describes it, instead of the element's burst
       if (clb) { const ne = this.nearestEnemy(ox, oy, r * 2.5); clasicaBlock(this, clb, ox, oy + 2, r, ne ? Math.atan2(ne.pos.y - 10 - oy, ne.pos.x - ox) : this.heading, lv,
         this.enemies.filter((e) => !e.dead && Math.hypot(e.pos.x - ox, e.pos.y - 10 - oy) < r + e.radius).map((e) => ({ x: e.pos.x, y: e.pos.y - 10 }))); }
-      if (volcano || clb) { /* its own drawing */ } else if (natD) natureArea(this, natD, ox, oy + 2, r, lv, this.enemies.filter((e) => !e.dead && Math.hypot(e.pos.x - ox, e.pos.y - 10 - oy) < r + e.radius).map((e) => ({ x: e.pos.x, y: e.pos.y - 10 })));
+      if (volcano || clb || drawn) { /* its own drawing */ } else if (natD) natureArea(this, natD, ox, oy + 2, r, lv, this.enemies.filter((e) => !e.dead && Math.hypot(e.pos.x - ox, e.pos.y - 10 - oy) < r + e.radius).map((e) => ({ x: e.pos.x, y: e.pos.y - 10 })));
       else if (vrfxOf(t.name)) vrArea(this, vrfxOf(t.name)!, ox, oy + 2, r, lv, this.enemies.filter((e) => !e.dead && Math.hypot(e.pos.x - ox, e.pos.y - 10 - oy) < r + e.radius).map((e) => ({ x: e.pos.x, y: e.pos.y - 10 }))); // 3.4 (fxVictory.ts)
       else if (!wall && !web) elementBurst(this, style, ox, oy + 2, r, 420, c1); // Fix 1.11: rock, vines, wind, fire... by element
+      let stars = 0;
+      const land = () => {
       for (const e of this.enemies) {
         const d = Math.hypot(e.pos.x - ox, e.pos.y - 10 - oy);
         if (d < r + e.radius) {
           this.hit(e, s.damage, (e.pos.x - ox) / (d || 1) * s.knockback, (e.pos.y - oy) / (d || 1) * s.knockback, style);
+          if (drawn && stars++ < 5) this.contact(e, ox, oy, style);
           if (s.slow < 1) e.slowUntil = this.runTime + 1.5;
           if (web) e.webUntil = this.runTime + 0.8 + lv * 0.08; // Telaraña: the rivals in it are caught for a moment
         }
       }
-      if (web) this.fx.spiderWeb(ox, oy + 8, r);
+      };
+      if (blowAt) this.time.delayedCall(blowAt, () => { if (!this.ended) land(); }); else land();
+      if (web && !drawn) this.fx.spiderWeb(ox, oy + 8, r);
     } else if (t.type === 'parada') {
       const heal = Math.round(this.maxHp * s.heal);
       let cx = ox, cy = oy; // centre of the area hit
       let later = false; // Fix 1.53: the hit comes with the animation, not at once
+      let push = 0; // ms until the giant palm pushes: the blow lands with it
       if (/olvido|the end/i.test(t.name)) {
         // El Olvido (The End): a black hole in front of the keeper swallows the rivals' balls and pulls rivals in
         const big = ['mitico', 'leyenda'].includes(m.entry.rarity) || !!this.cfg.asc?.[String(m.entry.id)]?.hero;
@@ -2519,7 +2562,7 @@ export class ArenaScene extends Phaser.Scene {
         if (!target) { m.cds[i] = 200; return; }
         const hx = target.pos.x, hy = target.pos.y - 10;
         cx = hx; cy = hy;
-        this.fx.blackHole(hx, hy, s.radius, lv, 900, big);
+        if (!around(this, 'agujero', hx, hy + 6, Math.min(1.5, s.radius / 60) * (big ? 1.15 : 1), 1100, 20)) this.fx.blackHole(hx, hy, s.radius, lv, 900, big);
         this.shots = this.shots.filter((b) => {
           if (Math.hypot(b.x - hx, b.y - hy) >= s.radius * 1.4) return true;
           this.tweens.add({ targets: b.img, x: hx, y: hy, scale: 0, duration: 260, ease: 'Cubic.easeIn', onComplete: () => b.img.destroy() });
@@ -2546,7 +2589,8 @@ export class ArenaScene extends Phaser.Scene {
           b.img.destroy();
           return false;
         });
-        this.fx.spider(cx, cy, webR, lv, 900, caught.map((e) => ({ x: e.pos.x, y: e.pos.y - 10 })), ['mitico', 'leyenda'].includes(m.entry.rarity));
+        if (drawArea(this, areaOf(t.name)!, cx, cy + 14, webR, 0, c1)) this.fx.spiderWeb(cx, cy + 14, webR);
+        else this.fx.spider(cx, cy, webR, lv, 900, caught.map((e) => ({ x: e.pos.x, y: e.pos.y - 10 })), ['mitico', 'leyenda'].includes(m.entry.rarity));
         sfx('whoosh');
       } else if (/mordisco de serpiente|snake bite|serpent/i.test(t.name)) {
         // Mordisco de serpiente: the serpent lunges at the closest rival in reach, bites and poisons the rivals around
@@ -2565,16 +2609,21 @@ export class ArenaScene extends Phaser.Scene {
         cx = target.pos.x; cy = target.pos.y - 10;
         dragon(this, 'strike', ox, oy - 6, c1, c2, lv, 420, cx, cy, ['mitico', 'leyenda'].includes(m.entry.rarity));
         sfx('whoosh');
+      } else if (giantBlow(t.name) && drawArea(this, areaOf(t.name)!, ox, oy + 8, s.radius, this.heading, c1)) {
+        push = giantBlow(t.name); // Mark of Ares: his giants and the diamond hand; the blow lands with their hands
+        sfx('whoosh');
       } else if (/mano diab[oó]lica|maou/i.test(t.name)) {
         // 1.83: Mano Diabólica (Maou The Hand): a magenta demon with a red horned mask rises and its hand closes on the ball
-        maouHand(this, ox, oy, lv, ['mitico', 'leyenda'].includes(m.entry.rarity) || !!this.cfg.asc?.[String(m.entry.id)]?.hero);
-        this.fx.ring(ox, oy, s.radius, 0xd02ad8, 420, 2);
+        const great = ['mitico', 'leyenda'].includes(m.entry.rarity) || !!this.cfg.asc?.[String(m.entry.id)]?.hero;
+        if (fit(this, 'majin_diablo', ox, oy + 12, BEHIND, great ? 1.06 : 0.85, 1200)?.setAlpha(GIANT_ALPHA)) push = MAJIN_PUSH;
+        else { maouHand(this, ox, oy, lv, great); this.fx.ring(ox, oy, s.radius, 0xd02ad8, 420, 2); }
       } else if (/m[aá]gica|majin/i.test(t.name)) {
         // Mano mágica (Majin The Hand): the Majin rises behind the keeper and raises its arm, then the hand blocks
         const tint = handTintOf(m.entry.name); // 1.76: Mark's yellow-orange, Darren's blue
         this.fx.entity('majin', ox, oy + 6, 900, ['mitico', 'leyenda'].includes(m.entry.rarity) || !!this.cfg.asc?.[String(m.entry.id)]?.hero, tint);
         this.fx.magicHand(ox, oy, lv, tint);
-        this.fx.ring(ox, oy, s.radius, tint?.main ?? 0xb36bff, 420, 2);
+        if (tecFx.has(this, majinOf(tint?.main))) push = MAJIN_PUSH;
+        else this.fx.ring(ox, oy, s.radius, tint?.main ?? 0xb36bff, 420, 2);
       } else if (vrfxOf(t.name)) {
         // 3.4: Gracia Glacial, Barrera de cristal, Deflectores divinos, Parada Celestial, Mano Omega (fxVictory.ts)
         vrArea(this, vrfxOf(t.name)!, ox, oy, s.radius, lv, this.enemies.filter((e) => !e.dead && Math.hypot(e.pos.x - ox, e.pos.y - oy) < s.radius).map((e) => ({ x: e.pos.x, y: e.pos.y - 10 })));
@@ -2602,26 +2651,43 @@ export class ArenaScene extends Phaser.Scene {
           }
           this.shots = this.shots.filter((b) => { if (Math.hypot(b.x - fx0, b.y - fy0) >= r) return true; b.img.destroy(); return false; });
         });
-      } else if (handKind(t.name)) {
+      } else if (handKind(t.name) && !(handKind(t.name) === 'liberadas' && tecFx.has(this, 'manos_rojas'))) {
         // Fix 1.11: drawn hands and fists per family (fxTech.ts); fists hit where they land
         const kind = handKind(t.name)!;
         const near = this.nearestEnemy(ox, oy, 200 * this.cfg.perks.rangeMult);
         if (kind === 'puno' && near) { cx = near.pos.x; cy = near.pos.y - 10; }
         const aims = this.enemies.filter((e) => !e.dead && Math.hypot(e.pos.x - ox, e.pos.y - oy) < 200).slice(0, 6).map((e) => ({ x: e.pos.x, y: e.pos.y - 10 }));
-        keeperHand(this.fx, this, t.name, kind, ox, oy, lv, c2, near?.pos.x ?? ox + 60, (near?.pos.y ?? oy) - 10, aims,
+        if (ownHand(t.name) && drawArea(this, areaOf(t.name)!, ox, oy + 8, s.radius, near ? Math.atan2(near.pos.y - 10 - oy, near.pos.x - ox) : this.heading, c1)) { /* only the drawing changes: it still hits where it did */ }
+        else keeperHand(this.fx, this, t.name, kind, ox, oy, lv, c2, near?.pos.x ?? ox + 60, (near?.pos.y ?? oy) - 10, aims,
           ['mitico', 'leyenda'].includes(m.entry.rarity) || !!this.cfg.asc?.[String(m.entry.id)]?.hero, m.entry.name);
         if (kind === 'punos') for (const a of aims) for (const e of this.enemies) if (Math.hypot(e.pos.x - a.x, e.pos.y - 10 - a.y) < 18 + e.radius) this.hit(e, s.damage * 0.6, 0, 0, style);
-        this.fx.ring(cx, cy, s.radius, 0xffe27a, 480, 3); // the push that rejects rivals
+        if (kind === 'celestial' && /celest|divin|dios|god/i.test(t.name) && tecFx.has(this, 'palma')) push = HAND_PUSH;
+        else this.fx.ring(cx, cy, s.radius, 0xffe27a, 480, 3); // the push that rejects rivals
       }
-      else this.fx.ring(ox, oy, s.radius, 0xffe27a, 520, 3);
+      else { // the rest of the saves: their own pixel art by name, or the keeper's shield in the colour of the element (tecArea.ts)
+        const near = this.nearestEnemy(ox, oy, 200 * this.cfg.perks.rangeMult), a = areaOf(t.name) ?? { n: 'escudo' as const, at: 'around' as const, tint: true, half: 56, ms: 900 };
+        drawArea(this, a, ox, oy + 8, s.radius, near ? Math.atan2(near.pos.y - 10 - oy, near.pos.x - ox) : this.heading, c1);
+        this.fx.ring(ox, oy, s.radius, 0xffe27a, 520, 3);
+      }
       this.fx.burst('energia', ox, oy, 6 + lv * 2, 40, true);
       // El Olvido pulls inwards (into the hole) instead of pushing away; same damage and reach as every parada
       const pull = /olvido|the end/i.test(t.name) ? -0.8 : 1;
       this.healBy(heal, false); // after the target check: an Olvido with no rival in reach does nothing (its number comes below)
-      if (!later) for (const e of this.enemies) {
-        const d = Math.hypot(e.pos.x - cx, e.pos.y - cy);
-        if (d < s.radius) this.hit(e, s.damage, (e.pos.x - cx) / (d || 1) * s.knockback * pull, (e.pos.y - cy) / (d || 1) * s.knockback * pull, style);
-      }
+      const blow = () => {
+        for (const e of this.enemies) {
+          const d = Math.hypot(e.pos.x - cx, e.pos.y - cy);
+          if (d < s.radius) this.hit(e, s.damage, (e.pos.x - cx) / (d || 1) * s.knockback * pull, (e.pos.y - cy) / (d || 1) * s.knockback * pull, style);
+        }
+      };
+      if (push) this.time.delayedCall(push, () => { // around the keeper where they are now
+        if (!this.sys.isActive() || this.ended) return;
+        cx = m.f.x; cy = m.f.y - 10;
+        const c = handTintOf(m.entry.name)?.light ?? (/\bx\b/i.test(t.name) ? 0xff5a4a : /m[aá]gica|majin|diab[oó]lica|maou/i.test(t.name) ? 0xd8b0ff : 0xffe27a);
+        this.fx.ring(cx, cy, s.radius, c, 380, 5); this.fx.ring(cx, cy, s.radius * 0.7, 0xffffff, 280, 3);
+        sfx('boom'); this.fx.shake(0.003, 110);
+        blow();
+      });
+      else if (!later) blow();
       if (heal > 0) { this.fx.healFx(this.members[0].f.x, this.members[0].f.y - 10, heal); this.healAt = this.runTime; } // 2.0: a heal, shown as one
     }
     used();
@@ -2660,7 +2726,9 @@ export class ArenaScene extends Phaser.Scene {
     const [c1, c2] = STYLE_COLORS[style];
     // Fix 1.12: the participants send their power to the meeting point and each combination has its own manifestation
     const lastResort = def.effect.startsWith('ultimo-recurso') ? def.effect as LastResort : null; // author (fxLastResort.ts)
-    const wind = lastResort ? LAST_RESORT_WIND : def.effect === 'escena-nocturna' ? NOCTURNE_WIND : COMBO189.has(def.effect) ? 800 : COMBO183.has(def.effect) ? combo183Wind(def.effect as Combo183) : def.effect === 'tierra' || def.effect === 'tierra-inf' || def.effect === 'bigbang' || def.effect === 'fuego-total' ? 900 : def.effect === 'caos' || def.effect === 'fenix' || def.effect === 'aurora' || def.effect === 'tiro-doble' || def.effect === 'zero' || def.effect === 'frente' ? 700 : def.effect === 'gungnir' ? 900 : def.effect === 'tiro-rayo' || def.effect === 'superrayo' ? 600 : 360;
+    // Asura, the three gods of Mark of Ares and Torre perfecta are a blow over the area round the group, not a shot: [ms to it, reach, share of life healed]
+    const blow = ({ asura: [860, 130, 0.1], espectro: [690, 112, 0.08], torre: [520, 116, 0] } as Record<string, [number, number, number]>)[def.effect];
+    const wind = blow ? blow[0] : lastResort ? LAST_RESORT_WIND : def.effect === 'escena-nocturna' ? NOCTURNE_WIND : COMBO189.has(def.effect) ? 800 : COMBO183.has(def.effect) ? combo183Wind(def.effect as Combo183) : def.effect === 'tierra' || def.effect === 'tierra-inf' || def.effect === 'bigbang' || def.effect === 'fuego-total' ? 900 : def.effect === 'caos' || def.effect === 'fenix' || def.effect === 'aurora' || def.effect === 'tiro-doble' || def.effect === 'zero' || def.effect === 'frente' ? 700 : def.effect === 'gungnir' ? 900 : def.effect === 'tiro-rayo' || def.effect === 'superrayo' ? 600 : 360;
     // v1.5: a participant carried as Aura appears beside its carrier for the technique only, then fades away
     const ghosts: { x: number; y: number }[] = [];
     for (const c of comboCast(def, who)) {
@@ -2691,7 +2759,10 @@ export class ArenaScene extends Phaser.Scene {
       else this.fx.burst(style, m.f.x, m.f.y - 12, 10, 40, true);
     }
     teamBeams(this, who.map((m) => ({ x: m.f.x, y: m.f.y - 12 })), mx, my, c1, wind);
-    if (def.effect === 'tierra' || def.effect === 'tierra-inf') earthCharge(this, mx, my - 40, 24 + level * 2, wind, def.effect === 'tierra-inf'); // Fix 1.53: the aura grows, the Earth appears
+    const esc = def.effect === 'tierra-inf' ? null : sceneOf(def.name), own = hasScene(this, esc); // tecScene.ts
+    if (blow) drawArea(this, areaOf(def.name)!, mx, my + 18, 88 + level * 3, 0, c1);
+    else if (own) sceneCharge(this, esc, mx, my, 9 + level, wind);
+    else if (def.effect === 'tierra' || def.effect === 'tierra-inf') earthCharge(this, mx, my - 40, 24 + level * 2, wind, def.effect === 'tierra-inf'); // Fix 1.53: the aura grows, the Earth appears
     else if (def.effect === 'caos') chaosBreakCharge(this, mx, my, 34 + level * 2, wind); // v1.5: its own chaos vortex
     else if (def.effect === 'ventisca') fireBlizzardCharge(this, mx, my, 30 + level * 2, wind); // v1.5: half fire, half ice
     else if (def.effect === 'tiro-rayo') rupturaCharge(this, mx, my, 4 + level, wind); // 1.76: Ruptura relámpago as in the anime (fxMovie.ts)
@@ -2731,6 +2802,22 @@ export class ArenaScene extends Phaser.Scene {
       const shots = twin ? [-0.12, 0.12] : [0];
       const flight = Math.min(900, Math.hypot(target.pos.x - mx, target.pos.y - my) / 260 * 1000);
       if (def.effect === 'fenix') phoenixFlight(this, mx, my, target.pos.x, target.pos.y - 10, 40 + level * 3, flight);
+      if (blow) {
+        const R = blow[1] + level * 8;
+        for (const e of this.enemies) {
+          if (e.dead) continue;
+          const d = Math.hypot(e.pos.x - mx, (e.pos.y - 10 - my) / 0.75);
+          if (d < R + e.radius) this.hit(e, dmg, (e.pos.x - mx) / (d || 1) * 170, (e.pos.y - my) / (d || 1) * 170, style, true);
+        }
+        if (blow[2]) { // a save: it also stops the shots in its reach and heals
+          this.shots = this.shots.filter((b) => { if (Math.hypot(b.x - mx, b.y - my) >= R) return true; b.img.destroy(); return false; });
+          this.healBy(Math.round(this.maxHp * (blow[2] + level * 0.01)));
+        }
+        this.fx.ring(mx, my, R, c1, 460, 6); this.fx.ring(mx, my, R * 0.7, 0xffffff, 320, 3);
+        this.fx.shake(0.008, 260);
+        sfx('boom');
+        return;
+      }
       if (def.effect === 'campo') { // 1.91 (author): Campo de fuerza is a blow over the area round Jude and Caleb, not a shot
         const R = 110 + level * 8;
         killerFieldsBlast(this, mx, my + 10, 4 + level, R);
@@ -2766,7 +2853,8 @@ export class ArenaScene extends Phaser.Scene {
         const scale = 1.7 + level * 0.1;
         const aura = this.add.circle(mx, my, 8 * scale, color, 0.4).setDepth(8900).setBlendMode(Phaser.BlendModes.ADD);
         const ball = this.add.image(mx, my, recipe.ballTexture).setScale(scale).setDepth(8901);
-        if (cross) crossfireShot(this, ball, level);
+        if (own) { if (off > 0) { ball.setVisible(false); aura.setVisible(false); } else sceneBall(this, esc, ball, 6 + level, 1.15); }
+        else if (cross) crossfireShot(this, ball, level);
         else if (def.effect === 'tiro-rayo') rupturaShot(this, ball, 4 + level);
         else if (def.effect === 'zero') zeroShot(this, ball, 4 + level);
         else if (def.effect === 'superrayo') superrayoShot(this, ball, 4 + level);
@@ -2814,9 +2902,15 @@ export class ArenaScene extends Phaser.Scene {
       const ang = aim + (k / n) * Math.PI * 2, speed = 240;
       const aura = this.add.circle(cx, cy, 7 * scale, 0x9fdcff, 0.45).setDepth(8900).setBlendMode(Phaser.BlendModes.ADD);
       const ball = this.add.image(cx, cy, cometTex(this)).setScale(scale * 0.7).setDepth(8901);
+      if (n <= 16) rider(this, 'bola_tierra', ball, 0.42 + level * 0.018);
       this.projectiles.push({ owner: this.hitBy ?? undefined, ball, aura, x: cx, y: cy, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, t: 0, traj: 'recta', style: 'hielo',
         damage, pierce, life: 1300, hits: new Set(), knock: 110, level, explode: true, scale, phase: k, dragon: false, recipe, blast: 26 + level * 3, comet: true });
     }
+  }
+
+  /** the animal that comes with a shot, unless the move already has a scene of its own */
+  private beastFor(name: string) {
+    return hasScene(this, sceneOf(name)) || natureOf(name) || animeOf(name) || movieOf(name) || victorOf(name) || solo183Of(name) || solo189Of(name) || clasicaOf(name) ? null : beastOf(name);
   }
 
   private fireShot(m: Member, i: number, ox: number, oy: number) {
@@ -2843,7 +2937,7 @@ export class ArenaScene extends Phaser.Scene {
     sfx('kick');
     // release: short burst at the foot
     this.fx.ring(ox, oy, 10 + recipe.tier * 4, STYLE_COLORS[recipe.style][1], 180, 2);
-    if (recipe.id === 'dragon' && traj !== 'meteoro') { // the dragon flies with the ball and bites at the target
+    if (recipe.id === 'dragon' && traj !== 'meteoro' && !this.beastFor(t.name) && !hasScene(this, sceneOf(t.name))) { // the dragon flies with the ball and bites at the target
       const [d1, d2] = STYLE_COLORS[style];
       const flight = Math.min(900, Math.max(250, Math.hypot(target.pos.x - ox, target.pos.y - oy) / s.speed * 1000));
       dragon(this, 'strike', ox, oy, d1, d2, lv, flight, target.pos.x, target.pos.y - 10, big);
@@ -2911,26 +3005,34 @@ export class ArenaScene extends Phaser.Scene {
       }
       const aura = this.add.circle(x, y, 6 * scale, c1, 0.35).setDepth(8900).setBlendMode(Phaser.BlendModes.ADD);
       const ball = this.add.image(x, y, recipe.ballTexture).setScale(scale).setDepth(8901);
-      if (signatureOf(t.name) === 'ceniza') { blackAshTrail(this, ball, lv); aura.setFillStyle(0x6a2aa8, 0.3); }
+      if (signatureOf(t.name) === 'ceniza' && !hasScene(this, sceneOf(t.name))) { blackAshTrail(this, ball, lv); aura.setFillStyle(0x6a2aa8, 0.3); }
       const nat = natureOf(t.name);
-      if (nat) natureShot(this, nat, ball, lv, { x: target.pos.x, y: target.pos.y - 10 }, k === 0);
+      const beast = this.beastFor(t.name), esc = sceneOf(t.name), own = hasScene(this, esc);
+      if (own && k < 3) sceneBall(this, esc, ball, lv, k && !nova ? 0.7 : 1);
+      if (beast && k === 0) rider(this, beast, ball, 0.8 + lv * 0.04, 6);
+      else if (recipe.id === 'fuego' && k === 0 && !recipe.own && !own) rider(this, 'bola_fuego', ball, 0.7 + lv * 0.05);
+      if (nat && !(own && ownFlock(esc))) natureShot(this, nat, ball, lv, { x: target.pos.x, y: target.pos.y - 10 }, k === 0);
       const vrs = vrfxOf(t.name);
-      if (vrs && k === 0) vrShot(this, vrs, ball, lv, { x: target.pos.x, y: target.pos.y - 10 });
+      if (vrs && !own && k === 0) vrShot(this, vrs, ball, lv, { x: target.pos.x, y: target.pos.y - 10 });
       const anime = animeOf(t.name);
-      if ((k === 0 || anime === 'supernova') && anime && anime !== 'brisa') animeShot(this, anime, ball, lv); // every Supernova sphere has its whirl and eye
+      if ((k === 0 || anime === 'supernova') && anime && !own && anime !== 'brisa') animeShot(this, anime, ball, lv); // every Supernova sphere has its whirl and eye
       const mv = movieOf(t.name);
-      if (mv && k === 0) movieShot(this, mv, ball, lv);
+      if (mv && !own && k === 0) movieShot(this, mv, ball, lv);
       const cls = clasicaOf(t.name);
-      if (cls && k === 0) clasicaShot(this, cls, ball, lv);
+      if (cls && !own && k === 0) clasicaShot(this, cls, ball, lv);
       const vb = victorOf(t.name);
-      if (vb && k === 0) victorShot(this, vb, ball, lv);
+      if (vb && !own && k === 0) victorShot(this, vb, ball, lv);
       if (isSetsuna(t.name) && k === 0) setsunaShot(this, ball, lv);
       if (isCataclysm(t.name) && k === 0) cataclysmShot(this, ball, lv);
-      if (isAlmighty(t.name) && k === 0) almightyShot(this, ball, lv);
+      if (isAlmighty(t.name) && !own && k === 0) almightyShot(this, ball, lv);
       const s183 = solo183Of(t.name);
-      if (s183 && k === 0) solo183Shot(this, s183, ball, lv);
+      if (s183 && !own && k === 0) solo183Shot(this, s183, ball, lv);
       const s189 = solo189Of(t.name);
-      if (s189 && k === 0) solo189Shot(this, s189, ball, lv);
+      if (s189 && !own && k === 0) solo189Shot(this, s189, ball, lv);
+      // every other ball flies in the wake of its element
+      if (k < 3 && (anime === 'tfuego' || (cls === 'fango' && !own))) rider(this, anime ? 'cola_fuego' : 'cola_tierra', ball, Math.min(1.7, scale * 0.95));
+      else if (k < 3 && !own && !beast && !nat && !mv && !cls && !vb && !s183 && !s189 && !anime && !recipe.own && !['supernova', 'dragon', 'fuego'].includes(recipe.id)
+        && !signatureOf(t.name) && !isSetsuna(t.name) && !isCataclysm(t.name) && !isAlmighty(t.name)) rider(this, `cola_${style}` as TecFxName, ball, Math.min(1.7, scale * 0.95));
       // Fix 1.51: Big Bang always explodes, over twice the usual area (its explosion fills the screen)
       const bigBang = anime === 'bigbang';
       this.projectiles.push({ owner: this.hitBy ?? undefined, ball, aura, x, y, vx, vy, t: 0, traj, style, damage: s.damage, pierce: bigBang ? 0 : s.pierce, life: 1500,
@@ -2939,21 +3041,51 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  /** author: dribbles and blocks are blows the footballer gives with his body: a star where he meets the rival */
+  private contact(e: Enemy, fromX: number, fromY: number, style: FxStyle) {
+    const a = Math.atan2(e.pos.y - fromY, e.pos.x - fromX), x = e.pos.x - Math.cos(a) * e.radius * 0.6, y = e.pos.y - 12 - Math.sin(a) * e.radius * 0.4;
+    const [c1] = STYLE_COLORS[style], g = this.add.graphics({ x, y }).setDepth(8806).setRotation(a);
+    for (const [s, c] of [[1, c1], [0.62, 0xffffff]] as const) {
+      g.fillStyle(c, 1).beginPath();
+      for (let i = 0; i < 16; i++) { const z = i / 16 * Math.PI * 2, r = (i % 2 ? 4.5 : i % 4 ? 11 : 17) * s; if (i) g.lineTo(Math.cos(z) * r, Math.sin(z) * r); else g.moveTo(r, 0); }
+      g.closePath().fillPath();
+    }
+    g.setScale(0.5);
+    this.tweens.add({ targets: g, scale: 1.15, duration: 70, ease: 'Quad.easeOut' });
+    this.tweens.add({ targets: g, alpha: 0, scale: 0.7, delay: 90, duration: 110, onComplete: () => g.destroy() });
+  }
+
   private updateDash(m: Member, dt: number) {
     const d = m.dash!;
+    if (d.hold && d.hold > 0) { d.hold -= dt; return; } // the contact freezes him for an instant
     d.t += dt;
+    if (d.t < 0) { // winding up: a step back, looking at the rival
+      const l = Math.hypot(d.toX - d.fromX, d.toY - d.fromY) || 1, back = this.arena.clampToBounds(m.f.x - (d.toX - d.fromX) / l * dt * 0.045, m.f.y - (d.toY - d.fromY) / l * dt * 0.045);
+      m.f.container.x = back.x; m.f.container.y = back.y;
+      m.f.setVelocity(d.toX - d.fromX, d.toY - d.fromY);
+      return;
+    }
+    if (d.target) { // he springs to where the rival is now
+      const g = d.target, len = Math.hypot(d.toX - d.fromX, d.toY - d.fromY), a = Math.atan2(g.pos.y - m.f.y, g.pos.x - m.f.x);
+      d.fromX = m.f.x; d.fromY = m.f.y;
+      if (!g.dead) { const go = d.tackle ? Math.min(len, Math.max(6, Math.hypot(g.pos.x - m.f.x, g.pos.y - m.f.y) - g.radius - 6)) : len; d.toX = m.f.x + Math.cos(a) * go; d.toY = m.f.y + Math.sin(a) * go; }
+      d.target = undefined;
+      m.f.hop(this, d.tackle ? 9 : 7, d.dur);
+    }
     const p = Math.min(1, d.t / d.dur);
-    const e = Phaser.Math.Easing.Cubic.Out(p);
+    const e = d.run ? Phaser.Math.Easing.Sine.Out(p) : Phaser.Math.Easing.Cubic.Out(p);
     const fc = m.f.container;
     const n = this.arena.clampToBounds(d.fromX + (d.toX - d.fromX) * e, d.fromY + (d.toY - d.fromY) * e);
     fc.x = n.x; fc.y = n.y;
     m.f.setVelocity(d.toX - d.fromX, d.toY - d.fromY);
     this.fx.trail(d.style, fc.x, fc.y - 10, 0.9);
-    for (const en of this.enemies) {
+    if (!d.tackle) for (const en of this.enemies) {
       if (d.hits.has(en)) continue;
       if (Math.hypot(en.pos.x - fc.x, en.pos.y - fc.y) < en.radius + 10) {
         d.hits.add(en); d.chain.add(en);
         this.hit(en, d.dmg, (d.toX - d.fromX) * 0.6, (d.toY - d.fromY) * 0.6, d.style);
+        if (d.hits.size === 1) d.hold = 55;
+        this.contact(en, fc.x, fc.y, d.style);
       }
     }
     if (p >= 1) {
@@ -2971,11 +3103,12 @@ export class ArenaScene extends Phaser.Scene {
         }
         if (t) {
           const ang = Math.atan2(t.pos.y - fc.y, t.pos.x - fc.x);
-          m.dash = { ...d, fromX: fc.x, fromY: fc.y, toX: fc.x + Math.cos(ang) * 70, toY: fc.y + Math.sin(ang) * 70, t: 0, left: d.left - 1, hits: new Set() };
+          m.dash = { ...d, fromX: fc.x, fromY: fc.y, toX: fc.x + Math.cos(ang) * 70, toY: fc.y + Math.sin(ang) * 70, t: 0, left: d.left - 1, hits: new Set(), dur: Math.min(d.dur, 240) };
           return;
         }
       }
       m.dash = null; // returns to its formation slot through the normal follow logic
+      if (d.tackle) return;
       m.guardUntil = 0;
       m.guardLock = this.runTime + GUARD_LOCKOUT_SEC;
     }
@@ -3762,10 +3895,13 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private banner(text: string, color: string) {
-    const cam = this.cameras.main;
-    const t = this.add.text(cam.width / 2, cam.height * 0.3, text, { fontFamily: '"Press Start 2P"', fontSize: '22px', color, stroke: '#000', strokeThickness: 6 })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(9800).setScale(0.6).setAlpha(0);
-    this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 220, ease: 'Back.easeOut', yoyo: true, hold: 700, onComplete: () => t.destroy() });
+    // the camera zooms from its centre, fixed texts too: the place and the width are worked out on the screen
+    const cam = this.cameras.main, z = cam.zoom;
+    const t = this.add.text(cam.width / 2, cam.height * (0.5 - 0.23 / z), text, { fontFamily: '"Press Start 2P"', fontSize: '22px', color, stroke: '#000', strokeThickness: 6, align: 'center', wordWrap: { width: cam.width * 0.9 / z / 0.55 } })
+      .setOrigin(0.5).setScrollFactor(0).setDepth(9800).setAlpha(0);
+    const k = Math.min(0.8, cam.width * 0.9 / z / t.width);
+    t.setScale(k * 0.6);
+    this.tweens.add({ targets: t, scale: k, alpha: 1, duration: 220, ease: 'Back.easeOut', yoyo: true, hold: 700, onComplete: () => t.destroy() });
   }
 
   /** hurts, once per `hits`, every rival within `w` of the segment (x0,y0)-(x1,y1) (Fuego supremo's beam) */

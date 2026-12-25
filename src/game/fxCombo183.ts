@@ -21,6 +21,7 @@
  * Everything is drawn with graphics (no third-party art); only transform/alpha and per-frame redraws.
  */
 import Phaser from 'phaser';
+import { beastCharge, rider } from './tecFx';
 
 type S = Phaser.Scene;
 type Img = Phaser.GameObjects.Image;
@@ -861,6 +862,7 @@ function tigerHead(g: G, s: number, open: number, body: number, a: number) {
 }
 
 export function tigerCharge(scene: S, x: number, y: number, lv: number, ms: number, white = false) {
+  const drawn = !white && beastCharge(scene, 'tigre', x, y, x + 1, lv, ms);
   play(scene, x, y - 14, AIR + 1, ms, (g, k, t) => { // the golden aura bursting round him
     const a = Math.min(1, k * 3);
     for (let i = 0; i < 10; i++) { const an = i * 0.628 + t * 2, r = 14 + Math.sin(t * 9 + i) * 3; g.fillStyle(i % 2 ? T_GOLD : T_ORANGE, 0.55 * a).fillTriangle(Math.cos(an - 0.15) * r, Math.sin(an - 0.15) * r, Math.cos(an) * (r + 16 + lv), Math.sin(an) * (r + 16 + lv), Math.cos(an + 0.15) * r, Math.sin(an + 0.15) * r); }
@@ -868,14 +870,17 @@ export function tigerCharge(scene: S, x: number, y: number, lv: number, ms: numb
   play(scene, x + 6, y - 30, AIR + 2, ms, (g, k) => { // the tiger leaping out roaring
     if (k < 0.35) return;
     const q = (k - 0.35) / 0.65;
+    if (drawn) return;
     g.save(); g.translateCanvas(q * 20, -q * 6); tigerHead(g, 18 + lv, Math.min(1, q * 2), white ? 0xeef4ff : T_GOLD, Math.min(1, q * 3)); g.restore();
   });
 }
 export function tigerShot(scene: S, ball: Img, lv: number) {
+  const beast = rider(scene, 'tigre', ball, 0.85 + lv * 0.05, 6);
   const r = 11 + lv * 0.5;
   ride(scene, ball, (g, bx, by, ang, t) => {
     tail(g, bx, by, ang, 80 + lv * 3, r * 1.6, T_GOLD, 0.5);
     tail(g, bx, by, ang, 60, r * 0.7, T_WHITE, 0.7);
+    if (beast) return;
     g.save(); g.translateCanvas(bx, by); g.rotateCanvas(ang); tigerHead(g, r * 1.6, 0.6 + Math.sin(t * 10) * 0.3, T_GOLD, 1); g.restore();
   }, (x, y) => play(scene, x, y, AIR + 2, 600, (g, k) => { // the column of sand
     const a = 1 - k, w = 30 + lv * 2;
@@ -1027,12 +1032,13 @@ export function phoenixCharge(scene: S, x: number, y: number, lv: number, ms: nu
     const a = Math.min(1, k * 2.5), s = size(k);
     for (let i = 0; i < 3; i++) { const ph = t * 6 + i * 2.1; g.lineStyle(6 - i, c2, 0.7 * a).beginPath().arc(0, 0, s * (1.3 + i * 0.35), ph, ph + 2.4).strokePath(); }
   }, true);
-  play(scene, x, y - 44, AIR + 2, ms, (g, k, t) => phoenixBird(g, size(k), Math.sin(t * 10), c1, c2, core, Math.min(1, k * 2.5))); // the bird (solid colours)
+  if (!beastCharge(scene, dark ? 'fenix_oscuro' : 'fenix', x, y, x, lv, ms)) play(scene, x, y - 44, AIR + 2, ms, (g, k, t) => phoenixBird(g, size(k), Math.sin(t * 10), c1, c2, core, Math.min(1, k * 2.5))); // the bird (solid colours)
 }
 export function phoenixShot(scene: S, ball: Img, lv: number, dark: boolean) {
-  const c1 = dark ? 0x8a2aff : T_FIRE, c2 = dark ? 0xd060ff : T_ORANGE, core = dark ? 0xffd8ff : 0xfff4c0, s = 15 + lv * 0.6;
+  const c1 = dark ? 0x8a2aff : T_FIRE, c2 = dark ? 0xd060ff : T_ORANGE, core = dark ? 0xffd8ff : 0xfff4c0, s = 15 + lv * 0.6, bird = rider(scene, dark ? 'fenix_oscuro' : 'fenix', ball, 0.85 + lv * 0.05);
   ride(scene, ball, (g, bx, by, ang, t) => {
     tail(g, bx, by, ang, 100 + lv * 4, s * 1.4, c1, 0.5);
+    if (bird) return;
     g.save(); g.translateCanvas(bx, by); g.rotateCanvas(ang + Math.PI / 2); phoenixBird(g, s, Math.sin(t * 14), c1, c2, core, 0.95); g.restore();
   }, (x, y) => burst(scene, x, y, 540, [c1, c2, core], 34 + lv * 2));
 }

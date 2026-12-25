@@ -10,9 +10,12 @@
  *            marked rival, the drops of myrrh and the golden shield;
  *   one-offs the stomp and splinters, the roots, the petal burst, the five crown plates, the golden first step, the censer
  *            landing, the feint, the wall pass, Robingo's honey steps, the amber shell breaking, the Kings' touches.
+ *
+ * All of it in pixel art (tools/tec_fx/rey_*.js); the drawings made here with shapes stay for when their sheets aren't loaded.
  */
 import Phaser from 'phaser';
 import { play } from './fxNavidad';
+import { BEHIND, face, fit, tecFx, type TecFxName } from './tecFx';
 
 type S = Phaser.Scene;
 type G = Phaser.GameObjects.Graphics;
@@ -21,6 +24,21 @@ const GOLD = 0xffcf3a, PALE_GOLD = 0xfff0a0, DEEP_GOLD = 0xb8860b, RUBY = 0xc012
   LEAF = 0x2f9a3a, DARK_LEAF = 0x14501c, WOOD = 0x8a5a2a, DARK_WOOD = 0x4a2a10, BARK = 0xc08850, RED_CAP = 0xd8202a,
   BLANKET = 0x2a5aa8, WHITE = 0xffffff, COPPER = 0xc8743a, DARK_COPPER = 0x6a3410, VIOLET = 0x9a5ad8, PALE_VIOLET = 0xd8b8ff,
   HONEY = 0xf0a020, AMBER = 0xffb028, DARK_AMBER = 0x9a5a08, BRASS = 0xd8b048, PAPER = 0xf4ead0;
+
+/** the sprite that stands for what a graphics object would draw: born with its first frame, it follows it and goes with it */
+function skin(g: G, n: TecFxName, scale: number, o: { rot?: number; alpha?: number; y?: number } = {}): Phaser.GameObjects.Sprite | null {
+  let sp = g.getData('px') as Phaser.GameObjects.Sprite | undefined;
+  if (!sp) {
+    sp = fit(g.scene, n, g.x, g.y, g.depth, scale) ?? undefined;
+    if (!sp) return null;
+    const own = sp;
+    g.setData('px', own);
+    g.once('destroy', () => own.destroy());
+  }
+  sp.setPosition(g.x, g.y + (o.y ?? 0)).setDepth(g.depth).setScale(scale).setAlpha(o.alpha ?? 1);
+  if (o.rot !== undefined) face(sp, o.rot);
+  return sp;
+}
 
 function crownPoints(g: G, x: number, y: number, w: number, h: number, color: number, alpha = 1, points = 3, tilt = 0) {
   const pts: Phaser.Types.Math.Vector2Like[] = [{ x: x - w / 2, y: y + h / 2 }];
@@ -49,8 +67,14 @@ function spiral(g: G, x: number, y: number, r: number, rot: number, color: numbe
 // ================================================================ shots
 export type RShotKind = 'paquete' | 'cometa' | 'petalo' | 'incensario' | 'pase' | 'ambar' | 'esquirla' | 'cabalgata';
 
+const SHOTS: Record<RShotKind, [TecFxName, number, boolean]> = {
+  paquete: ['rey_paquete', 0.55, false], cometa: ['rey_cometa', 0.62, true], petalo: ['rey_petalo', 0.7, true], incensario: ['rey_incensario', 0.6, false],
+  pase: ['rey_pase', 0.5, true], ambar: ['rey_ambar', 0.62, true], esquirla: ['rey_esquirla', 0.7, true], cabalgata: ['rey_bola', 0.52, true],
+};
 /** a shot at the graphics' origin; `ang` its heading, `t` its age, `lit` the amber points lit (Ofrenda de mirra) */
 export function drawShot(g: G, kind: RShotKind, ang: number, t: number, lv: number, lit = 0) {
+  const [sheet, size, turns] = SHOTS[kind];
+  if (skin(g, sheet, size + lv * 0.02 + lit * 0.06, turns ? { rot: ang } : {})) return;
   const c = Math.cos(ang), s = Math.sin(ang);
   switch (kind) {
     case 'paquete': { // a wrapped present, tumbling, a ribbon cross on top
@@ -130,6 +154,7 @@ export function drawShot(g: G, kind: RShotKind, ang: number, t: number, lv: numb
 /** the Tió: a log on two little legs, red barretina (bouncing on each bump), its blanket wrinkled by `bump` (0..1), the
  *  ribbons of El último regalo tied on it */
 export function drawTrunk(g: G, left: number, t: number, bump: number, ribbons: number) {
+  if (skin(g, 'rey_tio', 0.6 + bump * 0.06, { alpha: Math.min(1, left * 4) })) { for (let i = 0; i < ribbons; i++) { const x = (i - (ribbons - 1) / 2) * 11; g.fillStyle(GOLD, 1).fillTriangle(x, -38, x - 5, -42, x - 5, -34).fillTriangle(x, -38, x + 5, -42, x + 5, -34); } return; }
   const a = Math.min(1, left * 4), sq = bump * 2;
   g.fillStyle(0x000000, 0.25 * a).fillEllipse(0, 6, 34, 8);
   g.fillStyle(DARK_WOOD, a).fillRect(-11, -1, 3, 7).fillRect(8, -1, 3, 7); // legs
@@ -147,6 +172,7 @@ export function drawTrunk(g: G, left: number, t: number, bump: number, ribbons: 
 }
 /** the one present the Tió leaves (El último regalo) */
 export function drawPresent(g: G, left: number, t: number, ribbons: number) {
+  if (skin(g, 'rey_regalo', 0.7, { alpha: Math.min(1, left * 4) })) { for (let i = 0; i < ribbons; i++) { const x = (i - (ribbons - 1) / 2) * 11; g.fillStyle(GOLD, 1).fillTriangle(x, -36, x - 5, -40, x - 5, -32).fillTriangle(x, -36, x + 5, -40, x + 5, -32); } return; }
   const a = Math.min(1, left * 4), b = Math.sin(t * 5) * 1.5;
   g.fillStyle(0x000000, 0.25 * a).fillEllipse(0, 4, 18, 5);
   g.fillStyle(RED_CAP, a).fillRect(-7, -12 + b, 14, 12);
@@ -155,6 +181,7 @@ export function drawPresent(g: G, left: number, t: number, ribbons: number) {
 }
 /** a poinsettia on the pitch (alive, slowly turning) */
 export function drawFlower(g: G, left: number, t: number) {
+  if (skin(g, 'rey_flor', 0.62, { alpha: Math.min(1, left * 4) })) return;
   const a = Math.min(1, left * 4);
   g.fillStyle(0x000000, 0.2 * a).fillEllipse(0, 3, 20, 5);
   g.lineStyle(2, LEAF, a).lineBetween(-9, 2, 0, -2).lineBetween(9, 3, 0, -2); // the root forks
@@ -166,8 +193,31 @@ export function drawBud(g: G, t: number) {
   g.fillStyle(DARK_LEAF, 1).fillEllipse(0, -7, 6, 8);
   g.fillStyle(CRIMSON, 1).fillEllipse(0, -9 - Math.abs(Math.sin(t * 6)), 4, 5);
 }
+/** the red carpet rolls out along the lane behind a golden camel */
+function carpet(g: G, dx: number, dy: number, w: number, alpha: number, t: number): boolean {
+  type Roll = { born: number; tiles: Phaser.GameObjects.Sprite[]; camel: Phaser.GameObjects.Sprite | null };
+  let roll = g.getData('roll') as Roll | undefined;
+  const len = Math.hypot(dx, dy) || 1, n = Math.max(1, Math.round(len / 45)), ang = Math.atan2(dy, dx);
+  if (!roll) {
+    if (!tecFx.has(g.scene, 'rey_carril')) return false;
+    const own: Roll = { born: t, camel: fit(g.scene, 'rey_camello', g.x, g.y, REYES_AIR - 6, 0.72),
+      tiles: Array.from({ length: n }, (_, i) => fit(g.scene, 'rey_carril', g.x + (dx * i) / n, g.y + (dy * i) / n, g.depth, 1)!.setRotation(ang)) };
+    if (own.camel && dx < 0) own.camel.setFlipX(true).setOrigin(1 - own.camel.originX, own.camel.originY);
+    roll = own;
+    g.setData('roll', own);
+    g.once('destroy', () => { own.tiles.forEach((o) => o.destroy()); own.camel?.destroy(); });
+  }
+  const run = (t - roll.born) / 0.75, k = Math.min(1, run);
+  roll.tiles.forEach((o, i) => { const open = Phaser.Math.Clamp(k * n - i, 0, 1); o.setScale((len / n / 48) * open, w / 17).setAlpha(alpha).setVisible(open > 0); });
+  if (roll.camel) {
+    roll.camel.setPosition(g.x + dx * k, g.y + dy * k + 4).setAlpha(Phaser.Math.Clamp((1.35 - run) * 3, 0, 1));
+    if (run > 1.4) { roll.camel.destroy(); roll.camel = null; }
+  }
+  return true;
+}
 /** the golden lane: two thin lines on the grass and a little crown at its end */
 export function drawLane(g: G, dx: number, dy: number, w: number, left: number, t: number) {
+  if (carpet(g, dx, dy, w, Math.min(1, left * 3), t)) return;
   const a = Math.min(1, left * 3), len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
   g.fillStyle(GOLD, 0.12 * a).fillPoints([{ x: nx * w, y: ny * w }, { x: dx + nx * w, y: dy + ny * w }, { x: dx - nx * w, y: dy - ny * w }, { x: -nx * w, y: -ny * w }], true);
   for (const k of [-0.55, 0.55]) g.lineStyle(2, GOLD, 0.9 * a).lineBetween(nx * w * k, ny * w * k, dx + nx * w * k, dy + ny * w * k);
@@ -178,6 +228,7 @@ export function drawLane(g: G, dx: number, dy: number, w: number, left: number, 
 }
 /** the incense cloud: two violet spirals round a clear centre (the rivals inside stay readable) */
 export function drawCloud(g: G, r: number, left: number, t: number) {
+  if (skin(g, 'rey_nube', r / 64, { alpha: Math.min(1, left * 3) * 0.85 })) return;
   const a = Math.min(1, left * 3);
   g.lineStyle(2, VIOLET, 0.35 * a).strokeEllipse(0, 0, r * 2, r * 1.1);
   g.fillStyle(VIOLET, 0.08 * a).fillEllipse(0, 0, r * 2, r * 1.1);
@@ -187,6 +238,7 @@ export function drawCloud(g: G, r: number, left: number, t: number) {
 }
 /** Gaspar's crooked crown over a marked rival */
 export function drawCrookedCrown(g: G, t: number) {
+  if (skin(g, 'rey_corona', 0.8)) return;
   const b = Math.sin(t * 6) * 1.5;
   crownPoints(g, 0, -4 + b, 14, 9, BARK, 1, 3, 3);
   g.lineStyle(1, DARK_WOOD, 1).strokeRect(-7, -1 + b, 14, 2);
@@ -194,6 +246,7 @@ export function drawCrookedCrown(g: G, t: number) {
 }
 /** a drop of myrrh: honey that hardens with a glint */
 export function drawDrop(g: G, left: number, t: number, age: number) {
+  if (skin(g, 'rey_gota', 0.55 * Math.min(1, 0.4 + age * 3), { alpha: Math.min(1, left * 4) })) return;
   const a = Math.min(1, left * 4), hard = Math.min(1, age / 0.35);
   g.fillStyle(0x000000, 0.2 * a).fillEllipse(0, 2, 12, 4);
   g.fillStyle(hard < 1 ? HONEY : AMBER, 0.9 * a).fillEllipse(0, 0, 10 - hard * 2, 6);
@@ -202,6 +255,7 @@ export function drawDrop(g: G, left: number, t: number, age: number) {
 }
 /** Paso de rey: the golden shield over the team */
 export function drawGoldShield(g: G, share: number, t: number) {
+  if (skin(g, 'rey_escudo', 0.66, { alpha: 0.45 + share * 0.55 })) return;
   const r = 22 + Math.sin(t * 6) * 1;
   g.lineStyle(2, GOLD, 0.35 + share * 0.5).strokeEllipse(0, 0, r * 2, r * 1.5);
   for (let i = 0; i < 5; i++) { const an = t * 1.2 + (i * Math.PI * 2) / 5; crownPoints(g, Math.cos(an) * r, Math.sin(an) * r * 0.75, 7, 5, GOLD, 0.4 + share * 0.5, 1); }
@@ -210,6 +264,7 @@ export function drawGoldShield(g: G, share: number, t: number) {
 // ================================================================ one-offs
 /** Tom stamps, two splinters fly, the Tió falls on its legs */
 export function troncPlant(scene: S, x: number, y: number) {
+  if (fit(scene, 'rey_tronco', x, y + 4, y + 3, 0.8)) return;
   play(scene, x, y, y + 2, 420, (g, k) => {
     g.lineStyle(2, BARK, 1 - k).strokeEllipse(0, 4, 20 + k * 30, 6 + k * 8);
     for (const d of [-1, 1]) g.fillStyle(BARK, 1 - k).fillRect(d * (6 + k * 26), -8 - Math.sin(k * Math.PI) * 16, 5, 2);
@@ -218,10 +273,13 @@ export function troncPlant(scene: S, x: number, y: number) {
 }
 /** no trunk at hand: a short-lived Tió just for the kick (no ribbons, no present) */
 export function tempTio(scene: S, x: number, y: number) {
+  const tio = fit(scene, 'rey_tio', x, y, y + 1, 0.6);
+  if (tio) { scene.tweens.add({ targets: tio, scale: 0.68, yoyo: true, duration: 110 }); scene.tweens.add({ targets: tio, alpha: 0, delay: 420, duration: 180, onComplete: () => tio.destroy() }); return; }
   play(scene, x, y, y + 1, 520, (g, k, t) => { g.setAlpha(k < 0.75 ? 1 : (1 - k) * 4); drawTrunk(g, 1, t, Math.max(0, 1 - k * 3), 0); });
 }
 /** a green root forks and five crimson leaves open where the branches meet */
 export function rootBloom(scene: S, x: number, y: number, r: number) {
+  if (fit(scene, 'rey_raiz', x, y, REYES_AIR - 3, r / 58)) return;
   play(scene, x, y, REYES_AIR - 3, 520, (g, k) => {
     const grow = Math.min(1, k * 2.5);
     for (let i = 0; i < 6; i++) { const an = (i * Math.PI) / 3 + 0.3; g.lineStyle(3, i % 2 ? LEAF : DARK_LEAF, 1 - k * 0.6).lineBetween(Math.cos(an) * r * grow, Math.sin(an) * r * 0.5 * grow, 0, 0); }
@@ -231,10 +289,12 @@ export function rootBloom(scene: S, x: number, y: number, r: number) {
 }
 /** the flower's own leaves come off as the comet goes through it */
 export function petalBurst(scene: S, x: number, y: number) {
+  if (fit(scene, 'rey_petalos', x, y, REYES_AIR, 0.75)) return;
   play(scene, x, y, REYES_AIR, 360, (g, k) => { for (let i = 0; i < 5; i++) { const an = (i * Math.PI * 2) / 5; petal(g, Math.cos(an) * k * 26, Math.sin(an) * k * 26 - 4, an + k * 4, 6, CRIMSON, 1 - k); } g.fillStyle(GOLD, 1 - k).fillCircle(0, -4, 3 * (1 - k)); });
 }
 /** five gold plates open like the points of Nathan's crown, take the blow and close round the ruby */
 export function crownPlates(scene: S, x: number, y: number, ang: number) {
+  if (fit(scene, 'rey_guardia', x, y + 12, REYES_AIR, 0.7)) return;
   play(scene, x, y, REYES_AIR, 460, (g, k) => {
     const open = k < 0.5 ? k * 2 : 1 - (k - 0.5) * 2;
     for (let i = 0; i < 5; i++) {
@@ -255,6 +315,7 @@ export function kingStepFx(scene: S, x: number, y: number) {
 }
 /** the censer hits the grass: a short copper arc landing, two violet spirals rising */
 export function censerLand(scene: S, x: number, y: number, r: number) {
+  if (fit(scene, 'rey_humo', x, y, REYES_AIR - 2, r / 62)) return;
   play(scene, x, y, REYES_AIR - 2, 500, (g, k) => { g.lineStyle(2, COPPER, 1 - k).strokeEllipse(0, 0, r * 2 * k, r * k); spiral(g, 0, -k * 10, r * 0.6 * k, k * 6, VIOLET, 1 - k, 3); spiral(g, 0, -k * 10, r * 0.5 * k, k * 6 + Math.PI, PALE_VIOLET, 1 - k, 2); });
 }
 /** Caleb's feint: a ghost step to one side */
@@ -263,6 +324,7 @@ export function feint(scene: S, x: number, y: number, side: number) {
 }
 /** the incense trail curls back round the ball when it is received */
 export function incenseCurl(scene: S, x: number, y: number) {
+  if (fit(scene, 'rey_humo', x, y, REYES_AIR, 0.4, 520)) return;
   play(scene, x, y, REYES_AIR, 420, (g, k) => { spiral(g, 0, -8, 14 * (1 - k * 0.6), k * 8, VIOLET, 1 - k, 2); g.fillStyle(PALE_VIOLET, 1 - k).fillCircle(0, -8, 3); });
 }
 /** a wall pass of his own: the ball bounces off an invisible wall and comes back */
@@ -275,10 +337,12 @@ export function wallPass(scene: S, x: number, y: number, ang: number) {
 }
 /** Robingo's touch with the inside of the foot: a honey splash */
 export function honeyStep(scene: S, x: number, y: number) {
+  if (fit(scene, 'rey_miel', x, y, y + 1, 0.6)) return;
   play(scene, x, y, y + 1, 300, (g, k) => { for (let i = 0; i < 5; i++) { const an = (i * Math.PI) / 2.5; g.fillStyle(HONEY, 1 - k).fillCircle(Math.cos(an) * k * 12, Math.sin(an) * k * 5 - k * 4, 1.6); } });
 }
 /** the amber shell breaks open in the shape of the three-point crown */
 export function amberBreak(scene: S, x: number, y: number, ang: number) {
+  if (fit(scene, 'rey_rompe', x, y, REYES_AIR, 0.7)) return;
   play(scene, x, y, REYES_AIR, 380, (g, k) => {
     for (let i = 0; i < 3; i++) { const a = ang + (i - 1) * 0.7, d = 6 + k * 18; g.fillStyle(AMBER, 1 - k).fillTriangle(Math.cos(a) * d - Math.sin(a) * 4, Math.sin(a) * d + Math.cos(a) * 4, Math.cos(a) * d + Math.sin(a) * 4, Math.sin(a) * d - Math.cos(a) * 4, Math.cos(a) * (d + 8), Math.sin(a) * (d + 8)); }
     g.fillStyle(PALE_GOLD, 0.8 * (1 - k)).fillCircle(0, 0, 10 * (1 - k));
@@ -286,6 +350,7 @@ export function amberBreak(scene: S, x: number, y: number, ang: number) {
 }
 /** a lit offering of the Kings' chest, over the King who lit it */
 export function offeringLit(scene: S, x: number, y: number, which: 0 | 1 | 2) {
+  if (fit(scene, 'rey_ofrenda', x, y - 34, REYES_AIR, 0.62)) return;
   const col = [GOLD, VIOLET, AMBER][which];
   play(scene, x, y, REYES_AIR, 700, (g, k) => { g.fillStyle(col, 0.35 * (1 - k)).fillCircle(0, -36 - k * 12, 10); g.fillStyle(col, 1 - k).fillCircle(0, -36 - k * 12, 5); g.lineStyle(2, PALE_GOLD, 1 - k).strokeCircle(0, -36 - k * 12, 5 + k * 10); });
 }
@@ -299,6 +364,7 @@ export function goldPassLines(scene: S, x1: number, y1: number, x2: number, y2: 
 }
 /** touch 2: Caleb's heel inside a violet spiral; his crooked crown gives a little hop */
 export function heelSpiral(scene: S, x: number, y: number, ms: number) {
+  if (fit(scene, 'rey_humo', x, y + 10, REYES_AIR - 1, 0.6, ms)) return;
   play(scene, x, y, REYES_AIR - 1, ms, (g, k) => { spiral(g, 0, 0, 46 * (1 - k * 0.4), k * 10, VIOLET, 1 - k * 0.6, 3); spiral(g, 0, 0, 40 * (1 - k * 0.4), k * 10 + Math.PI, PALE_VIOLET, 1 - k * 0.6, 2); crownPoints(g, 0, -34 - Math.sin(k * Math.PI) * 8, 12, 8, BARK, 1, 3, 3); });
 }
 /** touch 3: three amber plates close over the ball on Robingo's chest */
@@ -314,4 +380,8 @@ export function chimeFlash(scene: S, x: number, y: number) {
     g.lineStyle(3, GOLD, 1 - k).strokeCircle(0, -20, 14 + k * 50);
     for (const dx of [-9, 9]) { g.fillStyle(PAPER, 1 - k).fillCircle(dx, -44, 7); g.lineStyle(2, BRASS, 1 - k).strokeCircle(dx, -44, 7); g.lineStyle(2, 0x222222, 1 - k).lineBetween(dx, -44, dx, -50); }
   });
+}
+/** what rises behind the shooter as he strikes: Xavier's giant poinsettia, Robingo's crown of amber, the three Kings under their star */
+export function kingScene(scene: S, which: 'florece' | 'trono' | 'oriente', x: number, y: number, lv: number) {
+  fit(scene, `rey_${which}`, x, y + 6, BEHIND, which === 'oriente' ? 0.85 : 0.62 + lv * 0.02)?.setAlpha(0.95);
 }
