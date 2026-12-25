@@ -115,6 +115,8 @@ export function dribbleBeat(name: string): { wait: number; dur: number; run?: bo
   return d.at === 'self' ? { wait: 110, dur: 260 } : { wait: Phaser.Math.Clamp(d.ms * 0.26, 160, 280), dur: 200 };
 }
 
+/** height of the drawings along the dash, the same at any distance */
+const PATH_H = 0.52;
 /** draws it from (x, y) to the rival at (tx, ty), all at the feet; false while its sheet is not loaded and the old drawing has to do */
 export function drawDribble(scene: Phaser.Scene, name: string, x: number, y: number, tx: number, ty: number, lv: number, follow?: { x: number; y: number }): boolean {
   const d = dribbleArt(name);
@@ -124,7 +126,8 @@ export function drawDribble(scene: Phaser.Scene, name: string, x: number, y: num
   if (d.at === 'self') return !!around(scene, d.n, x, y + 8, k, ms, 26, d.tint, follow);
   if (d.at === 'foe') return !!around(scene, d.n, tx, ty + 8, k, ms, 14, d.tint);
   if (d.at === 'scene') return !!fit(scene, d.n, (x + tx) / 2, (y + ty) / 2 + 8, BEHIND, k, ms)?.setAlpha(GIANT_ALPHA);
-  const o = fitExact(scene, d.n, x, y + 2, y - 2, Phaser.Math.Clamp(Math.hypot(tx - x, ty - y) / d.len!, 0.5, 1), ms);
+  // (author: «a veces se hace más grande») a far rival makes it longer, never taller: it grew whole with the distance
+  const o = fitExact(scene, d.n, x, y + 2, y - 2, PATH_H, ms)?.setScale(Phaser.Math.Clamp(Math.hypot(tx - x, ty - y) / d.len!, PATH_H, 0.8), PATH_H);
   if (o) face(o, Math.atan2(ty - y, tx - x));
   return !!o;
 }

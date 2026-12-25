@@ -166,7 +166,7 @@ export function drawArea(scene: S, a: Area, x: number, y: number, r: number, ang
   if (!o) return false;
   const to = Math.min(70, r * 0.9), ex = x + Math.cos(ang) * to, ey = y - 14 + Math.sin(ang) * to;
   face(o.setTint(color), ang).setScale(0.35);
-  scene.tweens.add({ targets: o, x: ex, y: ey, scale: Math.min(1.25, k) * 0.62, duration: 170, ease: 'Cubic.easeIn', onComplete: () => {
+  scene.tweens.add({ targets: o, x: ex, y: ey, scale: Math.min(1.25, k) * 0.8, duration: 170, ease: 'Cubic.easeIn', onComplete: () => {
     if (dragonColor(color) === 'rojo' || dragonColor(color) === 'oro') fit(scene, 'explosion', ex, ey + 18, BEHIND, 0.85)?.setAlpha(0.85);
     scene.tweens.add({ targets: o, alpha: 0, x: ex + Math.cos(ang) * 14, y: ey + Math.sin(ang) * 14, delay: 110, duration: 180, onComplete: () => o.destroy() });
   } });

@@ -77,7 +77,7 @@ function riseHand(scene: Phaser.Scene, x: number, y: number, color: number, scal
   const h = tecFx.play(scene, opts.fist ? 'puno' : 'palma', x, y + 10, opts.depth ?? 8800);
   if (h) {
     h.setTint(shade(color, 1.1)).setRotation((opts.rot ?? 0) - (opts.fist ? Math.PI / 2 : 0)).setScale(scale * 0.18).setAlpha(0);
-    scene.tweens.add({ targets: h, y, scale: Math.max(0.42, scale * 0.52), alpha: opts.alpha ?? 1, duration: 200, delay: opts.delay ?? 0, ease: 'Back.easeOut' });
+    scene.tweens.add({ targets: h, y, scale: Math.max(0.52, scale * 0.68), alpha: opts.alpha ?? 1, duration: 200, delay: opts.delay ?? 0, ease: 'Back.easeOut' });
     fadeOut(scene, [h], (opts.delay ?? 0) + 200 + (opts.hold ?? 420));
     return h;
   }
@@ -216,7 +216,7 @@ export function keeperHand(fx: Fx, scene: Phaser.Scene, name: string, kind: Hand
         const l = scene.add.rectangle(x + Math.cos(ang) * dist * 0.5, y - 16 + Math.sin(ang) * dist * 0.5 + (i - 2) * 6, dist, 1.5, 0xffffff, 0.6).setRotation(ang).setDepth(8800);
         fadeOut(scene, [l], 120, 200);
       }
-      scene.tweens.add({ targets: g, x: ex, y: ey, scale: s * 0.72, duration: 160, ease: 'Quad.easeIn', onComplete: () => {
+      scene.tweens.add({ targets: g, x: ex, y: ey, scale: s * 0.98, duration: 160, ease: 'Quad.easeIn', onComplete: () => {
         fx.ring(ex, ey, 30 * s, fistColor, 320, 4);
         fx.rays(ex, ey, 10, 36 * s, 0xffffff, 260);
         fx.burst(/arena/.test(n) ? 'tierra' : /rayo/.test(n) ? 'rayo' : 'fuego', ex, ey, 14 + level * 2, 120, true);
@@ -231,7 +231,7 @@ export function keeperHand(fx: Fx, scene: Phaser.Scene, name: string, kind: Hand
       const list = targets.length ? targets.slice(0, 3 + Math.floor(level / 4)) : [{ x: tx, y: ty }];
       list.forEach((t, i) => {
         const ang = Math.atan2(t.y - y, t.x - x);
-        const g = flyingFist(scene, x, y - 16, ang, color).setScale(s * 0.38);
+        const g = flyingFist(scene, x, y - 16, ang, color).setScale(s * 0.48);
         scene.tweens.add({ targets: g, x: t.x, y: t.y, duration: 220, delay: i * 60, ease: 'Quad.easeIn', onComplete: () => { fx.ring(t.x, t.y, 18, color, 260, 3); fx.burst('energia', t.x, t.y, 8, 80, true); } });
         fadeOut(scene, [g], 300 + i * 60, 160);
       });

@@ -151,12 +151,14 @@ export const BEHIND = 2, GIANT_ALPHA = 0.86;
  * stands behind everybody (giant hands, Majins, scenes) and whatever goes round or in front of a footballer is drawn smaller and
  * never over a top size; the ball's drawing too. Only the look: reach and damage don't read these.
  */
-export const BIG = 0.56, NEAR = 0.7, BALL = 0.55;
+export const BIG = 0.56, HAND = 0.76, NEAR = 0.7, BALL = 0.55;
+/** (author: «un término medio») the hands and the Majins are what a keeper is about: halfway between the first size and the small one */
+const isHand = (n: string) => /^(mano_|majin_|manos_|mega_manos|ultra_manos|asura|omega|infinitas|palma|abrazo|garra_divina)/.test(n);
 const top = (o: Sprite, h: number, w: number) => Math.min(h / o.height, w / o.width);
 /** the ball's drawing, smaller; the ones that were small already stay as they are */
 export const ballSize = (scale: number) => Math.max(scale * BALL, Math.min(scale, 0.32));
 
-/** Author (18 moves in one team): the more drawings born in the last second, the smaller and the more see-through the next ones */
+/** Author (18 moves in one team): the more drawings born in the last second, the smaller the next ones (never see-through: he didn't like it) */
 let born: { n: string; t: number }[] = [];
 function join(scene: S, n: string) {
   const t = scene.time.now;
@@ -165,17 +167,10 @@ function join(scene: S, n: string) {
 }
 /** 1 with up to three drawings in the last second, down to 0 with twelve */
 export const room = (scene: S): number => { const t = scene.time.now; return Phaser.Math.Clamp(1 - (born.filter((b) => t >= b.t && t - b.t < 1000).length - 3) / 9, 0, 1); };
-/** see-through for its whole life, whatever its caller asks for */
-function thin(o: Sprite, k: number): Sprite {
-  if (k >= 1) return o;
-  const set = o.setAlpha;
-  o.setAlpha = (a = 1) => set.call(o, a * k) as Sprite;
-  return o.setAlpha(1);
-}
-
 /** an effect fitted into `ms`, at its size on the pitch */
 export function fit(scene: S, n: TecFxName, x: number, y: number, depth: number, scale: number, ms?: number): Sprite | null {
   const o = fitExact(scene, n, x, y, depth, scale, ms);
+  if (o && isHand(n)) return o.setScale((0.88 + 0.12 * room(scene)) * Math.min(scale * HAND, top(o, 128, 156)));
   return o && o.setScale((0.65 + 0.35 * room(scene)) * (depth === BEHIND ? Math.min(scale * BIG, top(o, 94, 118)) : Math.min(scale * NEAR, top(o, 112, 140))));
 }
 /** the same at the very scale asked: what has to measure what it hurts or the way it runs */
@@ -183,7 +178,6 @@ export function fitExact(scene: S, n: TecFxName, x: number, y: number, depth: nu
   const o = tecFx.play(scene, n, x, y, depth);
   if (!o) return null;
   join(scene, n);
-  thin(o, depth === BEHIND ? 0.3 + 0.7 * room(scene) : 0.45 + 0.55 * room(scene));
   if (ms && o.anims.currentAnim) o.anims.timeScale = Phaser.Math.Clamp(o.anims.currentAnim.duration / ms, 0.6, 2.4);
   return o.setScale(scale);
 }
@@ -226,7 +220,7 @@ export function rider(scene: S, n: TecFxName, ball: Phaser.GameObjects.Image, sc
   let px = ball.x, py = ball.y, a = 0, seen = false;
   join(scene, n);
   const k = room(scene);
-  scale = ballSize(scale) * (0.75 + 0.25 * k); ahead *= BALL; thin(o, 0.6 + 0.4 * k);
+  scale = ballSize(scale) * (0.75 + 0.25 * k); ahead *= BALL;
   o.setScale(scale).setVisible(false);
   const tick = () => {
     if (!ball.active) {

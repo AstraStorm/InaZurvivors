@@ -50,6 +50,19 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.72 (author): no see-through when many moves meet, and the drawings along a dash keep their height (tecDribble.ts PATH_H)
+  {
+    version: '3.72', date: '2026-12-26',
+    title: tr("InaZurvivors 3.72 — Técnicas nítidas"),
+    tagline: tr("Sin transparencias y con la Corriente negra a su tamaño"),
+    intro: tr("Varios ajustes en los dibujos de las técnicas. El daño y el alcance no cambian."),
+    features: [
+      { icon: '✨', title: tr("Sin transparencias"), text: tr("Las técnicas ya no se vuelven transparentes cuando salen muchas a la vez.") },
+      { icon: '🧤', title: tr("Manos a medio camino"), text: tr("Las manos y los gigantes de los porteros vuelven a crecer un poco: ni enormes ni diminutos.") },
+      { icon: '🌊', title: tr("Corriente negra"), text: tr("La ola mide siempre lo mismo de alto, esté cerca o lejos el rival. También en otros regates con recorrido.") },
+    ],
+    start: [],
+  },
   // 3.71 (author: «no veo casi nada»): the drawings of the moves smaller, and thinner when many meet (tecFx.ts room)
   {
     version: '3.71', date: '2026-12-26',
