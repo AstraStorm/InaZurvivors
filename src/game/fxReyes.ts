@@ -15,7 +15,7 @@
  */
 import Phaser from 'phaser';
 import { play } from './fxNavidad';
-import { BEHIND, face, fit, tecFx, type TecFxName } from './tecFx';
+import { BEHIND, face, fit as fitBehind, fitExact as fit, tecFx, type TecFxName } from './tecFx';
 
 type S = Phaser.Scene;
 type G = Phaser.GameObjects.Graphics;
@@ -383,5 +383,5 @@ export function chimeFlash(scene: S, x: number, y: number) {
 }
 /** what rises behind the shooter as he strikes: Xavier's giant poinsettia, Robingo's crown of amber, the three Kings under their star */
 export function kingScene(scene: S, which: 'florece' | 'trono' | 'oriente', x: number, y: number, lv: number) {
-  fit(scene, `rey_${which}`, x, y + 6, BEHIND, which === 'oriente' ? 0.85 : 0.62 + lv * 0.02)?.setAlpha(0.95);
+  fitBehind(scene, `rey_${which}`, x, y + 6, BEHIND, which === 'oriente' ? 0.85 : 0.62 + lv * 0.02)?.setAlpha(0.95);
 }

@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import type { Technique } from '../data/manifest';
 import type { Settings } from '../systems/save';
 import { ComboMeter } from './fxCombo';
-import { BEHIND, GIANT_ALPHA, chain, fit, majinOf, tecFx } from './tecFx';
+import { BEHIND, GIANT_ALPHA, chain, fit, majinOf, room, tecFx } from './tecFx';
 
 export type FxStyle = 'fuego' | 'hielo' | 'viento' | 'rayo' | 'bosque' | 'tierra' | 'sombra' | 'energia';
 export type Trajectory = 'recta' | 'espiral' | 'onda' | 'meteoro' | 'multiple';
@@ -252,7 +252,7 @@ export class Fx {
 
   private density() {
     const d = this.settings.particles === 'completo' ? 1 : this.settings.particles === 'reducido' ? 0.4 : 0;
-    return this.settings.reducedMotion ? Math.min(d, 0.4) : d;
+    return (this.settings.reducedMotion ? Math.min(d, 0.4) : d) * (0.35 + 0.65 * room(this.scene)); // fewer sparks too when many moves meet
   }
 
   private live = 0;
@@ -309,7 +309,7 @@ export class Fx {
   /** Brief bright disc at an impact; respects the flashes setting and stays translucent. */
   flashDisc(x: number, y: number, radius: number, color: number, ms: number) {
     if (!this.settings.flashes || !this.free(1)) return;
-    const c = this.scene.add.circle(x, y, radius, color, 0.55).setBlendMode(Phaser.BlendModes.ADD).setDepth(8850);
+    const c = this.scene.add.circle(x, y, Math.min(radius, 26), color, 0.12 + 0.28 * room(this.scene)).setBlendMode(Phaser.BlendModes.ADD).setDepth(8850);
     this.deco(c, { alpha: 0, scale: 1.3, duration: ms });
   }
 
@@ -317,7 +317,7 @@ export class Fx {
   rays(x: number, y: number, count: number, length: number, color: number, ms: number) {
     if (!this.free(count)) return;
     for (let i = 0; i < count; i++) {
-      const r = this.scene.add.rectangle(x, y, 2, length * 0.5, color, 0.8).setOrigin(0.5, 1).setRotation((i / count) * Math.PI * 2)
+      const r = this.scene.add.rectangle(x, y, 2, Math.min(length, 60) * 0.5, color, 0.25 + 0.4 * room(this.scene)).setOrigin(0.5, 1).setRotation((i / count) * Math.PI * 2)
         .setBlendMode(Phaser.BlendModes.ADD).setDepth(8840);
       this.deco(r, { scaleY: 2, alpha: 0, duration: ms, ease: 'Cubic.easeOut' });
     }
@@ -326,7 +326,7 @@ export class Fx {
   /** Ring collapsing inwards (shadow techniques). */
   implode(x: number, y: number, radius: number, color: number, ms: number) {
     if (!this.free(1)) return;
-    const c = this.scene.add.circle(x, y, radius, color, 0.25).setStrokeStyle(3, color).setDepth(8840);
+    const c = this.scene.add.circle(x, y, radius, color, 0.1).setStrokeStyle(2, color, 0.7).setDepth(8840);
     this.deco(c, { scale: 0.1, alpha: 0.2, duration: ms, ease: 'Cubic.easeIn' });
   }
 
@@ -354,7 +354,7 @@ export class Fx {
   }
 
   ring(x: number, y: number, radius: number, color: number, duration = 320, width = 2) {
-    const r = this.scene.add.circle(x, y, 4, color, 0.18).setStrokeStyle(width, color).setDepth(8000);
+    const r = this.scene.add.circle(x, y, 4, color, 0.08).setStrokeStyle(width, color).setDepth(8000);
     this.scene.tweens.add({ targets: r, radius, alpha: 0, duration, ease: 'Cubic.easeOut', onComplete: () => r.destroy() });
   }
 
@@ -439,7 +439,7 @@ export class Fx {
     // the panther itself: it grows out of the keeper, leaps on the rival and its jaws shut there
     const cat = tecFx.play(this.scene, 'pantera', ox, oy - 16, 8806);
     if (cat) {
-      const big = Math.min(1.9, size / 40);
+      const big = Math.min(1.9, size / 40) * 0.62;
       if (dir < 0) cat.setFlipX(true).setOrigin(1 - cat.originX, cat.originY);
       cat.setScale(big * 0.3).setAlpha(0.2);
       this.scene.tweens.add({ targets: cat, x: x + dir * 22, y: y + 4, scale: big, alpha: 1, duration: 230, ease: 'Cubic.easeIn',

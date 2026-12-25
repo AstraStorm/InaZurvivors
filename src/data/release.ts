@@ -50,6 +50,19 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.71 (author: «no veo casi nada»): the drawings of the moves smaller, and thinner when many meet (tecFx.ts room)
+  {
+    version: '3.71', date: '2026-12-26',
+    title: tr("InaZurvivors 3.71 — Técnicas más pequeñas"),
+    tagline: tr("Ahora se ve el campo, también con muchas técnicas a la vez"),
+    intro: tr("Los dibujos nuevos eran demasiado grandes y tapaban la partida. Los hemos reducido sin tocar el daño ni el alcance."),
+    features: [
+      { icon: '📏', title: tr("Todo a su tamaño"), text: tr("Manos, gigantes, animales y balones ocupan cerca de la mitad que antes.") },
+      { icon: '👀', title: tr("Muchas técnicas a la vez"), text: tr("Cuantas más coinciden en pantalla, más pequeñas y transparentes se dibujan.") },
+      { icon: '💥', title: tr("Menos fogonazos"), text: tr("Los destellos blancos de los impactos son más pequeños y suaves.") },
+    ],
+    start: [],
+  },
   // 3.7 (author: «súbelo como siempre»): the techniques in pixel art (tecFx.ts), Mark Evans de Ares and six combined ones
   {
     version: '3.7', date: '2026-12-26',

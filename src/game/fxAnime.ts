@@ -703,8 +703,8 @@ export function animeShot(scene: S, kind: AnimeMove, ball: Img, level: number) {
       }, (bx, by) => {
         scene.tweens.add({ targets: [sun, rim], alpha: 0, duration: 100, onComplete: () => { sun.destroy(); rim.destroy(); } });
         scene.cameras.main.shake(420, 0.012);
-        const flash = scene.add.circle(bx, by, 40, 0xffffff, 1).setDepth(AIR + 3).setBlendMode(ADD);
-        scene.tweens.add({ targets: flash, scale: 6, alpha: 0, duration: 420, onComplete: () => flash.destroy() });
+        const flash = scene.add.circle(bx, by, 30, 0xffffff, 0.45).setDepth(AIR + 3).setBlendMode(ADD);
+        scene.tweens.add({ targets: flash, scale: 2, alpha: 0, duration: 420, onComplete: () => flash.destroy() });
         [[0xffd04a, 0], [0xff5a1a, 80], [0x7fd3ff, 160]].forEach(([c, d]) => {
           const r = scene.add.circle(bx, by, 16).setStrokeStyle(7, c, 1).setDepth(AIR + 2).setBlendMode(ADD);
           scene.tweens.add({ targets: r, scale: 10, alpha: 0, delay: d, duration: 620, ease: 'Cubic.easeOut', onComplete: () => r.destroy() });

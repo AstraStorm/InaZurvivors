@@ -14,7 +14,7 @@
  * Visual only: who gets hurt and how much is decided by ArenaScene through the callbacks.
  */
 import Phaser from 'phaser';
-import { face, fit } from './tecFx';
+import { face, fit, fitExact } from './tecFx';
 
 type S = Phaser.Scene;
 const AIR = 8900;
@@ -101,8 +101,8 @@ export function supremoCharge(scene: S, x: number, y: number, level: number, ms:
   const ringFx = fit(scene, 'aro_supremo', x, y - 14, AIR + 1, scale * 0.8);
   if (ringFx) { // the arcs of fire turn faster and faster round him and open as he strikes
     ringFx.setAlpha(0);
-    scene.tweens.add({ targets: ringFx, alpha: 1, scale: scale * 1.1, duration: ms * 0.5, ease: 'Quad.easeOut' });
-    scene.tweens.add({ targets: ringFx, alpha: 0, scale: scale * 1.7, delay: ms + 60, duration: 180, onComplete: () => ringFx.destroy() });
+    scene.tweens.add({ targets: ringFx, alpha: 1, scale: scale * 0.75, duration: ms * 0.5, ease: 'Quad.easeOut' });
+    scene.tweens.add({ targets: ringFx, alpha: 0, scale: scale * 1.15, delay: ms + 60, duration: 180, onComplete: () => ringFx.destroy() });
     scene.time.addEvent({ delay: 90, repeat: Math.floor(ms / 90), callback: () => embers(scene, x, y - 6, 2, 14, 30) });
     return;
   }
@@ -129,7 +129,7 @@ export function supremoShot(scene: S, ox: number, oy: number, tx: number, ty: nu
   const halo = scene.add.circle(ox, oy, 12 + level * 0.5, ORANGE, 0.45).setDepth(AIR + 1);
   const st = { p: 0 };
   let prev = { x: ox, y: oy };
-  const k = 0.55 + level * 0.03, pillar = fit(scene, 'pilar_fuego', ox, oy + 10, AIR + 2, k * 0.4);
+  const k = (0.55 + level * 0.03) * 0.7, pillar = fit(scene, 'pilar_fuego', ox, oy + 10, AIR + 2, k * 0.4);
   if (pillar) { // (author) what advances is the column of fire itself, and the grass it drags over stays burning behind it
     for (const o of [beam, ball, halo]) o.destroy();
     const step = 17 * k / 0.6, dist = Math.hypot(tx - ox, ty - oy), wake: Phaser.GameObjects.Sprite[] = [];
@@ -138,7 +138,7 @@ export function supremoShot(scene: S, ox: number, oy: number, tx: number, ty: nu
         const x = ox + (tx - ox) * st.p, y = oy + (ty - oy) * st.p;
         while (wake.length * step < dist * st.p) {
           const q = (wake.length * step) / (dist || 1), fy = oy + (ty - oy) * q + 10;
-          const o = fit(scene, 'rastro_fuego', ox + (tx - ox) * q, fy, AIR + fy * 1e-4, k * 1.5);
+          const o = fitExact(scene, 'rastro_fuego', ox + (tx - ox) * q, fy, AIR + fy * 1e-4, k * 1.5);
           if (!o) break;
           o.anims.setProgress((wake.length * 0.37) % 1);
           wake.push(o);

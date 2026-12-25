@@ -365,7 +365,7 @@ export function natureShot(scene: S, kind: Nature, ball: Img, level: number, tar
   if (!onlyFirst) return; // multi-ball shots: the escort goes with the first ball only
   const sx = ball.x, sy = ball.y;
   const escort = (look: string | number, n: number, scale: number, place: (i: number, bx: number, by: number, ang: number, t: number) => [number, number, number?]) => {
-    const fly = Array.from({ length: n }, () => penguin(scene, look, RAINBOW, true, sx, sy, AIR)?.setScale(scale) ?? null);
+    const fly = Array.from({ length: n }, () => penguin(scene, look, RAINBOW, true, sx, sy, AIR)?.setScale(scale * 0.72) ?? null);
     const ps = fly.map((f) => (f as unknown as Img | null) ?? put(scene, penguinTex(scene, look), sx, sy, AIR, scale));
     follow(scene, ball, (bx, by, ang, t) => ps.forEach((p, i) => { const [px, py, rot] = place(i, bx, by, ang, t), f = fly[i]; p.setPosition(px, py); if (f) face(f, (rot ?? 0) - Math.PI / 2); else p.setRotation(rot ?? 0); }),
       (bx, by) => { ps.forEach((p) => { const a = rnd(0, Math.PI * 2); scene.tweens.add({ targets: p, x: bx + Math.cos(a) * 40, y: by + Math.sin(a) * 26, alpha: 0, angle: rnd(-180, 180), duration: 360, onComplete: () => p.destroy() }); }); });
@@ -476,7 +476,7 @@ export function natureShot(scene: S, kind: Nature, ball: Img, level: number, tar
         if (Math.random() < 0.6) { const d = scene.add.circle(bx + rnd(-6, 6), by + 8, 1.5, 0xcfefff, 0.9).setDepth(AIR + 1); scene.tweens.add({ targets: d, y: d.y + 6, alpha: 0, duration: 300, onComplete: () => d.destroy() }); }
       }, (bx, by, ang) => {
         fin.destroy();
-        const back = Math.cos(ang) < 0, big = swims ? null : tecFx.play(scene, 'tiburon', bx + (back ? -20 : 20), by + 14, AIR + 3)?.setScale(1 + level * 0.04);
+        const back = Math.cos(ang) < 0, big = swims ? null : tecFx.play(scene, 'tiburon', bx + (back ? -20 : 20), by + 14, AIR + 3)?.setScale((1 + level * 0.04) * 0.6);
         if (big && back) big.setOrigin(1 - big.originX, big.originY);
         const shark = swims ? null : (big ?? put(scene, sharkTex(scene), bx, by + 10, AIR + 3, 1.2)).setFlipX(back).setAngle(back ? 30 : -30);
         if (shark) scene.tweens.add({ targets: shark, y: by - 26, angle: 0, duration: 220, ease: 'Cubic.easeOut', yoyo: true, hold: 120, onComplete: () => shark.destroy() });

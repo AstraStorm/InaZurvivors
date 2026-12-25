@@ -45,7 +45,7 @@ import { dribbleOf, frenteCharge, frenteShot, gungnirCharge, gungnirShot, movieC
 import { blackAshCharge, blackAshTrail, illusionBall, signatureOf, stormZone } from './fxSignature';
 import { COMBO189, combo189Charge, combo189Shot, solo189Charge, solo189Of, solo189Shot, type Combo189 } from './fxCombo183';
 import { COMBO183, combo183Charge, combo183Shot, combo183Wind, isMeteorShower, judgementHammer, killerFieldsBlast, maouHand, meteorShower, solo183Charge, solo183Of, solo183Shot, type Combo183 } from './fxCombo183';
-import { around, beastCharge, beastOf, BEHIND, fit, GIANT_ALPHA, HAND_PUSH, MAJIN_PUSH, majinOf, rider, tecFx, tecFxFor, type TecFxName } from './tecFx';
+import { around, ballSize, beastCharge, beastOf, BEHIND, fit, GIANT_ALPHA, HAND_PUSH, MAJIN_PUSH, majinOf, rider, tecFx, tecFxFor, type TecFxName } from './tecFx';
 import { ownFlock, hasScene, sceneBall, sceneCharge, sceneOf } from './tecScene';
 import { areaOf, drawArea, giantBlow, ownHand, areaBeat } from './tecArea';
 import { natureArea, natureCharge, natureOf, natureShot, setNatureLowPower } from './fxNature';
@@ -2399,7 +2399,7 @@ export class ArenaScene extends Phaser.Scene {
           }
         };
         const orb = own ? tecFx.play(this, esc.ball, m.f.x, m.f.y - 14, 8805) : null;
-        if (orb) { orb.setRotation(Math.atan2(by - orb.y, bx - orb.x)).setScale(size / 24); this.tweens.add({ targets: orb, x: bx, y: by, duration: 300, onComplete: () => { orb.destroy(); fit(this, 'explosion', bx, by + 18, BEHIND, 1.3); land(); } }); }
+        if (orb) { orb.setRotation(Math.atan2(by - orb.y, bx - orb.x)).setScale(ballSize(size / 24)); this.tweens.add({ targets: orb, x: bx, y: by, duration: 300, onComplete: () => { orb.destroy(); fit(this, 'explosion', bx, by + 18, BEHIND, 1.3); land(); } }); }
         else chaosMeteorShot(this, sx, sy, bx, by, size, 300, land);
       });
       used();
@@ -2851,8 +2851,8 @@ export class ArenaScene extends Phaser.Scene {
         const ang = a + off, speed = 260;
         const color = twin && off > 0 ? 0x8fe8ff : c1;
         const scale = 1.7 + level * 0.1;
-        const aura = this.add.circle(mx, my, 8 * scale, color, 0.4).setDepth(8900).setBlendMode(Phaser.BlendModes.ADD);
-        const ball = this.add.image(mx, my, recipe.ballTexture).setScale(scale).setDepth(8901);
+        const aura = this.add.circle(mx, my, 5 * scale, color, 0.3).setDepth(8900).setBlendMode(Phaser.BlendModes.ADD);
+        const ball = this.add.image(mx, my, recipe.ballTexture).setScale(scale * 0.7).setDepth(8901);
         if (own) { if (off > 0) { ball.setVisible(false); aura.setVisible(false); } else sceneBall(this, esc, ball, 6 + level, 1.15); }
         else if (cross) crossfireShot(this, ball, level);
         else if (def.effect === 'tiro-rayo') rupturaShot(this, ball, 4 + level);
@@ -3003,8 +3003,8 @@ export class ArenaScene extends Phaser.Scene {
         // drops from the sky onto the target
         x = target.pos.x + (k - (count - 1) / 2) * 18; y = target.pos.y - 150; vx = 0; vy = s.speed * 1.3; targetY = target.pos.y - 10;
       }
-      const aura = this.add.circle(x, y, 6 * scale, c1, 0.35).setDepth(8900).setBlendMode(Phaser.BlendModes.ADD);
-      const ball = this.add.image(x, y, recipe.ballTexture).setScale(scale).setDepth(8901);
+      const aura = this.add.circle(x, y, 4 * scale, c1, 0.25).setDepth(8900).setBlendMode(Phaser.BlendModes.ADD);
+      const ball = this.add.image(x, y, recipe.ballTexture).setScale(scale * 0.7) /* only the drawing: the blow measures `scale` */.setDepth(8901);
       if (signatureOf(t.name) === 'ceniza' && !hasScene(this, sceneOf(t.name))) { blackAshTrail(this, ball, lv); aura.setFillStyle(0x6a2aa8, 0.3); }
       const nat = natureOf(t.name);
       const beast = this.beastFor(t.name), esc = sceneOf(t.name), own = hasScene(this, esc);
@@ -3133,7 +3133,7 @@ export class ArenaScene extends Phaser.Scene {
         ry += py * Math.sin(p.t * 9 + p.phase) * 14;
       }
       p.ball.setPosition(rx, ry).setRotation(p.ball.rotation + (dt / 1000) * 18);
-      p.aura.setPosition(rx, ry).setRadius(6 * p.scale + Math.sin(p.t * 30) * 1.5);
+      p.aura.setPosition(rx, ry).setRadius(4 * p.scale + Math.sin(p.t * 30) * 1.5);
       this.fx.trail(p.style, rx, ry, 0.45 + p.level * 0.07);
       if (p.recipe.id === 'supernova') {
         this.fx.segment(rx, ry, Math.floor(p.t * 24) % 2 ? 0xbfa8ff : 0xfff2a8, 2 + p.scale * 2);

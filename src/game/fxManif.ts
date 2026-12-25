@@ -6,7 +6,7 @@
  */
 import Phaser from 'phaser';
 import type { FxStyle } from './fx';
-import { BEHIND, GIANT_ALPHA, around, dragonColor, face, fit, tecFx } from './tecFx';
+import { BALL, BEHIND, GIANT_ALPHA, around, dragonColor, face, fit, tecFx } from './tecFx';
 
 type S = Phaser.Scene;
 const pt = (x: number, y: number) => new Phaser.Geom.Point(x, y);
@@ -49,10 +49,10 @@ function wing(g: Phaser.GameObjects.Graphics, sx: number, size: number, open: nu
 export function phoenix(scene: S, x: number, y: number, size: number, ms: number, c1 = 0xff6a1a, c2 = 0xffd23f) {
   const bird = tecFx.play(scene, dragonColor(c1) === 'violeta' ? 'fenix_oscuro' : 'fenix', x, y - 20, 8795) ?? tecFx.play(scene, 'ave', x, y - 20, 8795);
   if (bird) {
-    const s = zoom(size / 34);
+    const s = zoom(size / 34) * 0.6;
     bird.setAngle(-90).setScale(s * 0.4).setAlpha(0);
-    scene.tweens.add({ targets: bird, alpha: 1, scale: s, y: y - 58, duration: ms * 0.6, ease: 'Back.easeOut' });
-    scene.tweens.add({ targets: bird, alpha: 0, y: y - 84, delay: ms, duration: 220, onComplete: () => bird.destroy() });
+    scene.tweens.add({ targets: bird, alpha: 1, scale: s, y: y - 42, duration: ms * 0.6, ease: 'Back.easeOut' });
+    scene.tweens.add({ targets: bird, alpha: 0, y: y - 62, delay: ms, duration: 220, onComplete: () => bird.destroy() });
     return bird;
   }
   return animate(scene, x, y - 26, 8795, ms, (g, k) => {
@@ -316,7 +316,7 @@ export function fireIceTwin(scene: S, x: number, y: number, size: number, ms: nu
 export function phoenixFlight(scene: S, x0: number, y0: number, x1: number, y1: number, size: number, ms: number) {
   const bird = tecFx.play(scene, 'fenix', x0, y0, 8900);
   if (bird) {
-    const s = zoom(size / 30);
+    const s = zoom(size / 30) * BALL;
     face(bird, Math.atan2(y1 - y0, x1 - x0)).setScale(s);
     scene.tweens.add({ targets: bird, x: x1, y: y1, duration: ms, ease: 'Quad.easeIn' });
     scene.tweens.add({ targets: bird, alpha: 0, scale: s * 1.3, delay: ms, duration: 220, onComplete: () => bird.destroy() });
@@ -472,7 +472,7 @@ export function fireStormCharge(scene: S, x: number, y: number, size: number, ms
 /** The volley: a ball wrapped in a storm of fire, curving down onto the target; `onHit` fires on arrival with the blast. */
 export function fireStormShot(scene: S, x0: number, y0: number, x1: number, y1: number, size: number, ms: number, onHit: () => void) {
   const ball = scene.add.graphics().setPosition(x0, y0).setDepth(8901).setBlendMode(Phaser.BlendModes.ADD);
-  const fire = tecFx.play(scene, 'bola_fuego', x0, y0, 8902)?.setScale(zoom(size / 34));
+  const fire = tecFx.play(scene, 'bola_fuego', x0, y0, 8902)?.setScale(zoom(size / 34) * BALL);
   const trail = scene.add.graphics().setDepth(8900).setBlendMode(Phaser.BlendModes.ADD);
   const pts: { x: number; y: number }[] = [];
   const st = { k: 0 };

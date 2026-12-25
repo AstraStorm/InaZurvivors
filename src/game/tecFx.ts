@@ -146,10 +146,44 @@ export const majinOf = (main?: number): TecFxName => (main === undefined ? 'maji
 /** the giants stand on the pitch behind everybody, a little see-through: they never hide the boss, a rival or the team */
 export const BEHIND = 2, GIANT_ALPHA = 0.86;
 
-/** an effect fitted into `ms` */
+/**
+ * Author: the drawings are not to get in the way (the screen shows some 290 px of pitch and a footballer is about 40 tall). Whatever
+ * stands behind everybody (giant hands, Majins, scenes) and whatever goes round or in front of a footballer is drawn smaller and
+ * never over a top size; the ball's drawing too. Only the look: reach and damage don't read these.
+ */
+export const BIG = 0.56, NEAR = 0.7, BALL = 0.55;
+const top = (o: Sprite, h: number, w: number) => Math.min(h / o.height, w / o.width);
+/** the ball's drawing, smaller; the ones that were small already stay as they are */
+export const ballSize = (scale: number) => Math.max(scale * BALL, Math.min(scale, 0.32));
+
+/** Author (18 moves in one team): the more drawings born in the last second, the smaller and the more see-through the next ones */
+let born: { n: string; t: number }[] = [];
+function join(scene: S, n: string) {
+  const t = scene.time.now;
+  born = born.filter((b) => t >= b.t && t - b.t < 1000);
+  if (!born.some((b) => b.n === n && t - b.t < 30)) born.push({ n, t }); // the two halves of `around` are one drawing
+}
+/** 1 with up to three drawings in the last second, down to 0 with twelve */
+export const room = (scene: S): number => { const t = scene.time.now; return Phaser.Math.Clamp(1 - (born.filter((b) => t >= b.t && t - b.t < 1000).length - 3) / 9, 0, 1); };
+/** see-through for its whole life, whatever its caller asks for */
+function thin(o: Sprite, k: number): Sprite {
+  if (k >= 1) return o;
+  const set = o.setAlpha;
+  o.setAlpha = (a = 1) => set.call(o, a * k) as Sprite;
+  return o.setAlpha(1);
+}
+
+/** an effect fitted into `ms`, at its size on the pitch */
 export function fit(scene: S, n: TecFxName, x: number, y: number, depth: number, scale: number, ms?: number): Sprite | null {
+  const o = fitExact(scene, n, x, y, depth, scale, ms);
+  return o && o.setScale((0.65 + 0.35 * room(scene)) * (depth === BEHIND ? Math.min(scale * BIG, top(o, 94, 118)) : Math.min(scale * NEAR, top(o, 112, 140))));
+}
+/** the same at the very scale asked: what has to measure what it hurts or the way it runs */
+export function fitExact(scene: S, n: TecFxName, x: number, y: number, depth: number, scale: number, ms?: number): Sprite | null {
   const o = tecFx.play(scene, n, x, y, depth);
   if (!o) return null;
+  join(scene, n);
+  thin(o, depth === BEHIND ? 0.3 + 0.7 * room(scene) : 0.45 + 0.55 * room(scene));
   if (ms && o.anims.currentAnim) o.anims.timeScale = Phaser.Math.Clamp(o.anims.currentAnim.duration / ms, 0.6, 2.4);
   return o.setScale(scale);
 }
@@ -175,13 +209,13 @@ export const face = <T extends Sprite>(o: T, a: number): T => o.setRotation(a).s
 
 /** the animal rises roaring behind the shooter, looking at the goal, and leaps when the ball leaves */
 export function beastCharge(scene: S, n: Beast, x: number, y: number, tx: number, lv: number, ms: number): boolean {
-  const flying = isBird(n), dir = tx < x ? -1 : 1, big = 1 + lv * 0.05;
+  const flying = isBird(n), dir = tx < x ? -1 : 1, big = (1 + lv * 0.05) * 0.6;
   const o = tecFx.play(scene, n, x, y - 10, BEHIND);
   if (!o) return false;
   if (flying) o.setAngle(-90); else if (dir < 0) o.setFlipX(true).setOrigin(1 - o.originX, o.originY);
   o.setScale(big * 0.3).setAlpha(0);
-  scene.tweens.add({ targets: o, y: y - 46, scale: big, alpha: GIANT_ALPHA, duration: ms * 0.5, ease: 'Back.easeOut' });
-  scene.tweens.add({ targets: o, x: x + (flying ? 0 : dir * 34), y: flying ? y - 84 : y - 24, scale: big * 1.12, alpha: 0, delay: ms * 0.86, duration: 200, ease: 'Quad.easeIn', onComplete: () => o.destroy() });
+  scene.tweens.add({ targets: o, y: y - 32, scale: big, alpha: GIANT_ALPHA, duration: ms * 0.5, ease: 'Back.easeOut' });
+  scene.tweens.add({ targets: o, x: x + (flying ? 0 : dir * 34), y: flying ? y - 60 : y - 18, scale: big * 1.12, alpha: 0, delay: ms * 0.86, duration: 200, ease: 'Quad.easeIn', onComplete: () => o.destroy() });
   return true;
 }
 
@@ -190,11 +224,14 @@ export function rider(scene: S, n: TecFxName, ball: Phaser.GameObjects.Image, sc
   const o = tecFx.play(scene, n, ball.x, ball.y, 8902);
   if (!o) return false;
   let px = ball.x, py = ball.y, a = 0, seen = false;
+  join(scene, n);
+  const k = room(scene);
+  scale = ballSize(scale) * (0.75 + 0.25 * k); ahead *= BALL; thin(o, 0.6 + 0.4 * k);
   o.setScale(scale).setVisible(false);
   const tick = () => {
     if (!ball.active) {
       scene.events.off('update', tick);
-      if (end) fit(scene, end, px, py, 8903, scale);
+      if (end) fitExact(scene, end, px, py, 8903, scale);
       scene.tweens.add({ targets: o, x: px + Math.cos(a) * 22, y: py + Math.sin(a) * 22, scale: scale * 1.35, alpha: 0, duration: 240, ease: 'Quad.easeOut', onComplete: () => o.destroy() });
       return;
     }
@@ -210,6 +247,7 @@ export function rider(scene: S, n: TecFxName, ball: Phaser.GameObjects.Image, sc
 /** a long body of links behind a head, along `path(u, t)` with u 0 the tail and 1 the head */
 export function chain(scene: S, headN: TecFxName, linkN: TecFxName, scale: number, ms: number, ease: string, path: (u: number, t: number) => Pos, depth = 8850): boolean {
   if (!tecFx.has(scene, linkN)) return false;
+  scale *= 0.62;
   const head = tecFx.play(scene, headN, 0, 0, depth);
   if (!head) return false;
   const links = Array.from({ length: 26 }, () => tecFx.play(scene, linkN, 0, 0, depth)).filter((l): l is Sprite => !!l);

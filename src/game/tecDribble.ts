@@ -3,7 +3,7 @@
  * dash, what goes round the footballer and what falls on the rival. Only a look: the dash and its damage stay in the arena.
  */
 import Phaser from 'phaser';
-import { around, BEHIND, face, fit, GIANT_ALPHA, tecFx, type TecFxName } from './tecFx';
+import { around, BEHIND, face, fit, fitExact, GIANT_ALPHA, tecFx, type TecFxName } from './tecFx';
 
 /** along the dash, round the footballer, round the rival, or a scene behind everybody */
 type Where = 'path' | 'self' | 'foe' | 'scene';
@@ -124,7 +124,7 @@ export function drawDribble(scene: Phaser.Scene, name: string, x: number, y: num
   if (d.at === 'self') return !!around(scene, d.n, x, y + 8, k, ms, 26, d.tint, follow);
   if (d.at === 'foe') return !!around(scene, d.n, tx, ty + 8, k, ms, 14, d.tint);
   if (d.at === 'scene') return !!fit(scene, d.n, (x + tx) / 2, (y + ty) / 2 + 8, BEHIND, k, ms)?.setAlpha(GIANT_ALPHA);
-  const o = fit(scene, d.n, x, y + 2, y - 2, Phaser.Math.Clamp(Math.hypot(tx - x, ty - y) / d.len!, 0.5, 1), ms);
+  const o = fitExact(scene, d.n, x, y + 2, y - 2, Phaser.Math.Clamp(Math.hypot(tx - x, ty - y) / d.len!, 0.5, 1), ms);
   if (o) face(o, Math.atan2(ty - y, tx - x));
   return !!o;
 }
