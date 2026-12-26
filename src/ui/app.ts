@@ -119,6 +119,7 @@ import { SIGNATURE } from '../data/signatures';
 import { bindStick, initGamepad } from './gamepad';
 import { confetti, countUp, flyTo } from './rewardFx';
 import { frameSvg, hasFrameArt, pennantEmblem, pennantRibbon, pennantSvg, setPennantLogos } from './pennantArt';
+import { collabClass, collabLayers } from './collabCards';
 import { FRAMES, isFrame, isNewPennant, PENNANTS, PENNANT_BY_ID, PENNANT_EVENT, SHOP_NEW_KEY, type PennantDef } from '../data/pennants';
 import { buyPennant, equipFrame, equippedFrame, equipPennant, equippedPennant, eventActive, eventLeftMs, eventOdds, givePennant, grantAchievementPennants, hasPennant, pullEvent, visiblePennant, type PennantPull } from '../systems/pennants';
 import { MASTERY_BONUS, MASTERY_USES, masteryLevel, recordMastery } from '../systems/mastery';
@@ -1331,7 +1332,7 @@ export class App {
         <i class="al-pc-sheen"></i><i class="pc-glare"></i>
       </div></div>`;
     }
-    return `<div class="pcard cc t-${tier} r-${er}${champ ? ` champ champ-${champ}` : ''}${locked ? ' locked' : ''}${opts.sel ? ' sel' : ''}${opts.big ? ' big' : ''}${hero ? ' hero' : ''}" data-id="${p.id}" style="--rc:${RARITY_COLOR[er]};--ec:${ELEMENT_COLOR[e] ?? '#8a9bbd'}">
+    return `<div class="pcard cc${collabClass(p.id)} t-${tier} r-${er}${champ ? ` champ champ-${champ}` : ''}${locked ? ' locked' : ''}${opts.sel ? ' sel' : ''}${opts.big ? ' big' : ''}${hero ? ' hero' : ''}" data-id="${p.id}" style="--rc:${RARITY_COLOR[er]};--ec:${ELEMENT_COLOR[e] ?? '#8a9bbd'}">
       ${top ? `<div class="pc-top">${top}</div>` : ''}
       <div class="cc-frame"><i class="cc-bevel"></i><i class="cc-crown"></i><i class="cc-orn tl"></i><i class="cc-orn tr"></i><i class="cc-orn bl"></i><i class="cc-orn br"></i>
         <div class="cc-face">
@@ -1344,7 +1345,7 @@ export class App {
           ${bars}
           <div class="pc-foot">${dup}${stars}${opts.sel ? '<span class="card-check">✔</span>' : '<span></span>'}</div>
         </div>
-        <i class="cc-sweep"></i><i class="cc-foil"></i><i class="cc-sparks"></i><i class="pc-glare"></i>
+        <i class="cc-sweep"></i><i class="cc-foil"></i><i class="cc-sparks"></i>${collabLayers(p.id)}<i class="pc-glare"></i>
       </div></div>`;
   }
 
@@ -7036,7 +7037,7 @@ export class App {
       const er = effectiveRarity(this.save, p), split = p.stats ? this.statSplit(p) : null, st = split?.own ?? null;
       const ae = this.auraEntryOf(p.id), inh = ae ? inheritedTechs(p, ae) : [];
       const al = ALIUS_BY_ID.get(p.id); // 3.0: an Alius slot looks like an Alius card and shows his passive
-      return `<div class="sq-slot ccs${al ? ` alius al-t${aliusTier(this.save, al.key)}` : ''}${ae ? ' has-aura' : ''} t-${isHero(this.save, p.id) ? 'heroe' : er} rs-${isHero(this.save, p.id) ? 'heroe' : er}${editing}${i === 0 ? ' cap' : ''}${isHero(this.save, p.id) ? ' hero' : ''}${this.squadLanded === i ? ' landed' : ''}" data-slot="${i}" data-drag="${p.id}" style="--rc:${RARITY_COLOR[er]};--ec:${ELEMENT_COLOR[String(p.element)] ?? '#8a9bbd'}">
+      return `<div class="sq-slot ccs${collabClass(p.id)}${al ? ` alius al-t${aliusTier(this.save, al.key)}` : ''}${ae ? ' has-aura' : ''} t-${isHero(this.save, p.id) ? 'heroe' : er} rs-${isHero(this.save, p.id) ? 'heroe' : er}${editing}${i === 0 ? ' cap' : ''}${isHero(this.save, p.id) ? ' hero' : ''}${this.squadLanded === i ? ' landed' : ''}" data-slot="${i}" data-drag="${p.id}" style="--rc:${RARITY_COLOR[er]};--ec:${ELEMENT_COLOR[String(p.element)] ?? '#8a9bbd'}">
         ${i === 0 ? '<span class="captain-badge">C</span>' : `<button class="sq-act" data-captain="${p.id}" title="${tr('Hacer capitán')}">★</button>`}
         <button class="sq-act x" data-remove="${p.id}" title="${tr('Quitar')}">✕</button>
         <div class="sq-head">${this.egMedal(p.id)}<div class="sq-mug">${this.mug(p.id, 64)}${st ? `<span class="sq-ovr${ae ? ' aura' : ''}" title="${tr('Media{x1}', { x1: ae ? tr(' con su Aura') : '' })}">${statMean(split!.eff!)}</span>` : ''}</div></div>
@@ -7049,7 +7050,7 @@ export class App {
           return `<button class="sq-tech${on ? ' on' : ''}" data-start="${p.id}:${ti}" ${usable ? '' : 'disabled'} title="${esc(tTech(t.name))}${usable ? (on ? tr(' · empieza con esta') : tr(' · pulsa para empezar con esta')) : t.type === 'talento' ? ' · talento pasivo: siempre activo' : tr(' · bloqueada: {x1} en la tienda de técnicas', { x1: isLocked(t) ? tr('solo se aprende comprándola') : tr('aparece en partida desde el nivel {x1}; cómprala para empezar con ella', { x1: Math.floor(t.unlockLevel / 6) }) })}">${this.icon(ICON.manual[t.type], 1)}<span>${esc(tTech(t.name))}</span>${on ? '<em>★</em>' : ''}</button>`; }).join('')}</div>
         ${inh.length ? `<div class="sq-techs aura-techs"><small>${tr('✦ DEL AURA')}</small>${inh.map((t) => `<span class="sq-tech aura" title="${tr('{tName} · heredada de {x1}', { tName: esc(tTech(t.name)), x1: esc(ae!.name) })}">${this.icon(ICON.manual[t.type], 1)}<span>${esc(t.name)}</span></span>`).join('')}</div>` : ''}
         ${this.auraMini(p)}
-        <i class="cc-sweep"></i><i class="cc-foil"></i><i class="cc-sparks"></i><i class="cc-bevel"></i><i class="cc-crown"></i></div>`;
+        <i class="cc-sweep"></i><i class="cc-foil"></i><i class="cc-sparks"></i><i class="cc-bevel"></i><i class="cc-crown"></i>${collabLayers(p.id)}</div>`;
     }).join('');
     this.show(`<div class="screen">${this.titlebar(tr('Mi Equipo'), 'Menú')}
       ${this.squadSynergyPanel(squad)}

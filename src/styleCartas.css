@@ -1,0 +1,44 @@
+/*
+ * Card frames of the collaborations (author): the card of a footballer of another story wears the frame of his world. The art
+ * (ring, crest and backdrop) comes from tools/cartas_colab.py; the rarity strip, the stars and the numbers stay as in any card.
+ */
+.pcard.cbx, .sq-slot.cbx { --glow: color-mix(in srgb, var(--cbc) 45%, transparent); }
+.pcard.cc.cbx .cc-bevel, .pcard.cc.cbx .cc-crown, .pcard.cc.cbx .cc-orn, .pcard.cc.cbx .cc-rays, .pcard.cc.cbx .cc-crest,
+.sq-slot.ccs.cbx > .cc-bevel, .sq-slot.ccs.cbx > .cc-crown { display: none !important; }
+.pcard.cc.cbx { --bw: 9px; }
+.pcard.cc.cbx .cc-frame { background: var(--cbf); animation: none; }
+.pcard.cc.cbx .cc-face { background: linear-gradient(180deg, color-mix(in srgb, var(--cbc) 24%, var(--cbf)), var(--cbf) 70%); box-shadow: none; }
+.pcard.cc.cbx .cc-art { background: var(--cbb) 50% 40% / cover no-repeat; image-rendering: pixelated; box-shadow: inset 0 0 0 1px var(--cbc), inset 0 -22px 22px #000a; }
+.pcard.cc.cbx .cc-art.dark { background-blend-mode: multiply; background-color: #444; }
+.pcard.cc.cbx .cc-art .mug { filter: drop-shadow(0 0 5px #000b) drop-shadow(0 3px 0 #0008); }
+.pcard.cc.cbx .cc-name span { color: #fff; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cbf) 88%, transparent) 14% 86%, transparent); }
+.pcard.cc.cbx .cc-ovr { border-color: var(--cbc); }
+.pcard.cc.cbx .cc-stats small { color: var(--cbt); }
+.cbx > .cbx-ring, .cbx .cc-frame > .cbx-ring { position: absolute; inset: 0; z-index: 10; pointer-events: none; background: var(--cbm) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.cbx .cbx-crest { position: absolute; z-index: 12; left: 50%; top: 0; width: 64px; height: 44px; margin-left: -32px; pointer-events: none; background: var(--cbe) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 0 #0009); }
+.pcard.big .cbx-crest { width: 88px; height: 60px; margin-left: -44px; }
+.cbx .cbx-tag { position: absolute; z-index: 13; left: 50%; bottom: 2px; transform: translateX(-50%); max-width: 88%; padding: 3px 7px 2px; pointer-events: none; white-space: nowrap;
+  font: 400 6px/1.2 var(--px); letter-spacing: .5px; color: var(--cbt); background: var(--cbf); box-shadow: 0 0 0 1px var(--cbc), 0 0 0 2px #0a0810; text-shadow: 1px 1px 0 #000; }
+.pcard.big .cbx-tag { font-size: 8px; }
+/* room for the crest over the portrait and for the tag under the stars */
+.pcard.cc.cbx .cc-art { padding-top: 14px; }
+.pcard.cc.cbx .pc-foot { padding-bottom: 6px; }
+/* the crest wakes up when the card is chosen or pointed at */
+.pcard.cbx:hover .cbx-crest, .pcard.cbx.sel .cbx-crest { animation: cbxWake 1.1s ease-in-out infinite alternate; }
+@keyframes cbxWake { to { filter: drop-shadow(0 2px 0 #0009) drop-shadow(0 0 7px var(--cbc)) brightness(1.25); } }
+/* the slots of the squad are taller: the same ring, cut in nine and laid over the border */
+.sq-slot.ccs.cbx.cbx[data-drag] { --bw: 6px; border: var(--bw) solid transparent !important; border-image: none !important; box-shadow: none !important; padding: 10px 4px 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cbc) 30%, var(--cbf)), var(--cbf) 55%) border-box !important;
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px) !important; }
+.sq-slot.ccs.cbx > .cbx-ring { inset: calc(var(--bw) * -1); background: none; border: 26px solid transparent; border-image: var(--cbm) 26 / 20px stretch; }
+.sq-slot.ccs.cbx > .cbx-crest { top: calc(var(--bw) * -1); width: 48px; height: 33px; margin-left: -24px; }
+.sq-slot.ccs.cbx > .cbx-tag { bottom: calc(var(--bw) * -1 + 1px); }
+@media (max-width: 900px) { .sq-slot.ccs.cbx > .cbx-ring { border-image-width: 13px; } .sq-slot.ccs.cbx > .cbx-tag { font-size: 5px; letter-spacing: 0; padding: 3px 4px 2px; max-width: none; } }
+body.reduced-motion .cbx .cbx-crest { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .cbx .cbx-crest { animation: none !important; } }
+
+.cbx-titanes { --cbt: #e8d8b0; --cbf: #1d1712; --cbc: #c9a56a; --cbm: url(/art/cartas/titanes-marco.webp); --cbe: url(/art/cartas/titanes-emblema.webp); --cbb: url(/art/cartas/titanes-fondo.webp); }
+.cbx-pecados { --cbt: #ffe08a; --cbf: #14241a; --cbc: #e0a828; --cbm: url(/art/cartas/pecados-marco.webp); --cbe: url(/art/cartas/pecados-emblema.webp); --cbb: url(/art/cartas/pecados-fondo.webp); }
+.cbx-bluelock { --cbt: #8af0ff; --cbf: #040c26; --cbc: #2ad8ff; --cbm: url(/art/cartas/bluelock-marco.webp); --cbe: url(/art/cartas/bluelock-emblema.webp); --cbb: url(/art/cartas/bluelock-fondo.webp); }
+.cbx-sendokai { --cbt: #ffd9a0; --cbf: #141c2c; --cbc: #ff8a1e; --cbm: url(/art/cartas/sendokai-marco.webp); --cbe: url(/art/cartas/sendokai-emblema.webp); --cbb: url(/art/cartas/sendokai-fondo.webp); }
+.cbx-leonida { --cbt: #ffd8f0; --cbf: #220c38; --cbc: #ff5ab0; --cbm: url(/art/cartas/leonida-marco.webp); --cbe: url(/art/cartas/leonida-emblema.webp); --cbb: url(/art/cartas/leonida-fondo.webp); }

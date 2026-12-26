@@ -5721,4 +5721,11 @@ export const DE: Record<string, string> = {
   "Una por futbolista Alius: sombras violetas, luces de su propio color y fragmentos de la Piedra que brotan del suelo. Byron, por ejemplo, abre unas alas negras.": "Eine pro Alius-Spieler: violette Schatten, Lichter in eigener Farbe und Splitter des Steins, die aus dem Boden brechen. Byron etwa breitet schwarze Flügel aus.",
   "Solo cambia el dibujo": "Nur die Zeichnung ändert sich",
   "El daño y el alcance son los mismos, y los futbolistas originales conservan su técnica de siempre.": "Schaden und Reichweite bleiben gleich, und die ursprünglichen Spieler behalten ihre gewohnte Technik.",
+  "InaZurvivors 3.76 — Cartas de otros mundos": "InaZurvivors 3.76 — Karten aus anderen Welten",
+  "Los futbolistas de las colaboraciones estrenan carta con el marco de su historia": "Die Spieler der Kollaborationen bekommen eine Karte im Rahmen ihrer eigenen Geschichte",
+  "Vienen de otro mundo, y ahora se nota nada más ver su carta en Mi Equipo.": "Sie kommen aus einer anderen Welt, und das sieht man jetzt auf den ersten Blick an ihrer Karte in Mein Team.",
+  "Cinco colaboraciones, cinco cartas": "Fünf Kollaborationen, fünf Karten",
+  "Attack on Titan, Nanatsu no Taizai, Blue Lock, Sendokai y GTA VI: cada una con su marco, su emblema y su fondo.": "Attack on Titan, Nanatsu no Taizai, Blue Lock, Sendokai und GTA VI: jede mit eigenem Rahmen, Emblem und Hintergrund.",
+  "También en las plazas del equipo": "Auch auf den Plätzen im Team",
+  "La rareza, las estrellas y las estadísticas se ven igual que siempre: solo cambia el marco.": "Seltenheit, Sterne und Werte sehen aus wie immer: Nur der Rahmen ändert sich.",
 };

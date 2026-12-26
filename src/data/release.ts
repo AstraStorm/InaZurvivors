@@ -50,6 +50,18 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.76 (author): the card frames of the collaborations (ui/collabCards.ts)
+  {
+    version: '3.76', date: '2026-12-26',
+    title: tr("InaZurvivors 3.76 — Cartas de otros mundos"),
+    tagline: tr("Los futbolistas de las colaboraciones estrenan carta con el marco de su historia"),
+    intro: tr("Vienen de otro mundo, y ahora se nota nada más ver su carta en Mi Equipo."),
+    features: [
+      { icon: '🃏', title: tr("Cinco colaboraciones, cinco cartas"), text: tr("Attack on Titan, Nanatsu no Taizai, Blue Lock, Sendokai y GTA VI: cada una con su marco, su emblema y su fondo.") },
+      { icon: '⭐', title: tr("También en las plazas del equipo"), text: tr("La rareza, las estrellas y las estadísticas se ven igual que siempre: solo cambia el marco.") },
+    ],
+    start: [],
+  },
   // 3.75 (author): the Alius version of each Alius footballer's best known move (game/aliusTec.ts)
   {
     version: '3.75', date: '2026-12-26',
