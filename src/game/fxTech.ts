@@ -117,6 +117,7 @@ export function handKind(name: string): HandKind | null {
   const n = name.toLowerCase();
   if (/manos? liberad/.test(n)) return 'liberadas';
   if (/infinit|mugen|mill[oó]n de manos|manos m[uú]ltiples/.test(n)) return 'infinita';
+  if (/^(muro dimensional|temporal wall)$/.test(n)) return null; // its clocks (tecArea.ts)
   if (/ultradimension|dimensi/.test(n)) return 'dimension';
   if (/espirit|fantasm|ghost/.test(n)) return 'espiritu';
   if (/ping[uü]in/.test(n)) return 'pinguinos';

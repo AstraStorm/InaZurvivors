@@ -92,7 +92,7 @@ describe('i18n', () => {
     setLang('it');
     expect(tTech('Tornado de fuego')).toBe('Tornado di Fuoco');
     expect(tTech('Mano Celestial')).toBe('Mano di Luce');
-    expect(COMBOS.filter((c) => tTech(c.name) === c.name && !['Big Bang', 'Zero Magnum'].includes(c.name)).map((c) => c.name)).toEqual([]);
+    expect(COMBOS.filter((c) => tTech(c.name) === c.name && !['Big Bang', 'Zero Magnum', 'Alba oscura'].includes(c.name)).map((c) => c.name)).toEqual([]);
     expect(tEl('Bosque')).toBe('Foresta');
     expect(tr('Ajustes')).toBe('Impostazioni');
     setLang('de');
@@ -106,14 +106,14 @@ describe('i18n', () => {
     expect(tTech('Tornado de fuego')).toBe('Tornado de Foc'); // ca_tech.json (Catalan wiki)
     expect(tTech('Mano Celestial')).toBe('Mà Celestial');
     expect(tTech('Fuego cruzado')).toBe('Foc creuat'); // ca_tech_manual.ts
-    expect(COMBOS.filter((c) => tTech(c.name) === c.name && !['Big Bang', 'Zero Magnum', 'Escena nocturna', 'Torre perfecta'].includes(c.name)).map((c) => c.name)).toEqual([]);
+    expect(COMBOS.filter((c) => tTech(c.name) === c.name && !['Big Bang', 'Zero Magnum', 'Escena nocturna', 'Torre perfecta', 'Mangual letal'].includes(c.name)).map((c) => c.name)).toEqual([]);
     expect(tEl('Bosque')).toBe('Bosc');
     expect(tr('Ajustes')).toBe('Configuració');
     setLang('pt');
     expect(tTech('Tornado de fuego')).toBe('Furacão de Fogo'); // pt_tech.json (Brazilian wiki)
     expect(tTech('Mano Celestial')).toBe('Mão Fantasma');
     expect(tTech('Fuego total')).toBe('Fogo Total'); // pt_tech_manual.ts
-    expect(COMBOS.filter((c) => tTech(c.name) === c.name && !['Big Bang', 'Zero Magnum'].includes(c.name)).map((c) => c.name)).toEqual([]);
+    expect(COMBOS.filter((c) => tTech(c.name) === c.name && !['Big Bang', 'Zero Magnum', 'Mangual letal'].includes(c.name)).map((c) => c.name)).toEqual([]);
     expect(tEl('Aire')).toBe('Vento');
     expect(tr('Ajustes')).toBe('Configurações');
     setLang('es');

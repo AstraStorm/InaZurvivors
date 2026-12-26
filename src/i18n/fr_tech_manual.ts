@@ -3,6 +3,9 @@
  * review, keyed by the Spanish name like fr_tech.json. Talents (and the «¡Como el …!» ones) are here too.
  */
 export const FR_TECH_MANUAL: Record<string, string> = {
+  'Alba oscura': "Aube noire",
+  'Mangual letal': "Fléau mortel",
+  'Colapso del Cielo y la Tierra': "Effondrement du Ciel et de la Terre",
   'Acelerrelámpago': 'Éclair Accéléré', 'Acelerón': 'Accélération', 'Arrollador 2/Coz 2': 'Percée 2', 'Ataque afilado': 'Attaque Tranchante',
   'Ataque cóndor': 'Attaque du Condor', 'Ataque de las Sombras': 'Attaque des Ombres', 'Ataque sombrío': 'Attaque Sombre',
   'Avance Flamígero': 'Percée Flamboyante', 'Avance flamígero': 'Percée Flamboyante', 'Balón rodante': 'Ballon Roulant',

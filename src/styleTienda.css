@@ -1,0 +1,29 @@
+/* 3.73: the renewed shop and clan shop signs and icons, and the New Year gifts */
+.tn-art { display: block; width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 0 #0008); }
+.cl-sign { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding: 10px 16px; border-radius: 14px; background: linear-gradient(90deg, #7a1c2c, #3a1458 55%, #0a1440); box-shadow: inset 0 0 0 2px #ffc83466, inset 0 -5px 0 #0004; }
+.shop-sign { background: linear-gradient(90deg, #1c5cd0, #123c9c 55%, #0a1440); }
+.cl-sign-logo { width: 144px; height: 96px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 4px 0 #0008); }
+.cl-sign h3 { margin: 0 0 6px; font-size: 18px; color: #ffe27a; text-shadow: 2px 2px 0 #2a1400; } .cl-sign small { font-size: 8px; color: #e6eeff; line-height: 1.6; } .cl-sign .uic { width: 12px; height: 12px; }
+.cl-sec { margin: 16px 0 8px; font-weight: normal; font-size: 10px; color: #ffe27a; border-left: 4px solid #ffc834; padding-left: 8px; }
+.cl-shop2 .cl-off { background: radial-gradient(90% 60% at 50% 18%, color-mix(in srgb, var(--rc) 45%, transparent), transparent), linear-gradient(180deg, #17306e, #071233); box-shadow: inset 0 0 0 2px var(--rc), 0 6px 0 #040a24; }
+.cl-shop2 .cl-off .btn { margin-top: auto; }
+.cl-shop2 .cl-off.k-pennant .pn-prev { height: auto; width: 100%; } .cl-shop2 .cl-off.k-pennant .fr-prev { height: 88px; display: grid; place-items: center; }
+.wp3-streak { display: flex; align-items: center; gap: 8px; font-size: 9px; } .wp3-streak img, .wp3-it.eg img { width: 24px; height: 24px; image-rendering: pixelated; } .wp3-it.eg img { width: 14px; height: 14px; vertical-align: middle; }
+.wp3-streak b { font: inherit !important; color: #ffb14a !important; background: none !important; filter: none !important; } .wp3-streak small { letter-spacing: 0 !important; color: #7dff9a !important; }
+/* ---- New Year */
+.ny-screen { max-width: 1180px; margin: 0 auto; }
+.ny-hero { border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 2px #ffc834, 0 10px 26px #000a; } .ny-hero img { display: block; width: 100%; max-height: 300px; object-fit: cover; }
+.ny-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 12px 2px; } .ny-info b { font-weight: normal; font-size: 13px; color: #ffe27a; } .ny-info span { font-size: 9px; color: #ffd0d0; } .ny-info .uic { width: 12px; height: 12px; } .ny-info small { flex-basis: 100%; font-size: 8px; line-height: 1.6; color: #cfe3ff; }
+.ny-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 10px; }
+.ny-day { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 8px; border-radius: 14px; text-align: center; background: linear-gradient(180deg, #3a2478, #0a0c38); box-shadow: inset 0 0 0 2px #6c54c8, 0 6px 0 #04041c; animation: egIn .45s cubic-bezier(.2, 1.4, .4, 1) var(--d) backwards; }
+.ny-day > small { font-size: 9px; color: #ffe27a; } .ny-day > b { font-weight: normal; font-size: 8px; line-height: 1.6; color: #fff; } .ny-day em { margin-top: auto; font-style: normal; font-size: 8px; color: #bfd0f5; line-height: 1.5; } .ny-day .btn { margin-top: auto; }
+.ny-art { height: 68px; display: grid; place-items: center; }
+.ny-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; } .ny-chips i { display: inline-flex; align-items: center; gap: 3px; padding: 3px 6px; border-radius: 99px; font-style: normal; font-size: 7px; color: #fff; background: #04041c99; } .ny-chips img { width: 14px; height: 14px; object-fit: contain; image-rendering: pixelated; }
+.ny-day.due { box-shadow: inset 0 0 0 2px #ffd23f, 0 6px 0 #3a2400, 0 0 22px #ffd23f88; } .ny-day.got { filter: saturate(.55) brightness(.85); } .ny-day.got em { color: #7dff9a; }
+.ny-day.last { background: radial-gradient(100% 70% at 50% 10%, #a8302c, #4a1458 60%, #0a0c38); }
+@media (max-width: 900px) { .ny-row { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ny-day.last { grid-column: 1 / -1; } }
+@media (max-width: 480px) { .ny-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cl-sign-logo { width: 96px; height: 64px; } }
+body.lowfx .ny-day { animation: none; }
+.ny-pn { min-height: 52px; display: grid; place-items: center; margin: 6px 0; } .ny-day.last .ny-pn { min-height: 104px; }
+.cl-shop2 .cl-off.k-pennant .pn-prev { position: relative; display: block; align-self: stretch; width: auto; height: 64px; margin: 12px 0; } .cl-shop2 .cl-off.k-pennant .pn-prev .pn-ribbon { --notch: 18px; }
+.wp2-today .wp3-items { flex: 0 0 auto; justify-content: center; align-items: center; } .wp2-today .wp2-claim { justify-content: center; text-align: center; }

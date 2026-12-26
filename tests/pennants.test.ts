@@ -10,10 +10,10 @@ import { BLUELOCK_EVENT, SENDOKAI_EVENT, recordBluelockWin, recordSendokaiWin } 
 
 describe('banners', () => {
   it('fifteen: 3 shop (común, raro, épico), 2 achievements (legendario, leyenda), 10 event with one Mítico only there', () => {
-    expect(PENNANTS).toHaveLength(20); // 1.93: + 1 for the clan shop; 16.3: + 3 in the shop; 3.2: + 1 for the clan shop
-    expect(new Set(PENNANTS.map((p) => p.id)).size).toBe(20);
+    expect(PENNANTS).toHaveLength(30); // 3.73: + 10 in the shop (the New Year one comes by gift); 1.93: + 1 for the clan shop; 16.3: + 3 in the shop; 3.2: + 1 for the clan shop
+    expect(new Set(PENNANTS.map((p) => p.id)).size).toBe(30);
     expect(PENNANTS.filter((p) => p.source === 'clan').map((p) => p.id)).toEqual(['clan-cerezo', 'clan-fortaleza']);
-    expect(PENNANTS.filter((p) => p.source === 'tienda').map((p) => p.rarity)).toEqual(['comun', 'raro', 'epico', 'comun', 'raro', 'legendario']); // 16.3: ball, crimson moon, ukiyo-e
+    expect(PENNANTS.filter((p) => p.source === 'tienda').map((p) => p.rarity)).toEqual(['comun', 'raro', 'epico', 'comun', 'raro', 'legendario', 'raro', 'epico', 'legendario', 'comun', 'comun', 'raro', 'raro', 'epico', 'epico', 'legendario']); // 16.3: ball, crimson moon, ukiyo-e
     expect(PENNANTS.filter((p) => p.source === 'logro').map((p) => p.rarity)).toEqual(['legendario', 'leyenda']);
     expect(EVENT_POOL).toHaveLength(20); // ten banners + ten frames
     const myth = PENNANTS.filter((p) => p.rarity === 'mitico');
@@ -67,11 +67,11 @@ describe('banners', () => {
     expect(pullEvent({ ...s, coins: 1500 }, 1, mid, () => 0.48)![0].def.id).toBe('supernova');
   });
   it('frames: fifteen like the banners, worn apart from the banner, each Mítico at 3%', () => {
-    expect(FRAMES).toHaveLength(22); // 16.3: + 3 in the shop; 3.2: + 1 for the clan shop
+    expect(FRAMES).toHaveLength(32); // 3.73: + 10 in the shop (the New Year one comes by gift); 16.3: + 3 in the shop; 3.2: + 1 for the clan shop
     expect(FRAMES.filter((p) => p.source === 'clan').map((p) => p.id)).toEqual(['marco-cerezo', 'marco-fortaleza']);
     expect(FRAMES.filter((p) => p.source === 'sector').map((p) => p.id)).toEqual(['marco-sector-quinto', 'marco-resistencia']); // 2.2, one per side
     expect(FRAMES.every((f) => f.kind === 'marco')).toBe(true);
-    expect(FRAMES.filter((p) => p.source === 'tienda').map((p) => p.rarity)).toEqual(['comun', 'raro', 'epico', 'comun', 'raro', 'legendario']);
+    expect(FRAMES.filter((p) => p.source === 'tienda').map((p) => p.rarity)).toEqual(['comun', 'raro', 'epico', 'raro', 'epico', 'legendario', 'comun', 'comun', 'raro', 'raro', 'epico', 'epico', 'legendario', 'comun', 'raro', 'legendario']);
     const odds = eventOdds();
     expect(odds.filter((o) => o.def.rarity === 'mitico').map((o) => [o.def.id, o.pct])).toEqual([['supernova', 3], ['marco-supernova', 3]]);
     const s = newSave([], null);

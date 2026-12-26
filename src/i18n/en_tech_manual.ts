@@ -4,6 +4,9 @@
  * their Spanish name too; official dub names except where noted.
  */
 export const EN_TECH_MANUAL: Record<string, string> = {
+  'Alba oscura': "Black Dawn",
+  'Mangual letal': "Death Break",
+  'Colapso del Cielo y la Tierra': "Crack Shot",
   'Mano mágica (Ares)': 'Majin The Hand (Ares)', 'Mega Manos Mágicas': 'Mega Majin', 'Mano de Diamante': 'Diamond Hand', 'Parada de Asura': 'Majin Merge',
   'Aire en Cadena GGG': 'Triple G Strike', 'Pingüino emperador n.º 2 + Tiburón': 'Emperor Penguin No. 2 feat. Shark',
   'Acelerón': 'Speed Burst', 'Ataque afilado': 'Sharp Attack', 'Ataque cóndor': 'Condor Attack', 'Ataque sombrío': 'Shadow Attack',

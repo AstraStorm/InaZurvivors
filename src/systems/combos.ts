@@ -37,7 +37,7 @@ export interface ComboDef {
     // 2.4
     | 'trueno-primavera'
     // Ares and the ones that were missing (tecArea.ts / tecScene.ts draw them by name)
-    | 'asura' | 'espectro' | 'torre' | 'ggg' | 'jauria' | 'fenix-oscuro';
+    | 'asura' | 'espectro' | 'torre' | 'ggg' | 'jauria' | 'fenix-oscuro' | 'colapso' | 'ventisca-guiverno' | 'alba-oscura' | 'mangual';
   /** Fix 1.12: when several are learnable at once, the higher one is offered first */
   priority: number;
   source: string;
@@ -237,6 +237,20 @@ export const COMBOS: ComboDef[] = [
   { id: 'bestia-trueno', name: 'Bestia del trueno', jp: 'サンダービースト', en: 'Thunder Beast', element: 'Aire', power: 110,
     needs: [{ player: 'Thor Stoutberg', level: 3 }, { player: 'Shawn Froste', level: 5 }], cooldownMs: 7000, effect: 'bestia-trueno', priority: 7,
     source: 'Wiki de Inazuma Eleven (fandom), «Thunder Beast» (IE3, episodio 81); escena youtube Xs9O-eehI-E. Jugadores indicados por el autor.' },
+  // the tenth batch (author): both drawn by name (tecScene.ts)
+  { id: 'colapso-cielo-tierra', name: 'Colapso del Cielo y la Tierra', jp: '天崩地裂', en: 'Crack Shot', element: 'Montaña', power: 115,
+    needs: [{ player: 'Zhou Xing', level: 3 }, { player: 'Li Hao', level: 5 }], cooldownMs: 7500, effect: 'colapso', priority: 8,
+    source: 'Códice oficial de Victory Road (zukan.inazuma.jp), «Tenhou Chiretsu»: tiro combinado de la selección china, elemento Montaña. Pareja indicada por el autor. Potencia y niveles: diseño de InaZurvivors.' },
+  { id: 'ventisca-guiverno', name: 'Ventisca guiverno', jp: 'ワイバーンブリザード', en: 'Wyvern Blizzard', element: 'Aire', power: 110,
+    needs: [{ player: 'Kevin Dragonfly', level: 3 }, { player: 'Shawn Froste', level: 5 }], cooldownMs: 6500, effect: 'ventisca-guiverno', priority: 7,
+    source: 'Wiki de Inazuma Eleven (fandom), «Wyvern Blizzard»: Someoka (Kevin) y Fubuki (Shawn). Potencia y niveles: diseño de InaZurvivors.' },
+  // the eleventh batch (author): Alba oscura with the pair of the anime; Mangual letal with three of The Ogre
+  { id: 'alba-oscura', name: 'Alba oscura', jp: 'ブラックドーン', en: 'Black Dawn', element: 'Aire', power: 130,
+    needs: [{ player: 'Falco Flashman', level: 3 }, { player: 'Victor Blade', level: 5 }], cooldownMs: 8000, effect: 'alba-oscura', priority: 9,
+    source: 'Códice oficial de Victory Road (zukan.inazuma.jp), «Black Dawn»; usuarios en la wiki japonesa de Galaxy: Matatagi (Falco) y Tsurugi (Victor), episodio 41. Combinada indicada por el autor; potencia y niveles: diseño de InaZurvivors.' },
+  { id: 'mangual-letal', name: 'Mangual letal', jp: 'デスブレイク', en: 'Death Break', element: 'Fuego', power: 125,
+    needs: [{ player: 'Ichabod Stark', level: 3 }, { player: 'Escavan Malice', level: 3 }, { player: 'Mystral Callous', level: 5 }], cooldownMs: 8000, effect: 'mangual', priority: 8,
+    source: 'Códice oficial de Victory Road (zukan.inazuma.jp), «Death Break»; wiki de Inazuma Eleven: Baddap, Mistre (Mystral) y Eskaba (Escavan), de la Academia Ogro. Baddap no está en el juego: su puesto lo ocupa Ichabod Stark. Técnica indicada por el autor; potencia y niveles: diseño de InaZurvivors.' },
   { id: 'el-huracan', name: 'El huracán', jp: 'ザ・ハリケーン', en: 'The Hurricane', element: 'Aire', power: 100,
     needs: [{ player: 'Nathan Swift', level: 3 }, { player: 'Shawn Froste', level: 5 }], cooldownMs: 6500, effect: 'huracan', priority: 6,
     source: 'Wiki de Inazuma Eleven (fandom), «The Hurricane»: Kazemaru (Nathan) y Fubuki (Shawn); escena youtube af5TD_ISrSg.' },

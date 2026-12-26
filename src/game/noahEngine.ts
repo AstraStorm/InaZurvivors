@@ -14,6 +14,8 @@ import Phaser from 'phaser';
 import type { FxStyle } from './fx';
 import { sfx } from './sfx';
 import { tr } from '../i18n/i18n';
+import { sceneCharge, hasScene, sceneOf } from './tecScene';
+import { ballSize, face, tecFx } from './tecFx';
 import { NN, NOAH_ID, NOAH_TALENT, NOAH_TECH } from '../systems/noah';
 
 const AIR = 8902; // fxNavidad.ts XMAS_AIR: over the players, under the HUD
@@ -33,7 +35,7 @@ export interface NoahHost<E extends NEnemy, M extends NMember> {
   shake(intensity: number, ms: number): void;
 }
 
-interface Ball<E> { x: number; y: number; vx: number; vy: number; left: number; dmg: number; lv: number; hits: Set<E>; g: Phaser.GameObjects.Graphics; t: number; trail: { x: number; y: number }[] }
+interface Ball<E> { x: number; y: number; vx: number; vy: number; left: number; dmg: number; lv: number; hits: Set<E>; g: Phaser.GameObjects.Graphics; t: number; trail: { x: number; y: number }[]; /** its pixel art (tools/tec_fx/bola_ocaso.js) */ art?: Phaser.GameObjects.Sprite }
 interface Shard<E> { x: number; y: number; vx: number; vy: number; left: number; dmg: number; hits: Set<E>; g: Phaser.GameObjects.Graphics }
 
 /** a six-pointed snowflake (radius r) on `g` at (x, y); `lit` points in turquoise, the others dim; an orange centre when full */
@@ -96,7 +98,11 @@ export class NoahEngine<E extends NEnemy, M extends NMember> {
     // the turquoise snowflake under him as he shoots
     this.flake(m.f.x, m.f.y + 6, 22, 520, TURQ, 0.9);
     const g = this.host.scene.add.graphics({ x: ox, y: oy }).setDepth(AIR);
-    this.balls.push({ x: ox, y: oy, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, left: NN.range(lv), dmg: s.damage, lv, hits: new Set(), g, t: 0, trail: [] });
+    const esc = sceneOf('Ventisca del Ocaso'), own = hasScene(this.host.scene, esc);
+    if (own) sceneCharge(this.host.scene, esc, ox, oy, lv, 500);
+    const art = own && esc ? tecFx.play(this.host.scene, esc.ball, ox, oy, AIR) ?? undefined : undefined;
+    if (art && esc) face(art, ang).setScale(ballSize(esc.size + lv * esc.grow));
+    this.balls.push({ x: ox, y: oy, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, left: NN.range(lv), dmg: s.damage, lv, hits: new Set(), g, t: 0, trail: [], art });
     sfx('kick');
     return cooldownMs;
   }
@@ -124,7 +130,7 @@ export class NoahEngine<E extends NEnemy, M extends NMember> {
       this.drawBall(b);
       if (b.left <= 0) this.burst(b);
     }
-    this.balls = this.balls.filter((b) => { if (b.left > 0) return true; b.g.destroy(); return false; });
+    this.balls = this.balls.filter((b) => { if (b.left > 0) return true; b.g.destroy(); b.art?.destroy(); return false; });
     for (const s of this.shards) {
       s.x += s.vx * sec; s.y += s.vy * sec; s.left -= Math.hypot(s.vx, s.vy) * sec;
       for (const e of this.host.enemies()) {
@@ -198,6 +204,7 @@ export class NoahEngine<E extends NEnemy, M extends NMember> {
   }
   /** the ball: ice with orange cracks, a turquoise and an orange trail */
   private drawBall(b: Ball<E>) {
+    if (b.art) { b.art.setPosition(b.x, b.y); return; }
     const g = b.g.clear().setPosition(0, 0);
     for (const [k, col] of [[0, TURQ], [1, ORANGE]] as const) {
       for (let i = 1; i < b.trail.length; i++) {
@@ -218,6 +225,7 @@ export class NoahEngine<E extends NEnemy, M extends NMember> {
   state() { return { charges: this.charged.size, balls: this.balls.length, shards: this.shards.length, procs: { ...this.procs } }; }
   destroy() {
     for (const x of [...this.balls, ...this.shards, ...this.fx]) x.g.destroy();
+    for (const b of this.balls) b.art?.destroy();
     this.balls = []; this.shards = []; this.fx = []; this.charged.clear(); this.lastHit.clear(); this.seen.clear();
   }
 }

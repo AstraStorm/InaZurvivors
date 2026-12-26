@@ -50,6 +50,21 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.73 (author): three batches of drawings (tecScene, tecArea, tecDribble), the shop's banners and frames, New Year gifts (anoNuevoLogin.ts)
+  {
+    version: '3.73', date: '2026-12-26',
+    title: tr("InaZurvivors 3.73 — Feliz 2027"),
+    tagline: tr("Regalos de Año Nuevo, más de cien técnicas redibujadas y tienda renovada"),
+    intro: tr("Despide el año con un regalo al día, muchas técnicas con su propio dibujo, cuatro combinadas nuevas y banners y marcos para estrenar."),
+    features: [
+      { icon: '🎁', title: tr("Regalos de Año Nuevo"), text: tr("Siete regalos, uno más cada día hasta el 1 de enero. Si te saltas un día no lo pierdes: te espera hasta que acabe el evento. Los dos últimos traen el Banner 2027 y el Marco 2027.") },
+      { icon: '🎨', title: tr("Más de cien técnicas redibujadas"), text: tr("Tiros, paradas, defensas, regates y combinadas estrenan dibujo en pixel art, y Tormenta estelar ya es la de Ozrock. El daño y el alcance no cambian.") },
+      { icon: '🤝', title: tr("Cuatro combinadas nuevas"), text: tr("Colapso del Cielo y la Tierra, Ventisca guiverno, Alba oscura y Mangual letal.") },
+      { icon: '🖼️', title: tr("Diez banners y diez marcos nuevos"), text: tr("Selva, golosinas, arcade, desierto, aurora, dragón, samurái, arrecife, paraíso y galaxia. Los que ya había, y los del clan, también están redibujados.") },
+      { icon: '🔥', title: tr("Racha del Pase semanal"), text: tr("Mejores premios y fichas extra por entrar varios días seguidos: hasta 50 más al día.") },
+    ],
+    start: [],
+  },
   // 3.72 (author): no see-through when many moves meet, and the drawings along a dash keep their height (tecDribble.ts PATH_H)
   {
     version: '3.72', date: '2026-12-26',

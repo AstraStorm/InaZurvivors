@@ -2297,6 +2297,8 @@ export class ArenaScene extends Phaser.Scene {
       sfx('whoosh');
       m.f.hop(this, 16, SHELLBIT_CHARGE * 0.7);
       const bx = target.pos.x, by = target.pos.y - 10;
+      const esc = sceneOf(t.name), own = hasScene(this, esc); // tecScene.ts: the same scene in pixel art; the blows and their times are these
+      if (own) sceneCharge(this, esc, ox, oy, lv, SHELLBIT_CHARGE, 820); // the seven lights join just as the ray leaves
       shellbitBurst(this, ox, oy, bx, by, size,
         others.map((e) => ({ x: e.pos.x, y: e.pos.y - 10, hit: () => { if (!e.dead) this.hit(e, s.damage * 0.33, 0, 0, 'energia', true); } })),
         () => {
@@ -2306,7 +2308,7 @@ export class ArenaScene extends Phaser.Scene {
             const d = Math.hypot(e.pos.x - bx, e.pos.y - 10 - by);
             if (d < r + e.radius) this.hit(e, s.damage, (e.pos.x - bx) / (d || 1) * 120, (e.pos.y - by) / (d || 1) * 120, 'energia', true);
           }
-        });
+        }, own ? () => tecFx.play(this, esc.ball, ox, oy - size * 1.1, 8902)?.setRotation(Math.atan2(by - oy + size * 1.1, bx - ox)).setScale(ballSize(size / 24)) ?? null : undefined);
       used();
       m.cds[i] = s.cooldownMs;
       m.maxCd[i] = m.cds[i];
@@ -2562,7 +2564,7 @@ export class ArenaScene extends Phaser.Scene {
         if (!target) { m.cds[i] = 200; return; }
         const hx = target.pos.x, hy = target.pos.y - 10;
         cx = hx; cy = hy;
-        if (!around(this, 'agujero', hx, hy + 6, Math.min(1.5, s.radius / 60) * (big ? 1.15 : 1), 1100, 20)) this.fx.blackHole(hx, hy, s.radius, lv, 900, big);
+        if (!around(this, 'olvido', hx, hy + 6, Math.min(1.5, s.radius / 60) * (big ? 1.15 : 1), 1100, 20)) this.fx.blackHole(hx, hy, s.radius, lv, 900, big);
         this.shots = this.shots.filter((b) => {
           if (Math.hypot(b.x - hx, b.y - hy) >= s.radius * 1.4) return true;
           this.tweens.add({ targets: b.img, x: hx, y: hy, scale: 0, duration: 260, ease: 'Cubic.easeIn', onComplete: () => b.img.destroy() });
@@ -2624,6 +2626,9 @@ export class ArenaScene extends Phaser.Scene {
         this.fx.magicHand(ox, oy, lv, tint);
         if (tecFx.has(this, majinOf(tint?.main))) push = MAJIN_PUSH;
         else this.fx.ring(ox, oy, s.radius, tint?.main ?? 0xb36bff, 420, 2);
+      } else if (vrfxOf(t.name) && !ownHand(t.name) && areaOf(t.name) && drawArea(this, areaOf(t.name)!, ox, oy + 8, s.radius, this.heading, c1)) {
+        // 3.73: their pixel art (tecArea.ts) goes before the older drawing
+        this.fx.ring(ox, oy, s.radius, 0xffe27a, 480, 2);
       } else if (vrfxOf(t.name)) {
         // 3.4: Gracia Glacial, Barrera de cristal, Deflectores divinos, Parada Celestial, Mano Omega (fxVictory.ts)
         vrArea(this, vrfxOf(t.name)!, ox, oy, s.radius, lv, this.enemies.filter((e) => !e.dead && Math.hypot(e.pos.x - ox, e.pos.y - oy) < s.radius).map((e) => ({ x: e.pos.x, y: e.pos.y - 10 })));
@@ -2820,7 +2825,8 @@ export class ArenaScene extends Phaser.Scene {
       }
       if (def.effect === 'campo') { // 1.91 (author): Campo de fuerza is a blow over the area round Jude and Caleb, not a shot
         const R = 110 + level * 8;
-        killerFieldsBlast(this, mx, my + 10, 4 + level, R);
+        if (fit(this, 'campo_onda', mx, my + 10, BEHIND, 1, 950)) this.fx.ring(mx, my + 10, R, c1, 420, 2); // under the same top size as the rest (author); the ring says how far it hits
+        else killerFieldsBlast(this, mx, my + 10, 4 + level, R);
         for (const e of this.enemies) {
           if (e.dead) continue;
           const d = Math.hypot(e.pos.x - mx, (e.pos.y - 10 - my) / 0.6); // the field is drawn flattened on the pitch

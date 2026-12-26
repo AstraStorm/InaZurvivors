@@ -10,6 +10,43 @@ type S = Phaser.Scene;
 type Place = 'behind' | 'around' | 'front' | 'floor' | 'fist' | 'aim';
 interface Area { n: TecFxName; at: Place; /** the move's own colour over its white light */ tint?: boolean; /** a colour that is always the same */ color?: number; /** half its width in the sheet, to fit the reach */ half: number; ms: number }
 const RULES: [RegExp, Area][] = [
+  // the twelfth batch
+  [/^(escudo protector|table-turner)$/i, { n: 'escudo_tierra', at: 'behind', half: 90, ms: 1200 }],
+  [/^(combusti[oó]n|burnout)$/i, { n: 'combustion', at: 'behind', half: 92, ms: 1140 }],
+  [/^(muralla de escudos|safety first)$/i, { n: 'muro_antidist', at: 'behind', half: 98, ms: 1180 }],
+  [/^(salto del cisne|swan dive)$/i, { n: 'salto_cisne', at: 'behind', half: 92, ms: 1140 }],
+  [/^(parada ardiente|combustion catch)$/i, { n: 'parada_ard', at: 'behind', half: 92, ms: 1100 }],
+  [/^(campo de fuerza|field of force)$/i, { n: 'campo_fuerza', at: 'behind', half: 92, ms: 1140 }],
+  [/^(deslizamiento( de porter[ií]a)?|sliding goal)$/i, { n: 'desliza_port', at: 'behind', half: 84, ms: 1140 }],
+  [/^(repulsi[oó]n|rejection)$/i, { n: 'repulsion', at: 'behind', half: 92, ms: 1100 }],
+  [/^(parada de capoeira|capoeira grab)$/i, { n: 'capoeira', at: 'around', half: 76, ms: 1140 }],
+  [/^(aguij[oó]n|the stinger)$/i, { n: 'aguijon_par', at: 'aim', half: 128, ms: 920 }],
+  [/^(muro dimensional|temporal wall)$/i, { n: 'muro_dimen', at: 'behind', half: 92, ms: 1280 }],
+  [/^(guardia del coliseo|colosseum guard)$/i, { n: 'coliseo', at: 'behind', half: 95, ms: 1240 }],
+  [/^(superpeonza)$/i, { n: 'superpeonza', at: 'around', half: 80, ms: 1100 }],
+  [/^(vendimia)$/i, { n: 'vendimia', at: 'around', half: 80, ms: 1140 }],
+  [/^(zona de seguridad)$/i, { n: 'zona_segura', at: 'around', half: 84, ms: 1140 }],
+  [/^(giro supremo|supreme spin)$/i, { n: 'giro_supremo', at: 'around', half: 84, ms: 1140 }],
+  [/^(cometa)$/i, { n: 'cometa_def', at: 'around', half: 76, ms: 1060 }],
+  [/^(voltereta circense|circus block)$/i, { n: 'circense', at: 'around', half: 80, ms: 1100 }],
+  [/^(copia y corta|copy cut)$/i, { n: 'copia', at: 'around', half: 62, ms: 1100 }],
+  [/^(coleccionista de cartas|card shark)$/i, { n: 'cartas_def', at: 'around', half: 76, ms: 1100 }],
+  [/^(emboscada defensiva|no escape)$/i, { n: 'emboscada', at: 'behind', half: 98, ms: 1200 }],
+  [/^(presa de zarcillo|bindweed)$/i, { n: 'zarcillo', at: 'around', half: 80, ms: 1200 }],
+  // the eleventh batch
+  [/^(destrozataladros|drill smasher)$/i, { n: 'destrozataladros', at: 'aim', half: 128, ms: 960 }],
+  [/^(mano espiritual|soul hand)$/i, { n: 'mano_espiritual', at: 'behind', half: 86, ms: 1220 }],
+  [/^(agujero de gusano|wormhole)$/i, { n: 'agujero_gusano', at: 'behind', half: 80, ms: 1200 }],
+  [/^(abrazo del oso|ursa binder)$/i, { n: 'abrazo_oso', at: 'behind', half: 84, ms: 1200 }],
+  // the tenth batch
+  [/^(escudo de fuerza|force shield)$/i, { n: 'escudo_fuerza', at: 'behind', half: 84, ms: 1080 }],
+  [/^(barrera de cristal|crystal barrier)$/i, { n: 'barrera_cristal', at: 'behind', half: 78, ms: 1140 }],
+  [/^(cortina aurora|aurora curtain)$/i, { n: 'cortina_aurora', at: 'behind', half: 92, ms: 1180 }],
+  [/^(campo de fuerza defensivo|shot pocket)$/i, { n: 'campo_defensivo', at: 'behind', half: 84, ms: 1140 }],
+  [/^(zona sagrada|holy zone)$/i, { n: 'zona_sagrada', at: 'behind', half: 86, ms: 1180 }],
+  [/^(robo fant[aá]stico|wonder trap)$/i, { n: 'robo_fantastico', at: 'aim', half: 150, ms: 860 }],
+  [/^(zona perimetral|profile zone)$/i, { n: 'zona_perimetral', at: 'around', half: 88, ms: 1160 }],
+  [/^(juego de piernas|footwork)$/i, { n: 'juego_piernas', at: 'aim', half: 140, ms: 900 }],
   // the ninth batch
   [/^(mano m[aá]gica \(ares\))$/i, { n: 'majin_ares', at: 'behind', half: 86, ms: 1080 }],
   [/^(mega manos m[aá]gicas|mega majin)$/i, { n: 'mega_manos', at: 'behind', half: 98, ms: 1120 }],
@@ -24,7 +61,7 @@ const RULES: [RegExp, Area][] = [
   [/^(gran se[ií]smo|mega ?quake)$/i, { n: 'gran_seismo', at: 'floor', half: 92, ms: 1050 }],
   [/^(gracia glacial)$/i, { n: 'gracia_hielo', at: 'behind', half: 84, ms: 1100 }],
   [/^(deflectores divinos)$/i, { n: 'garra_divina', at: 'behind', half: 84, ms: 1050 }],
-  [/^(parada celestial|abrazo del oso)$/i, { n: 'abrazo', at: 'behind', half: 80, ms: 1100 }],
+  [/^(parada celestial)$/i, { n: 'abrazo', at: 'behind', half: 80, ms: 1100 }],
   [/^(f[oó]rmula de bloqueo)$/i, { n: 'formula', at: 'behind', half: 80, ms: 1050 }],
   [/^(entrada rodante|rolling slide)$/i, { n: 'peonza_suelo', at: 'aim', half: 122, ms: 860 }],
   [/^(anillos de artemisa|force shield)$/i, { n: 'anillos', at: 'behind', half: 84, ms: 1050 }],
@@ -55,7 +92,6 @@ const RULES: [RegExp, Area][] = [
   [/^(cicl[oó]n oscuro)$/i, { n: 'tifon', at: 'around', color: 0x8a5cf0, half: 62, ms: 940 }],
   // GO, Ares, Orion and Victory Road
   [/^mirada ladrona$/i, { n: 'visor', at: 'behind', half: 86, ms: 1000 }],
-  [/^abrazo del oso$/i, { n: 'zarpa_osa', at: 'around', half: 70, ms: 960 }],
   [/^(mano omega|omega hand|omega the hand)$/i, { n: 'omega', at: 'behind', half: 74, ms: 1250 }],
   [/^(rayo de pu[ñn]o|fist beam)$/i, { n: 'rayo_puno', at: 'aim', half: 120, ms: 950 }],
   [/^(recepci[oó]n negativa|negative feedback)$/i, { n: 'negativo', at: 'behind', half: 76, ms: 1000 }],
@@ -139,8 +175,8 @@ const RULES: [RegExp, Area][] = [
   [/^despeje|rechace de fuego|contragolpe|golpe abrasador|rompetiros|destrozataladros|cabezoner[ií]a|bombazo/i, { n: 'puno', at: 'fist', tint: true, half: 40, ms: 420 }],
   [/combusti[oó]n|parada ardiente|atajo tornado/i, { n: 'llamas', at: 'around', half: 48, ms: 800 }],
 ];
-/** Muro dimensional is a hand of its own and «El Olvido» its own hole; everything else, by name */
-export const areaOf = (name: string): Area | null => (/dimensi/i.test(name) && !/salto/i.test(name) ? null : RULES.find(([r]) => r.test(name.normalize('NFC').trim()))?.[1] ?? null);
+/** Mano ultradimensional is a hand of its own and «El Olvido» its own hole; everything else, by name */
+export const areaOf = (name: string): Area | null => (/dimensi/i.test(name) && !/salto|^(muro dimensional|temporal wall)$/i.test(name) ? null : RULES.find(([r]) => r.test(name.normalize('NFC').trim()))?.[1] ?? null);
 
 /** draws it for a reach `r` at the feet (x, y), looking at `ang`; false when its sheet is not loaded and the old drawing has to do */
 /** all of them play this much slower than drawn: at 1 they were over before the eye found them */
@@ -173,6 +209,6 @@ export function drawArea(scene: S, a: Area, x: number, y: number, r: number, ang
   return true;
 }
 /** hands and fists with a scene of their own: the family drawing of fxTech.ts steps aside for them */
-export const ownHand = (name: string): boolean => ['omega', 'rayo_puno', 'puno_arena', 'cohete', 'infinitas', 'punos_cohete', 'manos_rojas', 'brazo_ext'].includes(areaOf(name)?.n ?? '');
+export const ownHand = (name: string): boolean => ['omega', 'rayo_puno', 'puno_arena', 'cohete', 'infinitas', 'punos_cohete', 'manos_rojas', 'brazo_ext', 'mano_espiritual'].includes(areaOf(name)?.n ?? '');
 /** the giants of Ares: ms from the cast to their blow, or 0 when the move is not one of them */
 export const giantBlow = (name: string): number => ({ majin_ares: 470, mega_manos: 510, ultra_manos: 690, mano_diamante: 470 } as Record<string, number>)[areaOf(name)?.n ?? ''] ?? 0;

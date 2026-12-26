@@ -7,6 +7,75 @@ import { BEHIND, fit, GIANT_ALPHA, rider, tecFx, type TecFxName } from './tecFx'
 
 interface Scene2 { charge: TecFxName; ball: TecFxName; /** a burst of its own where the ball ends */ end?: TecFxName; /** the ball sheet's size at level 1, and how much each level adds */ size: number; grow: number }
 const RULES: [RegExp, Scene2][] = [
+  // the twelfth batch
+  [/^(salto incandescente|jumping jack)$/i, { charge: 'salto_inc', ball: 'bola_salto_inc', size: 0.78, grow: 0.045 }],
+  [/^(estrella oscura|dark energy star)$/i, { charge: 'estrella_osc', ball: 'bola_estrella_osc', size: 0.78, grow: 0.045 }],
+  [/^(tiro rotativo|spin meister)$/i, { charge: 'rotativo', ball: 'bola_rotativo', size: 0.78, grow: 0.045 }],
+  [/^(bomba acrob[aá]tica|acrobat bomber)$/i, { charge: 'bomba_acro', ball: 'bola_acro', size: 0.78, grow: 0.045 }],
+  [/^(tri[aá]ngulo z|triangle z)$/i, { charge: 'triangulo_z', ball: 'bola_triangulo_z', size: 0.78, grow: 0.045 }],
+  [/^(remate rebotado|bouncing bunny)$/i, { charge: 'conejo', ball: 'bola_conejo', size: 0.78, grow: 0.045 }],
+  [/^(furia de los elementos|elemental destroyer)$/i, { charge: 'elementos', ball: 'bola_elementos', size: 0.78, grow: 0.045 }],
+  [/^(cabezazo catapulta|driving header)$/i, { charge: 'catapulta', ball: 'bola_catapulta', size: 0.78, grow: 0.045 }],
+  [/^(fuego r[aá]pido|rapid fire)$/i, { charge: 'fuego_rapido', ball: 'bola_fuego_rapido', size: 0.78, grow: 0.045 }],
+  [/^(golpe cataclismo|disaster strike)$/i, { charge: 'golpe_catac', ball: 'bola_golpe_catac', size: 0.78, grow: 0.045 }],
+  [/^(tiro vendaval|zephyr shot)$/i, { charge: 'tiro_vendaval', ball: 'bola_tiro_vendaval', size: 0.78, grow: 0.045 }],
+  [/^(colmillo retorcido|fangtasmagoria)$/i, { charge: 'colmillo', ball: 'bola_colmillo', size: 0.78, grow: 0.045 }],
+  [/^(roca volc[aá]nica|volcanic rock)$/i, { charge: 'roca_volc', ball: 'bola_roca_volc', size: 0.78, grow: 0.045 }],
+  [/^(bal[oó]n de petr[oó]leo|gusher crusher)$/i, { charge: 'petroleo', ball: 'bola_petroleo', size: 0.78, grow: 0.045 }],
+  [/^(pentagrama|fortissimo foot)$/i, { charge: 'pentagrama', ball: 'bola_pentagrama', size: 0.78, grow: 0.045 }],
+  [/^(misil arenoso|sandwinder)$/i, { charge: 'misil_arena', ball: 'bola_misil_arena', size: 0.78, grow: 0.045 }],
+  [/^(pase cruzado)$/i, { charge: 'pase_cruz', ball: 'bola_pase_cruz', size: 0.78, grow: 0.045 }],
+  [/^(remate en v)$/i, { charge: 'remate_v', ball: 'bola_remate_v', size: 0.78, grow: 0.045 }],
+  [/^(tiro gal[aá]ctico|the galaxy)$/i, { charge: 'galactico', ball: 'bola_galactico', size: 0.78, grow: 0.045 }],
+  [/^(neo tiro gal[aá]ctico|neo galaxy)$/i, { charge: 'neo_galactico', ball: 'bola_neo_galactico', size: 0.78, grow: 0.045 }],
+  [/^(s[uú]per rel[aá]mpago|inazuma[- ]1)$/i, { charge: 'super_relamp', ball: 'bola_super_relamp', size: 0.84, grow: 0.045 }],
+  [/^(tornado direcci[oó]n triple|fire tornado tc)$/i, { charge: 'tornado_tc', ball: 'bola_tornado_tc', size: 0.84, grow: 0.045 }],
+  [/^(ventisca triple|triple blizzard)$/i, { charge: 'ventisca_triple', ball: 'bola_ventisca_triple', size: 0.84, grow: 0.045 }],
+  [/^(gran explosi[oó]n|great blaster)$/i, { charge: 'gran_explosion', ball: 'bola_gran_explosion', size: 0.84, grow: 0.045 }],
+  [/^(tormenta del tigre|tiger storm)$/i, { charge: 'tormenta_tigre', ball: 'bola_tormenta_tigre', size: 0.84, grow: 0.045 }],
+  [/^(bestia del trueno|thunder beast)$/i, { charge: 'bestia_trueno', ball: 'bola_bestia_trueno', size: 0.84, grow: 0.045 }],
+  [/^(tiro a reacci[oó]n|jet stream)$/i, { charge: 'reaccion', ball: 'bola_reaccion', size: 0.84, grow: 0.045 }],
+  [/^(triple amenaza|triple threat)$/i, { charge: 'amenaza', ball: 'bola_amenaza', size: 0.84, grow: 0.045 }],
+  [/^(trueno de primavera|spring thunderclap)$/i, { charge: 'trueno_prim', ball: 'bola_trueno_prim', size: 0.84, grow: 0.045 }],
+  [/^(campo de fuerza|killer fields)$/i, { charge: 'campo_killer', ball: 'campo_onda', size: 0.84, grow: 0.045 }], // no shot (author): 'campo_onda' is its burst on the pitch
+  [/^bal[oó]n rodante$/i, { charge: 'corredor', ball: 'bola_corredora', size: 0.7, grow: 0.045 }],
+  // the eleventh batch
+  [/^(alba oscura|black dawn)$/i, { charge: 'alba_oscura', ball: 'bola_alba', size: 0.84, grow: 0.045 }],
+  [/^(mangual letal|death break)$/i, { charge: 'mangual', ball: 'bola_mangual', size: 0.86, grow: 0.045 }],
+  [/^(disparo inocente|divine drive|innocent drive)$/i, { charge: 'inocente', ball: 'bola_inocente', size: 0.8, grow: 0.045 }],
+  [/^(v[ií]bora (cruzada )?de ori[oó]n|orion.s shade|orion cross viper)$/i, { charge: 'vibora', ball: 'bola_vibora', size: 0.8, grow: 0.045 }],
+  [/^(tiro sobrenatural|supernatural strike|devil burst)$/i, { charge: 'sobrenatural', ball: 'bola_sobrenatural', size: 0.78, grow: 0.045 }],
+  [/^(proyectil letal|doomsword slash|death sword)$/i, { charge: 'proyectil', ball: 'bola_proyectil', size: 0.76, grow: 0.045 }],
+  [/^(aguij[oó]n letal|doom dive drive|death drop)$/i, { charge: 'aguijon_letal', ball: 'bola_aguijon_letal', size: 0.76, grow: 0.045 }],
+  [/^(viento celestial|holy roller|god wind)$/i, { charge: 'viento_celestial', ball: 'bola_viento_celestial', size: 0.8, grow: 0.045 }],
+  [/^(tormenta, tornado, hurac[aá]n|typhoon, tornado, hurricane!?)$/i, { charge: 'tormenta_triple', ball: 'bola_tormenta_triple', size: 0.8, grow: 0.045 }],
+  [/^(furia de oso|ursa rager)$/i, { charge: 'furia_oso', ball: 'bola_furia_oso', size: 0.78, grow: 0.045 }],
+  [/^(ventisca del ocaso)$/i, { charge: 'ocaso', ball: 'bola_ocaso', size: 0.8, grow: 0.045 }],
+  [/^(la aurora|the birth)$/i, { charge: 'aurora_nace', ball: 'bola_aurora_nace', size: 0.82, grow: 0.045 }],
+  [/^(tornado (de fuego dd|direcci[oó]n doble)|fire tornado dd)$/i, { charge: 'tornado_dd', ball: 'bola_tornado_dd', end: 'explosion', size: 0.84, grow: 0.045 }],
+  [/^(combo c[oó]smico|cosmic blaster)$/i, { charge: 'combo_cosmico', ball: 'bola_combo_cosmico', size: 0.82, grow: 0.045 }],
+  [/^(impulso del equipo definitivo|ultimate eleven assault)$/i, { charge: 'equipo_def', ball: 'bola_equipo_def', size: 0.86, grow: 0.045 }],
+  [/^([uú]ltimo recurso:? (Σ|σ|sigma)|last resort (Σ|σ))$/i, { charge: 'ultimo_sigma', ball: 'bola_ultimo_sigma', size: 0.88, grow: 0.045 }],
+  [/^([uú]ltimo recurso:? d(rag[oó]n)?|last resort d)$/i, { charge: 'ultimo_dragon', ball: 'bola_ultimo_dragon', size: 0.88, grow: 0.045 }],
+  // the tenth batch
+  [/^(katana crisantemo|chrysanthemum katana)$/i, { charge: 'kiku', ball: 'bola_kiku', size: 0.8, grow: 0.045 }],
+  [/^(cabezazo yo-?y[oó]|gyro head)$/i, { charge: 'yoyo_cabeza', ball: 'bola_yoyo_cabeza', size: 0.75, grow: 0.045 }],
+  [/^(superbal[oó]n rodante|run ball run)$/i, { charge: 'corredor', ball: 'bola_corredora', size: 0.75, grow: 0.045 }],
+  [/^(cascabel|sidewinder)$/i, { charge: 'cascabel', ball: 'bola_cascabel', size: 0.8, grow: 0.045 }],
+  [/^(trayectoria perfecta|optimal trajectory)$/i, { charge: 'trayectoria', ball: 'bola_exacta', size: 0.75, grow: 0.045 }],
+  [/^(rapto divino|teleport shot)$/i, { charge: 'rapto', ball: 'bola_rapto', size: 0.78, grow: 0.045 }],
+  [/^(remate combinado|twin boost)$/i, { charge: 'gemelo', ball: 'bola_gemela', end: 'explosion', size: 0.78, grow: 0.045 }],
+  [/^(lanza n[oó]rdica( congelada)?|northern impact)$/i, { charge: 'nordica', ball: 'bola_nordica', size: 0.84, grow: 0.045 }],
+  [/^(frente fr[ií]o|cold front)$/i, { charge: 'frente_frio', ball: 'bola_frente', size: 0.84, grow: 0.045 }],
+  [/^(colapso del cielo y la tierra|crack shot)$/i, { charge: 'colapso', ball: 'bola_colapso', end: 'colapso_fin', size: 0.86, grow: 0.045 }],
+  [/^(ventisca guiverno|wyvern blizzard)$/i, { charge: 'ventisca_guiverno', ball: 'bola_guiverno_hielo', size: 0.84, grow: 0.045 }],
+  [/^((el )?hurac[aá]n|the hurricane)$/i, { charge: 'huracan', ball: 'bola_huracan', size: 0.82, grow: 0.045 }],
+  [/^(tornado drag[oó]n|dragon tornado)$/i, { charge: 'tornado_dragon', ball: 'bola_tornado_dragon', end: 'explosion', size: 0.86, grow: 0.045 }],
+  [/^(ventisca de fuego|fire blizzard)$/i, { charge: 'ventisca_fuego', ball: 'bola_ventisca_fuego', end: 'explosion', size: 0.86, grow: 0.045 }],
+  [/^(aullido de lic[aá]ntropo|werewolf howl)$/i, { charge: 'licantropo', ball: 'bola_licantropo', end: 'explosion', size: 0.82, grow: 0.045 }],
+  [/^(escena nocturna|nocturne)$/i, { charge: 'monstruos', ball: 'bola_monstruos', size: 0.86, grow: 0.045 }],
+  [/^(ca[ñn]onazo de fragmentos|shell burst)$/i, { charge: 'fragmentos', ball: 'bola_fragmentos', size: 0.8, grow: 0.045 }],
+  [/^(destructor planetario|planet destroyer)$/i, { charge: 'destructor_planeta', ball: 'bola_destructor', end: 'explosion', size: 0.78, grow: 0.045 }],
   // the ninth batch: Fuego total and supremo, the moves of the ten rogues, Ares and Orion
   [/^(ping[uü]ino emperador (n\.? ?[ºo°]\.? ?)?3|emperor penguin (no\. ?)?3)$/i, { charge: 'portal_pinguino', ball: 'ping_purple', size: 0.62, grow: 0.045 }],
   [/^(f[eé]nix oscuro|dark phoenix)$/i, { charge: 'fenix_sombra', ball: 'fenix_oscuro', size: 0.6, grow: 0.045 }],
@@ -27,7 +96,7 @@ const RULES: [RegExp, Scene2][] = [
   [/^(lanza real|royal lancer)$/i, { charge: 'lanza_real', ball: 'bola_lanza_real', size: 0.8, grow: 0.045 }],
   [/^(ave goleadora)$/i, { charge: 'gaviota', ball: 'bola_gaviota', size: 0.8, grow: 0.045 }],
   [/^(limonada de fuego( ascendente)?|fire lemonade.*)$/i, { charge: 'limonada', ball: 'bola_limonada', end: 'explosion', size: 0.78, grow: 0.045 }],
-  [/^(tormenta estelar|radiation storm)$/i, { charge: 'tormenta_estelar', ball: 'bola_tormenta_estelar', end: 'explosion', size: 0.78, grow: 0.045 }],
+  [/^(tormenta estelar|radiation storm)$/i, { charge: 'tormenta_estelar', ball: 'bola_tormenta_estelar', end: 'estelar_fin', size: 0.78, grow: 0.045 }],
   [/^(centrifugaci[oó]n brutal|spectre magna)$/i, { charge: 'centrifugo', ball: 'bola_centrifuga', size: 0.8, grow: 0.045 }],
   [/^(zigzag veloz|zigzag flash)$/i, { charge: 'zigzag_veloz', ball: 'bola_destello', size: 0.72, grow: 0.045 }],
   [/^(sapo ninja|ninja toad)$/i, { charge: 'sapo', ball: 'bola_tifon', size: 0.7, grow: 0.045 }],
@@ -131,8 +200,8 @@ const RULES: [RegExp, Scene2][] = [
   [/^(torre de pisa)$/i, { charge: 'pisa', ball: 'bola_cien', size: 0.75, grow: 0.045 }],
   [/^(engranajes aceleradores)$/i, { charge: 'engranajes', ball: 'bola_rueda', size: 0.72, grow: 0.045 }],
   [/^(habichuelas m[aá]gicas)$/i, { charge: 'habichuela', ball: 'bola_selva', size: 0.75, grow: 0.045 }],
-  [/^(aguijones escarlata|aguij[oó]n letal)$/i, { charge: 'aguijones', ball: 'bola_aguijon', size: 0.75, grow: 0.045 }],
-  [/^([uú]ltimo recurso( d)?|last resort)$/i, { charge: 'ultimo', ball: 'bola_ultima', size: 0.78, grow: 0.045 }],
+  [/^(aguijones escarlata)$/i, { charge: 'aguijones', ball: 'bola_aguijon', size: 0.75, grow: 0.045 }],
+  [/^([uú]ltimo recurso|last resort)$/i, { charge: 'ultimo', ball: 'bola_ultima', size: 0.78, grow: 0.045 }],
   [/^(disparo valiente|brave shot)$/i, { charge: 'valiente', ball: 'bola_valiente', size: 0.76, grow: 0.045 }],
   [/^(fuego total|grand fire)$/i, { charge: 'brasa_total', ball: 'bola_brasa', size: 0.72, grow: 0.045 }],
   [/^(remate drag[oó]n|dragon crash)$/i, { charge: 'dragon_crash', ball: 'bola_crash', size: 0.72, grow: 0.045 }],
@@ -158,8 +227,8 @@ export const sceneOf = (name: string): Scene2 | null => APART.test(name.trim()) 
 /** the scene's own drawing is ready: the old one has to stay out */
 export const hasScene = (scene: Phaser.Scene, s: Scene2 | null): s is Scene2 => !!s && tecFx.has(scene, s.charge) && tecFx.has(scene, s.ball);
 /** the wind-up is short: the scene goes on behind them after the ball has left, or nobody would see it */
-export function sceneCharge(scene: Phaser.Scene, s: Scene2, x: number, y: number, lv: number, ms: number) {
-  fit(scene, s.charge, x, y + 10, BEHIND, 0.86 + lv * 0.025, Math.max(ms + 220, 1250))?.setAlpha(GIANT_ALPHA + 0.08);
+export function sceneCharge(scene: Phaser.Scene, s: Scene2, x: number, y: number, lv: number, ms: number, total = Math.max(ms + 220, 1250)) {
+  fit(scene, s.charge, x, y + 10, BEHIND, 0.86 + lv * 0.025, total)?.setAlpha(GIANT_ALPHA + 0.08);
 }
 export const sceneBall = (scene: Phaser.Scene, s: Scene2, ball: Phaser.GameObjects.Image, lv: number, k = 1) => rider(scene, s.ball, ball, (s.size + lv * s.grow) * k, 0, s.end);
 /** Haizaki's shots bring penguins of their own: the flock of fxNature.ts stays out */

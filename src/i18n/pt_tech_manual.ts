@@ -4,6 +4,9 @@
  * where a family has one (Mão Fantasma, Zona Mortal, Furacão de Fogo…). Talents are here too.
  */
 export const PT_TECH_MANUAL: Record<string, string> = {
+  'Alba oscura': "Alvorada negra",
+  'Mangual letal': "Mangual letal",
+  'Colapso del Cielo y la Tierra': "Colapso do Céu e da Terra",
   'A todo vapor': 'A Todo Vapor', 'Abrazo del Oso': 'Abraço do Urso', 'Acelerrelámpago': 'Relâmpago Acelerado', 'Acelerón': 'Arrancada Veloz',
   'Acorde Difuso': 'Acorde Difuso', 'Acrobacia Robótica': 'Acrobacia Robótica', 'Aguijones escarlata': 'Ferrões Escarlates', 'Aguijón': 'Ferrão',
   'Aguijón letal': 'Ferrão Letal', 'Agujero Blanco': 'Buraco Branco', 'Agujero Negro': 'Buraco Negro', 'Agujero de Gusano': 'Buraco de Minhoca',

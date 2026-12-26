@@ -4,6 +4,9 @@
  * where a family has one (Mano di Luce, Zona Micidiale, Tornado di Fuoco…). Talents are here too.
  */
 export const IT_TECH_MANUAL: Record<string, string> = {
+  'Alba oscura': "Alba oscura",
+  'Mangual letal': "Mazza letale",
+  'Colapso del Cielo y la Tierra': "Collasso del Cielo e della Terra",
   // techniques
   'Abrazo del Oso': 'Abbraccio dell\'Orso', 'Acelerón': 'Scatto Improvviso', 'Acorde Difuso': 'Accordo Diffuso', 'Acrobacia Robótica': 'Acrobazia Robotica',
   'Aguijones escarlata': 'Aculei Scarlatti', 'Aguijón': 'Pungiglione', 'Aikido': 'Aikido', 'Amago de Tiro': 'Finta di Tiro', 'Amplificador mágico': 'Amplificatore Magico',

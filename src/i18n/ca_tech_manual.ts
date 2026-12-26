@@ -4,6 +4,9 @@
  * where a family has one (Mà Celestial, Triangle Letal, Tornado de Foc…). Talents are here too.
  */
 export const CA_TECH_MANUAL: Record<string, string> = {
+  'Alba oscura': "Alba fosca",
+  'Mangual letal': "Mangual letal",
+  'Colapso del Cielo y la Tierra': "Col·lapse del Cel i la Terra",
   'A todo vapor': 'A tota màquina', 'Abrazo del Oso': 'Abraçada de l\'Ós', 'Acelerrelámpago': 'Llampec accelerat', 'Acelerón': 'Acceleració',
   'Acorde Difuso': 'Acord Difús', 'Acrobacia Robótica': 'Acrobàcia Robòtica', 'Aguijones escarlata': 'Fiblons escarlata', 'Aguijón': 'Fibló',
   'Aguijón letal': 'Fibló letal', 'Agujero Blanco': 'Forat Blanc', 'Agujero Negro': 'Forat Negre', 'Agujero de Gusano': 'Forat de Cuc',

@@ -3,6 +3,9 @@
  * translations, for the author to review, keyed by the Spanish name like de_tech.json. Talents are here too.
  */
 export const DE_TECH_MANUAL: Record<string, string> = {
+  'Alba oscura': "Schwarze Dämmerung",
+  'Mangual letal': "Tödlicher Morgenstern",
+  'Colapso del Cielo y la Tierra': "Einsturz von Himmel und Erde",
   // techniques
   'Acelerón': 'Turbostart', 'Acrobacia Robótica': 'Roboter-Akrobatik', 'Aplastamiento': 'Stampfer', 'Arrollador 2/Coz 2': 'Durchbruch 2',
   'Ataque afilado': 'Scharfe Attacke', 'Ataque cóndor': 'Kondorattacke', 'Ataque sombrío': 'Schattenattacke', 'Avance Flamígero': 'Flammensprint',

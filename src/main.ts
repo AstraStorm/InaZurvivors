@@ -26,6 +26,7 @@ import './styleMobile20.css';
 import './styleHud20.css';
 import './stylePass20.css';
 import './stylePass21.css';
+import './styleTienda.css';
 import './styleLobby.css';
 import './styleReplay.css';
 import './styleSeason.css';

@@ -9,6 +9,20 @@ import { around, BEHIND, face, fit, fitExact, GIANT_ALPHA, tecFx, type TecFxName
 type Where = 'path' | 'self' | 'foe' | 'scene';
 interface Dribble { n: TecFxName; at: Where; /** path: px the sheet covers from its origin */ len?: number; size?: number; ms: number; tint?: number }
 const RULES: [RegExp, Dribble][] = [
+  // the twelfth batch
+  [/^(choque directo|guided collide)$/i, { n: 'riel', at: 'path', len: 146, ms: 920 }],
+  [/^(inmersi[oó]n|sub-terfuge)$/i, { n: 'inmersion', at: 'path', len: 148, ms: 1000 }],
+  [/^(ataque de garza|swallow counter)$/i, { n: 'garza', at: 'path', len: 144, ms: 920 }],
+  [/^(bolea [ií]gnea|burning bomb)$/i, { n: 'mecha', at: 'path', len: 142, ms: 1000 }],
+  [/^(potenciaci[oó]n|boost glider)$/i, { n: 'potencia', at: 'path', len: 138, ms: 920 }],
+  [/^(salto champi[nñ][oó]n|fungusmungous)$/i, { n: 'champis', at: 'path', len: 150, ms: 1020 }],
+  [/^(ruta de la seda|silk road)$/i, { n: 'ruta_seda', at: 'scene', size: 0.9, ms: 1200 }],
+  // the eleventh batch
+  [/^((el )?ojo del hurac[aá]n|eye of the storm)$/i, { n: 'ojo_huracan', at: 'self', size: 0.74, ms: 1160 }],
+  // the tenth batch
+  [/^(guardia acrob[aá]tica|acrobatic guard)$/i, { n: 'guardia_acrobatica', at: 'foe', size: 0.7, ms: 1040 }],
+  [/^(corte flam[ií]gero|flame cut)$/i, { n: 'corte_flamigero', at: 'path', len: 150, ms: 940 }],
+  [/^(sello gigante|the stamp)$/i, { n: 'sello_gigante', at: 'foe', size: 0.7, ms: 1120 }],
   // the ninth batch
   [/^(corriente negra|kuroshio ride|black tide ride)$/i, { n: 'corriente', at: 'path', len: 138, ms: 1040 }],
   [/^(gran resplandor)$/i, { n: 'resplandor', at: 'self', size: 0.8, ms: 1000 }],
@@ -100,7 +114,7 @@ const RULES: [RegExp, Dribble][] = [
   [/^imagen residual$/i, { n: 'copias', at: 'path', len: 126, ms: 900 }],
   [/^regate supers[oó]nico$/i, { n: 'rafaga', at: 'path', len: 145, ms: 520 }],
   [/^tornado venenoso$/i, { n: 'tifon', at: 'self', size: 0.72, ms: 940, tint: 0xc080f0 }],
-  [/^el ojo del hurac[aá]n$|^t[uú]nel tornado$/i, { n: 'tifon', at: 'self', size: 0.72, ms: 940 }],
+  [/^t[uú]nel tornado$/i, { n: 'tifon', at: 'self', size: 0.72, ms: 940 }],
 ];
 export const dribbleArt = (name: string): Dribble | null => RULES.find(([r]) => r.test(name.normalize('NFC').trim()))?.[1] ?? null;
 

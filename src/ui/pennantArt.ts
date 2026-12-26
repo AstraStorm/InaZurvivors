@@ -8,6 +8,7 @@ import type { Rarity } from '../data/manifest';
 import { PN_RASTER as PN_GPT } from './pennantRaster';
 import { PN_RASTER_NAVIDAD } from './pennantRasterNavidad';
 import { PN_RASTER_GTA } from './pennantRasterGta';
+import { PN_RASTER_TIENDA } from './pennantRasterTienda';
 
 /** same colours as the rest of the UI (app.ts) */
 const RARITY_COLOR: Record<Rarity, string> = { comun: '#9fb0c8', raro: '#4fb3ff', epico: '#b36bff', legendario: '#ffb020', mitico: '#ff4f8b', leyenda: '#fff6c8', alius: '#9a4dff' };
@@ -38,7 +39,7 @@ const W = 100, H = 132;
 // plates, so no logo is ever invented.
 const PN_DIR = 'art/pn/';
 /** the ChatGPT pack plus the Temporada 2 Christmas pieces (tools/navidad_pennants.py) */
-const PN_RASTER: typeof PN_GPT = { banners: { ...PN_GPT.banners, ...PN_RASTER_NAVIDAD.banners, ...PN_RASTER_GTA.banners }, frames: { ...PN_GPT.frames, ...PN_RASTER_NAVIDAD.frames, ...PN_RASTER_GTA.frames } };
+const PN_RASTER: typeof PN_GPT = { banners: { ...PN_GPT.banners, ...PN_RASTER_NAVIDAD.banners, ...PN_RASTER_GTA.banners, ...PN_RASTER_TIENDA.banners }, frames: { ...PN_GPT.frames, ...PN_RASTER_NAVIDAD.frames, ...PN_RASTER_GTA.frames, ...PN_RASTER_TIENDA.frames } };
 const hasArt = (id: string) => !!PN_RASTER.banners[id];
 /** 16.7: a frame drawn by the author (round, also around the square profile icons, which are then cut round) */
 export const hasFrameArt = (id: string | null | undefined) => !!(id && PN_RASTER.frames[id]);

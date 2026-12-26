@@ -22,6 +22,8 @@ export interface PassReward {
   label: string;
   fichas: number;
   monedas: number;
+  /** 3.73: Fichas EG */
+  eg?: number;
   jugador?: { odds: Partial<Record<Rarity, number>>; team: boolean; label: string };
   tier?: 'plus' | 'grand';
 }
@@ -32,19 +34,29 @@ export const PASS_LEGEND = { legendario: 85, mitico: 13, leyenda: 2 };
 export const PASS_TEAM = { legendario: 70, mitico: 25, leyenda: 5 };
 
 export const PASS: PassReward[] = [
-  { kind: 'fichas', fichas: MULTI_COST, monedas: 1000, label: tr('Tirada ×10 y 1.000 monedas') },
-  { kind: 'jugador', fichas: 0, monedas: 1000, jugador: { odds: PASS_EPIC, team: false, label: tr('Épico o superior') }, label: tr('Futbolista Épico o superior y 1.000 monedas') },
-  { kind: 'monedas', fichas: 50, monedas: 4000, label: tr('4.000 monedas y 50 fichas') },
-  { kind: 'fichas', fichas: MULTI_COST * 2, monedas: 0, label: tr('Dos tiradas ×10') },
+  { kind: 'fichas', fichas: MULTI_COST, monedas: 2000, label: tr('Tirada ×10 y 2.000 monedas') },
+  { kind: 'jugador', fichas: 0, monedas: 2000, jugador: { odds: PASS_EPIC, team: false, label: tr('Épico o superior') }, label: tr('Futbolista Épico o superior y 2.000 monedas') },
+  { kind: 'monedas', fichas: MULTI_COST, monedas: 5000, label: tr('5.000 monedas y una tirada ×10') },
+  { kind: 'fichas', fichas: MULTI_COST * 2, monedas: 0, eg: 2, label: tr('Dos tiradas ×10 y 2 Fichas EG') },
   { kind: 'jugador', fichas: 0, monedas: 0, jugador: { odds: PASS_LEGEND, team: false, label: tr('Legendario o superior') }, label: tr('Futbolista Legendario o superior'), tier: 'plus' },
-  { kind: 'monedas', fichas: 0, monedas: 6000, label: tr('6.000 monedas') },
+  { kind: 'monedas', fichas: MULTI_COST, monedas: 8000, label: tr('8.000 monedas y una tirada ×10') },
   { kind: 'jugador', fichas: MULTI_COST, monedas: 5000, jugador: { odds: PASS_TEAM, team: true, label: tr('Legendario o superior de tu equipo') }, label: tr('Legendario o superior del equipo que elijas, tirada ×10 y 5.000 monedas'), tier: 'grand' },
 ];
 /** what a whole cycle gives */
 export const PASS_TOTAL = { fichas: PASS.reduce((a, r) => a + r.fichas, 0), monedas: PASS.reduce((a, r) => a + r.monedas, 0), jugadores: PASS.filter((r) => r.jugador).length };
 
-export interface PassState { claimed: number; lastDay: string }
+export interface PassState { claimed: number; lastDay: string; streak?: number }
 export const passState = (s: SaveData): PassState => (s.weeklyPass ??= { claimed: 0, lastDay: '' });
+
+/** 3.73 (author: «mejora el login diario»): every day in a row after the first adds fichas to the day's reward, up to a top */
+export const STREAK = { step: 5, max: 50 };
+export const streakBonus = (streak: number) => Math.min(STREAK.max, Math.max(0, streak - 1) * STREAK.step);
+const dayBefore = (now: Date) => { const d = new Date(now); d.setDate(d.getDate() - 1); return dayKey(d); };
+/** the days in a row counting the claim that comes next (or today's, once claimed) */
+export function passStreak(s: SaveData, now: Date): number {
+  const st = passState(s), n = Math.max(0, Math.floor(st.streak ?? 0));
+  return st.lastDay === dayKey(now) ? Math.max(1, n) : st.lastDay === dayBefore(now) ? n + 1 : 1;
+}
 
 /** 'disponible' once per day; the index is the reward that a claim would give. */
 export function passStatus(s: SaveData, now: Date) {
@@ -70,13 +82,15 @@ export function rollPassPlayer(pool: RosterEntry[], odds: Partial<Record<Rarity,
  * team reward, `teamPool` is the chosen team's roster; a team without Épicos falls back to the whole roster.
  */
 export function claimPass(s: SaveData, roster: RosterEntry[], now: Date, rng: () => number = Math.random, teamPool?: RosterEntry[]):
-  { reward: PassReward; player?: RosterEntry } | null {
+  { reward: PassReward; player?: RosterEntry; streak: number; bonus: number } | null {
   const st = passState(s);
   const { index, available, today } = passStatus(s, now);
   if (!available) return null;
   const reward = PASS[index];
   let player: RosterEntry | undefined;
-  s.tokens += reward.fichas;
+  const streak = passStreak(s, now), bonus = streakBonus(streak);
+  s.tokens += reward.fichas + bonus;
+  if (reward.eg) s.egTokens = (s.egTokens ?? 0) + reward.eg;
   s.coins += reward.monedas;
   if (reward.jugador) {
     // the team pool counts only if it holds a footballer of the rarities the reward can give
@@ -87,5 +101,6 @@ export function claimPass(s: SaveData, roster: RosterEntry[], now: Date, rng: ()
   }
   st.claimed = (st.claimed + 1) % PASS.length;
   st.lastDay = today;
-  return { reward, player };
+  st.streak = streak;
+  return { reward, player, streak, bonus };
 }

@@ -170,7 +170,9 @@ export interface SaveData {
   /** 1.88: answers to the player's bug reports, kept until he dismisses them (app.ts notiBar) */
   bugInbox?: { code: string; title: string; status: string; reply: string; at: number }[];
   /** Fix 1.11 weekly pass: rewards claimed in the current cycle (0-6) and the last day one was claimed */
-  weeklyPass?: { claimed: number; lastDay: string };
+  weeklyPass?: { claimed: number; lastDay: string; /** 3.73: days in a row */ streak?: number };
+  /** 3.73: the New Year gifts collected (anoNuevoLogin.ts) */
+  newYearLogin?: { id: string; claimed: number[] };
   /** "Mi Equipo": up to seven owned candidates for a run, captain first */
   squad: number[];
   /**
@@ -436,6 +438,8 @@ export function validate(s: SaveData): SaveData {
   if (s.gtaHeist && typeof s.gtaHeist === 'object') s.gtaHeist = { wins: Math.max(0, Math.min(5, Math.floor(num(s.gtaHeist.wins, 0)))), done: s.gtaHeist.done === true };
   else delete s.gtaHeist;
   if (typeof s.reyesGift !== 'string' || !s.reyesGift) delete s.reyesGift;
+  if (s.newYearLogin && typeof s.newYearLogin.id === 'string' && Array.isArray(s.newYearLogin.claimed)) s.newYearLogin = { id: s.newYearLogin.id, claimed: [...new Set(s.newYearLogin.claimed.filter((n) => Number.isInteger(n) && n >= 0 && n < 7))] };
+  else delete s.newYearLogin;
   // 2.0: spirit levels 1-6 by footballer id (which footballers really have one is checked where it is used, keshin.ts)
   const ks: Record<string, number> = {};
   for (const [k, v] of Object.entries(obj(s.keshin) ?? {})) { const lv = Math.min(6, Math.max(0, Math.floor(num(v, 0)))); if (/^\d+$/.test(k) && lv) ks[k] = lv; }

@@ -48,7 +48,7 @@ export const SHELLBIT_CHARGE = 640;
  * Cañonazo de fragmentos. (x, y) the shooter's feet, (tx, ty) the target. `frags` the rivals the plates fire at (each
  * hit() deals its blow when the fragment lands); onHit fires when the beam lands. Visual only besides those hooks.
  */
-export function shellbitBurst(scene: S, x: number, y: number, tx: number, ty: number, size: number, frags: { x: number; y: number; hit: () => void }[], onHit: () => void) {
+export function shellbitBurst(scene: S, x: number, y: number, tx: number, ty: number, size: number, frags: { x: number; y: number; hit: () => void }[], onHit: () => void, pixel?: () => Phaser.GameObjects.Image | null) {
   const { r: pr, plates } = shellLayout(size);
   const cx = x, cy = y - size * 1.1;
   const shell = scene.add.graphics().setDepth(y - 2); // just under the shooter; normal blend so the green reads on any pitch
@@ -59,6 +59,7 @@ export function shellbitBurst(scene: S, x: number, y: number, tx: number, ty: nu
     if (!shell.active) { scene.events.off('update', draw); return; }
     const ms = scene.time.now - t0, k = Math.min(1, ms / SHELLBIT_CHARGE);
     shell.clear();
+    if (pixel) { if (ms > total) { scene.events.off('update', draw); shell.destroy(); } return; } // 3.73: the shell comes in pixel art
     // the ball flicked up over the shooter while the shell forms
     if (!fired) { const up = Math.sin(Math.min(1, k * 1.4) * Math.PI / 2); shell.fillStyle(WHITE, 0.9).fillCircle(x, y - 20 - up * size * 1.3, 5); }
     plates.forEach((p, n) => {
@@ -77,11 +78,13 @@ export function shellbitBurst(scene: S, x: number, y: number, tx: number, ty: nu
     if (!shell.active) return;
     fired = true;
     // every lit plate fires a yellow fragment at a rival near the shooter
+    // (author: «el disparo es un rayo único, suma de todos») in pixel art they all join in the ball's ray: the rivals only show the blow
     frags.forEach((f, n) => {
       const p = plates[n % plates.length], sx = cx + p.x, sy = cy + p.y;
       const bolt = scene.add.graphics().setDepth(8901);
       const st = { k: 0 };
-      scene.tweens.add({ targets: st, k: 1, delay: n * 40, duration: 220, ease: 'Quad.easeIn', onUpdate: () => {
+      scene.tweens.add({ targets: st, k: 1, delay: n * 40, duration: pixel ? 300 : 220, ease: 'Quad.easeIn', onUpdate: () => {
+        if (pixel) return;
         const px = sx + (f.x - sx) * st.k, py = sy + (f.y - sy) * st.k, bx = sx + (f.x - sx) * Math.max(0, st.k - 0.3), by = sy + (f.y - sy) * Math.max(0, st.k - 0.3);
         bolt.clear().lineStyle(6, YELLOW, 0.9).lineBetween(bx, by, px, py).fillStyle(WHITE, 1).fillCircle(px, py, 4);
       }, onComplete: () => {
@@ -91,6 +94,8 @@ export function shellbitBurst(scene: S, x: number, y: number, tx: number, ty: nu
       } });
     });
     // the ball leaves as a yellow-white beam
+    const orb = pixel?.() ?? null;
+    if (orb) { scene.tweens.add({ targets: orb, x: tx, y: ty, duration: 300, ease: 'Quad.easeIn', onComplete: () => { orb.destroy(); fx.destroy(); onHit(); } }); return; }
     const st = { k: 0 };
     scene.tweens.add({ targets: st, k: 1, duration: 260, ease: 'Quad.easeIn', onUpdate: () => {
       const hx = cx + (tx - cx) * st.k, hy = cy + (ty - cy) * st.k;

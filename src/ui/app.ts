@@ -12,7 +12,8 @@ import { uiIcon, type UiIconName } from './uiIcons';
 import { guideEntries, guideFor, guideHub, menuTourSteps, runTour, showTip } from './guide';
 import { deathCause } from '../systems/deathCause';
 import { serverNow, syncServerTime, timeSource, trustedClock } from '../online/serverTime';
-import { PASS, PASS_TOTAL, claimPass, passStatus, type PassReward } from '../systems/weeklyPass';
+import { NEW_YEAR_GIFTS, claimNewYear, newYearClaimed, newYearDue, newYearLeftMs, newYearOpen, newYearOpensAt } from '../systems/anoNuevoLogin';
+import { PASS, PASS_TOTAL, claimPass, passStatus, passStreak, streakBonus, type PassReward } from '../systems/weeklyPass';
 import { THANKS300, spendVrMulti, thanks300Claimed, thanks300Open, vrMultisLeft } from '../systems/thanks300';
 import { LOTTERY_CODE, LOTTERY_ORDER, LOTTERY_PRIZES, lotteryCodeOpen, lotteryLabel, lotteryNumber, lotteryShown, type LotteryCategory, type LotteryStatus } from '../systems/lottery';
 import { applyReward, codePlayer, creatorGiftINA483, hasRedeemed, INA483_ODDS, normalizeCode, redeemLocal, type CodeReward } from '../systems/promo';
@@ -1593,6 +1594,7 @@ export class App {
             <span class="m4-duel-go">${this.save.duel?.tutorial ? tr('¡Jugar!') : tr('Tutorial')} ›</span></button>` : ''}
           ${group('g-rew', 'gift', tr('PREMIOS DE HOY'), tile('missions', 'missions', tr('MISIONES'), pending ? tr('¡{n} por recoger!', { n: pending }) : tr('Objetivos con premio'), pending, !!pending)
             + tile('pass', 'ticket', tr('PASE SEMANAL'), pass.available ? tr('¡Recompensa lista!') : tr('Un premio cada día'), pass.available ? 1 : 0, pass.available)
+            + (newYearOpen(serverNow()) ? (() => { const n = newYearDue(this.save, serverNow()).length; return tile('newyear', 'gift', tr('AÑO NUEVO'), n === 1 ? tr('¡Tienes un regalo por abrir!') : n ? tr('¡{n} regalos por abrir!', { n }) : tr('Regalos hasta el 1 de enero'), n, !!n, tr('EVENTO')); })() : '')
             + (bingoActive(serverNow()) ? (() => { const n = stampable(bingoOf(this.save), serverNow()).length;
               return tile('bingo', 'gift', tr('BINGO'), n ? tr('¡{n} números para marcar!', { n }) : tr('Día {d} de {x1}', { d: bingoDay(serverNow()), x1: BINGO.days }), n, !!n, tr('EVENTO')); })() : '')
             // 3.41 (author: «haz que haya un sitio para ver el billete ... en el menu donde sale el bingo»): the Inaz-Lotería
@@ -1708,6 +1710,7 @@ export class App {
       if (go === 'lobby') void this.lobbyScreen();
       if (go === 'hall') this.hallOfFame();
       if (go === 'pass') this.weeklyPass();
+      if (go === 'newyear') this.newYearLogin();
       if (go === 'season') this.seasonScreen(); // 2.1
       if (go === 'codes') this.codesModal();
       if (go === 'tutorial') this.howToPlay(); // 2.7: the tutorial, the menu tour and the guide
@@ -1748,6 +1751,8 @@ export class App {
     else if (sendokaiUpcoming(serverNow()) && this.save.onboardingDone && this.sdTeaserPending()) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.sendokaiTeaser(); }, 700);
     // Navidad y Reyes: the gift, offered once when the menu opens while the Kings are still to be collected
     else if (reyesGiftOpen(serverNow()) && reyesGiftMissing(this.save, serverNow()).length && !reyesGiftClaimed(this.save) && this.save.onboardingDone) this.afterIntros(() => this.reyesGiftModal());
+    // 3.73: the New Year gifts, offered once a visit while there is one to open
+    else if (!this.newYearShown && newYearDue(this.save, serverNow()).length && this.save.onboardingDone) { this.newYearShown = true; this.afterIntros(() => { if (this.screenKey === 'menu-mode') this.newYearLogin(); }); }
     // (author: «una presentación de que la colabo sale el 12 con el pase»): once per browser until it opens
     else if (gtaUpcoming(serverNow()) && this.save.onboardingDone && this.gtaPresentationPending()) this.afterIntros(() => this.gtaPresentation());
     // (author: «que a cada uno le salga como un anuncio al entrar»): the celebration, its coin and the banner vote, once
@@ -1767,6 +1772,7 @@ export class App {
     const st = activeSeason(serverNow()) ? seasonOf(this.save, activeSeason(serverNow())!) : null;
     const seasonN = st ? claimable(st, 'normal').length + claimable(st, 'premium').length : 0;
     if (pending) steps.push({ go: 'missions', icon: 'missions', text: tr('Recoge {n} premios de misiones', { n: pending }) });
+    if (newYearDue(this.save, serverNow()).length) steps.push({ go: 'newyear', icon: 'gift', text: tr('Abre tu regalo de Año Nuevo de hoy') });
     if (passReady) steps.push({ go: 'pass', icon: 'ticket', text: tr('Reclama el premio del pase semanal') });
     if (seasonN) steps.push({ go: 'season', icon: 'star', text: tr('Reclama {n} niveles del pase de temporada', { n: seasonN }) });
     if (claims) steps.push({ go: 'collection', icon: 'cards', text: tr('Recoge las recompensas de la Colección') });
@@ -1931,7 +1937,7 @@ export class App {
     // (author: «solo el banner, sin fecha»): just the picture and its button, no text over it
     if (+now < Date.parse(NY_SOON_END)) slides.unshift({ kicker: '', title: tr('Evento de Año Nuevo'), text: '',
       cta: tr('Evento de Año Nuevo'), color: '#ffd23f', art: `<span class="m5-full m5-full-ny"><img class="m5-full-bg" src="art/anonuevo/banner-top.webp" alt=""></span>`,
-      act: () => this.toast(tr('El evento de Año Nuevo llega muy pronto.')) });
+      act: () => (newYearOpen(serverNow()) ? this.newYearLogin() : this.toast(tr('El evento de Año Nuevo llega muy pronto.'))) });
     if (+now < Date.parse(ROGUE_SOON_END)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 1 DE ENERO'), title: tr('InaZurvivors x Inazuma Rogue'), text: tr('Colaboración con Inazuma Rogue el 1 de enero (fecha provisional).'),
       cta: tr('Ver el teaser'), color: '#7ad83a', tag: tr('MUY PRONTO'), art: `<span class="m5-full m5-full-rogue"><img class="m5-full-bg" src="art/rogue/banner.webp" alt=""><span class="m5-full-logos"><img src="art/logo/logo.png" alt="InaZurvivors"><i>×</i><img src="art/rogue/logo.webp" alt="Inazuma Rogue"></span></span>`,
       act: () => this.devlog('teaser-inazuma-rogue') });
@@ -2205,20 +2211,23 @@ export class App {
     const offers = clanShop(week, clanUpg(this.save, 'almacen'));
     const bag = this.save.clanItems ?? {};
     const costHtml = (cost: ClanBag) => CLAN_ITEMS.filter((it) => cost[it.id]).map((it) => `<span class="cl-item${(bag[it.id] ?? 0) >= (cost[it.id] ?? 0) ? '' : ' short'}" title="${esc(it.name)}">${this.icon(it.icon, 1.25)}<b>${cost[it.id]}</b></span>`).join('');
-    const art = (o: ClanOffer) => o.kind === 'monedas' ? `<span class="cl-off-ic coins">◉</span><b>${tr('{x1} monedas', { x1: o.coins.toLocaleString(locale()) })}</b>`
-      : o.kind === 'fichas' ? `<span class="cl-off-ic tokens">${uiIcon('capsule')}</span><b>${tr('{tokens} fichas', { tokens: o.tokens })}</b><small>${tr('un ×10')}</small>`
-      : o.kind === 'eg' ? `<span class="cl-off-ic eg">${tr('EG')}</span><b>${tr('{egTokens} Ficha EG', { egTokens: o.egTokens })}</b><small>${tr('Espíritus Guerreros')}</small>`
+    const ic = (n: string) => `<img class="tn-art" src="art/tienda/${n}.webp" alt="">`; // 3.73: tools/tienda_iconos.py
+    const rarOf = (o: ClanOffer) => o.kind === 'jugador' ? o.rarity : o.kind === 'pennant' ? PENNANT_BY_ID.get(o.pennant)!.rarity : o.kind === 'alius' || o.kind === 'despertar' ? 'legendario' : o.kind === 'eg' || o.id === 'monedas-xl' || o.id === 'fichas' ? 'epico' : o.kind === 'cambio' || o.id === 'monedas-l' ? 'raro' : 'comun';
+    const GROUPS: [string, ClanOffer['kind'][]][] = [[tr('Banners y marcos del clan'), ['pennant']], [tr('Futbolistas'), ['jugador']], [tr('Recursos'), ['monedas', 'fichas', 'eg', 'alius', 'train', 'despertar']], [tr('Cambio de objetos'), ['cambio']]];
+    const art = (o: ClanOffer) => o.kind === 'monedas' ? `${ic(o.id)}<b>${tr('{x1} monedas', { x1: o.coins.toLocaleString(locale()) })}</b>`
+      : o.kind === 'fichas' ? `${ic(o.tokens >= 100 ? 'fichas' : 'fichas-s')}<b>${tr('{tokens} fichas', { tokens: o.tokens })}</b>${o.tokens >= 100 ? `<small>${tr('un ×10')}</small>` : ''}`
+      : o.kind === 'eg' ? `${ic('eg')}<b>${tr('{egTokens} Ficha EG', { egTokens: o.egTokens })}</b><small>${tr('Espíritus Guerreros')}</small>`
       : o.kind === 'alius' ? `<span class="cl-off-ic alius">${this.stoneIcon(34)}</span><b>${tr('{n} Piedra Alius', { n: o.stones })}</b><small>${tr('Altar Alius')}</small>`
-      : o.kind === 'train' ? `<span class="cl-off-ic train">${uiIcon('perks')}</span><b>${tr('{n} fichas de entrenamiento', { n: o.train })}</b>`
-      : o.kind === 'despertar' ? `<span class="cl-off-ic awaken">✦</span><b>${tr('{n} Moneda de Despertar', { n: o.awaken })}</b><small>${tr('Despierta a un futbolista')}</small>`
+      : o.kind === 'train' ? `${ic('train')}<b>${tr('{n} fichas de entrenamiento', { n: o.train })}</b>`
+      : o.kind === 'despertar' ? `${ic('despertar')}<b>${tr('{n} Moneda de Despertar', { n: o.awaken })}</b><small>${tr('Despierta a un futbolista')}</small>`
       : o.kind === 'cambio' ? `<span class="cl-off-ic swap">${CLAN_ITEMS.filter((it) => o.give[it.id]).map((it) => this.icon(it.icon, 2)).join('')}</span><b>${CLAN_ITEMS.filter((it) => o.give[it.id]).map((it) => `${o.give[it.id]} ${esc(it.name)}`).join(' · ')}</b><small>${tr('Cambio de objetos')}</small>`
       : o.kind === 'pennant' ? (() => { const d = PENNANT_BY_ID.get(o.pennant)!; return `${isFrame(d) ? `<span class="fr-prev">${this.framed(this.frameFace(), d.id)}</span>` : `<span class="pn-prev">${pennantRibbon(d)}</span>`}<b>${esc(d.name)}</b><small>${tr('{x1} exclusivo', { x1: isFrame(d) ? 'Marco' : 'Banner' })}</small>`; })()
-      : `<span class="cl-off-ic r-${o.rarity}" style="--rc:${RARITY_COLOR[o.rarity]}">${uiIcon('cards')}</span><b>${tr('Futbolista')}</b><small>${esc(o.label)}</small>`;
-    body.innerHTML = `<div class="panel cl-shop"><h3>${tr('{x1}Tienda del clan', { x1: uiIcon('shop') })} <small>${tr('se renueva en {x1}', { x1: this.leftText(clanWeekLeftMs(serverNow())) })}</small></h3>
+      : `${ic(`carta-${o.rarity}`)}<b>${tr('Futbolista')}</b><small>${esc(o.label)}</small>`;
+    body.innerHTML = `<div class="panel cl-shop cl-shop2"><header class="cl-sign"><img class="cl-sign-logo" src="art/tienda/logo-clan.webp" alt=""><span><h3>${tr('{x1}Tienda del clan', { x1: '' })}</h3><small>${uiIcon('clock')} ${tr('se renueva en {x1}', { x1: this.leftText(clanWeekLeftMs(serverNow())) })}</small></span></header>
       <div class="cl-bag small">${this.clanBagHtml(bag, `<span class="note">${tr('Aún no tienes objetos: juega los Juegos del Clan.')}</span>`)}</div>
-      <div class="cl-offers">${offers.map((o) => { const left = o.stock - boughtThisWeek(this.save, week, o.id); const owned = o.kind === 'pennant' && hasPennant(this.save, o.pennant);
-        return `<div class="cl-off${left <= 0 || owned ? ' out' : ''}">${art(o)}<div class="cl-off-cost">${costHtml(o.cost)}</div><small class="cl-stock">${owned ? tr('Ya lo tienes') : `Quedan ${left}/${o.stock}`}</small>
-          <button class="btn small" data-cloff="${o.id}" ${left > 0 && !owned && canPay(this.save, o.cost) ? '' : 'disabled'}>${tr('Canjear')}</button></div>`; }).join('')}</div></div>`;
+      ${GROUPS.map(([title, kinds]) => `<h4 class="cl-sec">${title}</h4><div class="cl-offers">${offers.filter((o) => kinds.includes(o.kind)).map((o) => { const left = o.stock - boughtThisWeek(this.save, week, o.id); const owned = o.kind === 'pennant' && hasPennant(this.save, o.pennant);
+        return `<div class="cl-off k-${o.kind}${left <= 0 || owned ? ' out' : ''}" style="--rc:${RARITY_COLOR[rarOf(o)]}">${art(o)}<div class="cl-off-cost">${costHtml(o.cost)}</div><small class="cl-stock">${owned ? tr('Ya lo tienes') : `Quedan ${left}/${o.stock}`}</small>
+          <button class="btn small" data-cloff="${o.id}" ${left > 0 && !owned && canPay(this.save, o.cost) ? '' : 'disabled'}>${tr('Canjear')}</button></div>`; }).join('')}</div>`).join('')}</div>`;
     this.on('[data-cloff]', 'click', (_e, el) => {
       const o = offers.find((x) => x.id === el.dataset.cloff);
       if (!o || !canPay(this.save, o.cost) || boughtThisWeek(this.save, week, o.id) >= o.stock) return;
@@ -4864,7 +4873,7 @@ export class App {
   }
   /** 2.0: everything a day gives, as chips (fichas, coins, the footballer) */
   private passItems(r: PassReward) {
-    return `<span class="wp3-items">${r.jugador ? `<i class="wp3-it pl">★ ${esc(r.jugador.label)}</i>` : ''}${r.fichas ? `<i class="wp3-it tk">${tr('{x1}+{fichas} fichas', { x1: this.cap('cap_azul_spin0') ? `<img src="${this.cap('cap_azul_spin0')}" alt="">` : '', fichas: r.fichas })}</i>` : ''}${r.monedas ? `<i class="wp3-it cn">◉ +${r.monedas.toLocaleString(locale())}</i>` : ''}</span>`;
+    return `<span class="wp3-items">${r.jugador ? `<i class="wp3-it pl">★ ${esc(r.jugador.label)}</i>` : ''}${r.fichas ? `<i class="wp3-it tk">${tr('{x1}+{fichas} fichas', { x1: this.cap('cap_azul_spin0') ? `<img src="${this.cap('cap_azul_spin0')}" alt="">` : '', fichas: r.fichas })}</i>` : ''}${r.monedas ? `<i class="wp3-it cn">◉ +${r.monedas.toLocaleString(locale())}</i>` : ''}${r.eg ? `<i class="wp3-it eg"><img src="art/tienda/eg.webp" alt="">+${r.eg} EG</i>` : ''}</span>`;
   }
   /** 2.0: the odds of a footballer reward, as a bar of rarity colours with its legend */
   private passOdds(r: PassReward) {
@@ -4896,6 +4905,7 @@ export class App {
     sfx('legend');
     if (res.player) void this.capsuleShow([{ player: res.player, isNew: this.save.owned[String(res.player.id)]?.copies === 1, stars: this.save.owned[String(res.player.id)]?.stars ?? 0, refund: 0 }], tr('Pase semanal')).then(after);
     else { this.toast(`¡${res.reward.label}!`); after(); }
+    if (res.bonus) this.toast(tr('Racha de {n} días: +{bonus} fichas', { n: res.streak, bonus: res.bonus }), 3500);
   }
 
   /** Online account box (profile screen). Without a configured service it only says so: nothing pretends to be online. */
@@ -7712,6 +7722,7 @@ export class App {
     const top = offers.filter((o) => o.tag && o.tag !== 'diaria'), day = offers.filter((o) => !o.tag || o.tag === 'diaria');
     const rars = ['todas', ...RARITY_ORDER.filter((r) => offers.some((o) => this.byId.get(o.playerId)?.rarity === r))];
     this.show(`<div class="screen shop-screen">${this.titlebar(tr('Tienda'), tr('Menú'))}
+      <header class="cl-sign shop-sign"><img class="cl-sign-logo" src="art/tienda/logo-tienda.webp" alt=""><span><h3>${tr('Tienda')}</h3><small>${tr('Banners, marcos, futbolistas y más')}</small></span></header>
       <div class="shop-head"><span>${tr('{offersLength} ofertas · {x1}', { offersLength: offers.length, x1: timeSource() === 'servidor' ? tr('hora del servidor') : tr('hora de este dispositivo') })}</span><span>${tr('Diarias: {dayLeft} · Semanal: {weekLeft}', { dayLeft, weekLeft })}</span></div>
       ${eventActive(serverNow()) ? `<button class="pn-eventcta" id="pnevent"><span class="pn-cta-art">${pennantSvg('supernova', 44)}</span><span><small>${tr('EVENTO · TERMINA EN {x1}', { x1: this.eventLeftText(serverNow()) })}</small><b>${tr('Banners y marcos de leyenda')}</b><em>${tr('{x1} ◉ la tirada · Míticos al 3%', { x1: PENNANT_EVENT.cost.toLocaleString(locale()) })}</em></span></button>` : ''}
       ${(() => { const sd = activeSeason(serverNow()); if (!sd) return ''; const has = seasonOf(this.save, sd).normal; // 2.1
@@ -7762,6 +7773,37 @@ export class App {
     }));
   }
 
+  /** 3.73: Regalos de Año Nuevo (systems/anoNuevoLogin.ts): seven presents, one more to open each day until the 1st */
+  private newYearShown = false;
+  private newYearLogin() {
+    setMusicContext('menu');
+    const now = serverNow(), got = newYearClaimed(this.save), due = newYearDue(this.save, now);
+    const fmt = (i: number) => new Date(newYearOpensAt(i)).toLocaleDateString(locale(), { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' });
+    const chips = (g: (typeof NEW_YEAR_GIFTS)[number]) => [g.fichas && `<i class="tk"><img src="art/tienda/fichas.webp" alt="">+${g.fichas}</i>`, g.monedas && `<i class="cn"><img src="art/tienda/monedas-s.webp" alt="">+${g.monedas.toLocaleString(locale())}</i>`,
+      g.eg && `<i><img src="art/tienda/eg.webp" alt="">+${g.eg}</i>`, g.alius && `<i>${this.stoneIcon(16)}+${g.alius}</i>`, g.despertar && `<i><img src="art/tienda/despertar.webp" alt="">+${g.despertar}</i>`, g.pennant && `<i class="pn">${esc(PENNANT_BY_ID.get(g.pennant)!.name)}</i>`].filter(Boolean).join('');
+    const art = (g: (typeof NEW_YEAR_GIFTS)[number]) => (g.art === 'alius' ? this.stoneIcon(64) : `<img class="tn-art" src="art/tienda/${g.art}.webp" alt="">`);
+    this.show(`<div class="screen ny-screen">${this.titlebar(tr('Regalos de Año Nuevo'), tr('Menú'))}
+      <header class="ny-hero"><img src="art/anonuevo/banner-top.webp" alt="${esc(tr('Evento de Año Nuevo'))}"></header>
+      <div class="ny-info"><b>${due.length === 1 ? tr('¡Tienes un regalo por abrir!') : due.length ? tr('¡Tienes {n} regalos por abrir!', { n: due.length }) : got.length === NEW_YEAR_GIFTS.length ? tr('¡Feliz 2027! Ya tienes todos los regalos.') : tr('Vuelve mañana: se abre otro regalo.')}</b><span>${uiIcon('clock')} ${tr('Termina en {x1}', { x1: this.leftText(newYearLeftMs(now)) })}</span><small>${tr('Cada día se abre un regalo más y te espera hasta el final: si te saltas un día, no lo pierdes.')}</small></div>
+      <div class="ny-row">${NEW_YEAR_GIFTS.map((g, i) => { const st = got.includes(i) ? 'got' : due.includes(i) ? 'due' : 'wait', last = i === NEW_YEAR_GIFTS.length - 1;
+        return `<article class="ny-day ${st}${last ? ' last' : ''}" style="--d:${i * 60}ms"><small>${esc(fmt(i))}</small><span class="ny-art">${st === 'wait' ? '<img class="tn-art" src="art/tienda/regalo.webp" alt="">' : art(g)}</span>
+          <b>${esc(g.label)}</b><span class="ny-chips">${chips(g)}</span>${g.pennant ? `<span class="ny-pn">${isFrame(PENNANT_BY_ID.get(g.pennant)) ? this.framed(this.frameFace(), g.pennant) : pennantSvg(g.pennant, 40)}</span>` : ''}
+          ${st === 'due' ? `<button class="btn small" data-ny="${i}">${tr('¡Abrir!')}</button>` : `<em>${st === 'got' ? tr('✔ Abierto') : tr('Se abre el {x1}', { x1: fmt(i) })}</em>`}</article>`; }).join('')}</div></div>`);
+    this.on('[data-back]', 'click', () => this.mainMenu());
+    this.on('[data-ny]', 'click', (_e, el) => {
+      if (!trustedClock()) { void syncServerTime(); sfx('error'); this.toast(tr('Necesitas conexión para abrir el regalo (hora del servidor).')); return; }
+      (el as HTMLButtonElement).disabled = true;
+      const res = claimNewYear(this.save, this.m.roster, Number(el.dataset.ny), serverNow());
+      if (!res) { sfx('error'); this.newYearLogin(); return; }
+      this.persist(); sfx('legend'); confetti(50);
+      flyTo(el, '.coins', 8); if (res.gift.fichas) flyTo(el, '.tokens', 6);
+      this.toast(`¡${res.gift.label}!`, 3500);
+      const own = res.player && this.save.owned[String(res.player.id)];
+      if (res.player) void this.capsuleShow([{ player: res.player, isNew: own?.copies === 1, stars: own?.stars ?? 0, refund: 0 }], tr('Regalos de Año Nuevo')).then(() => this.newYearLogin());
+      else window.setTimeout(() => this.newYearLogin(), 700);
+    });
+  }
+
   /** Free weekly pass: seven rewards, one claim per day (server day online), skipping days loses nothing. */
   private passTeam = '';
   weeklyPass() {
@@ -7790,6 +7832,7 @@ export class App {
         <div class="wp2-title"><small>${tr('GRATIS · CICLO DE {PASSLength} DÍAS', { PASSLength: PASS.length })}</small><b>${tr('PASE SEMANAL')}</b>
           <span>${tr('{x1} Si te saltas días no pierdes nada: el pase te espera.', { x1: st.available ? tr('Tu recompensa de hoy te está esperando.') : `${tr('Ya has cobrado hoy. La siguiente llega en <em id="pscount">{passCount}</em>.', { passCount: this.passCount(left) })}` })}</span>
           <div class="wp2-dots">${PASS.map((_, i) => `<i class="${i < st.index ? 'on' : i === st.index ? 'now' : ''}"></i>`).join('')}<small>${st.index}/${PASS.length}</small></div>
+          <div class="wp3-streak"><img src="art/tienda/racha.webp" alt=""><b>${passStreak(this.save, now) === 1 ? tr('Racha: 1 día') : tr('Racha: {n} días', { n: passStreak(this.save, now) })}</b><small>${streakBonus(passStreak(this.save, now)) ? tr('+{bonus} fichas hoy', { bonus: streakBonus(passStreak(this.save, now)) }) : tr('Entra mañana y suma fichas extra')}</small></div>
           <div class="wp3-total"><small>${tr('CADA SEMANA')}</small><span>${this.cap('cap_azul_spin0') ? `<img src="${this.cap('cap_azul_spin0')}" alt="">` : ''}<b>${PASS_TOTAL.fichas}</b> ${tr('fichas')}</span><span><b>◉ ${PASS_TOTAL.monedas.toLocaleString(locale())}</b> ${tr('monedas')}</span><span><b>★ ${PASS_TOTAL.jugadores}</b> ${tr('futbolistas, hasta Leyenda')}</span></div></div>
         <div class="wp2-today${st.available ? '' : ' wait'}"><small>${st.available ? tr('RECOMPENSA DE HOY') : tr('SIGUIENTE')}</small>
           <span class="wp2-stage big"><i class="wp2-rays"></i>${this.passArt(st.index, 'big')}</span>${this.passItems(next)}${this.passOdds(next)}
