@@ -10,6 +10,16 @@ type S = Phaser.Scene;
 type Place = 'behind' | 'around' | 'front' | 'floor' | 'fist' | 'aim';
 interface Area { n: TecFxName; at: Place; /** the move's own colour over its white light */ tint?: boolean; /** a colour that is always the same */ color?: number; /** half its width in the sheet, to fit the reach */ half: number; ms: number }
 const RULES: [RegExp, Area][] = [
+  // the thirteenth batch
+  [/^(giroparada|gyro-blocker)$/i, { n: 'giroparada', at: 'behind', half: 74, ms: 1240 }],
+  [/^(velo de sirena|mermaid's veil)$/i, { n: 'velo_sir', at: 'behind', half: 92, ms: 1320 }],
+  [/^(cometiros|goal gobbler)$/i, { n: 'shoot_eater', at: 'behind', half: 90, ms: 1320 }],
+  [/^(ilusi[oó]n deslumbrante|oglitteration)$/i, { n: 'kirakira', at: 'behind', half: 94, ms: 1380 }],
+  [/^(grumo pegapasta|goopy gloopy goo)$/i, { n: 'kinako', at: 'around', half: 78, ms: 1240 }],
+  [/^(zona sigma)$/i, { n: 'sigma_z', at: 'behind', half: 94, ms: 1280 }],
+  [/^(d[uú]o magma|dual storm)$/i, { n: 'duo_magma', at: 'around', half: 80, ms: 1240 }],
+  [/^(la flamme)$/i, { n: 'laflamme', at: 'behind', half: 92, ms: 1280 }],
+  [/^(clave de sol|einsatz)$/i, { n: 'einsatz', at: 'around', half: 78, ms: 1280 }],
   // the twelfth batch
   [/^(escudo protector|table-turner)$/i, { n: 'escudo_tierra', at: 'behind', half: 90, ms: 1200 }],
   [/^(combusti[oó]n|burnout)$/i, { n: 'combustion', at: 'behind', half: 92, ms: 1140 }],

@@ -7,6 +7,28 @@ import { BEHIND, fit, GIANT_ALPHA, rider, tecFx, type TecFxName } from './tecFx'
 
 interface Scene2 { charge: TecFxName; ball: TecFxName; /** a burst of its own where the ball ends */ end?: TecFxName; /** the ball sheet's size at level 1, and how much each level adds */ size: number; grow: number }
 const RULES: [RegExp, Scene2][] = [
+  // the thirteenth batch
+  [/^(disparo doble|fission and fusion)$/i, { charge: 'doble_sh', ball: 'bola_doble_sh', size: 0.78, grow: 0.045 }],
+  [/^(giro at[oó]mico|atomic spin)$/i, { charge: 'atomico', ball: 'bola_atomico', size: 0.78, grow: 0.045 }],
+  [/^(ca[nñ][oó]n celestial|almighty cannon)$/i, { charge: 'god_canon', ball: 'bola_god_canon', size: 0.78, grow: 0.045 }],
+  [/^(espada de chilena|bicycle blade)$/i, { charge: 'espada_bici', ball: 'bola_espada_bici', size: 0.78, grow: 0.045 }],
+  [/^(taconazo parkour|parkour power)$/i, { charge: 'parkour', ball: 'bola_parkour', size: 0.78, grow: 0.045 }],
+  [/^(tiro amasado|dough ray me)$/i, { charge: 'yakimochi', ball: 'bola_yakimochi', size: 0.78, grow: 0.045 }],
+  [/^(rel[aá]mpago volc[aá]nico)$/i, { charge: 'kazanrai', ball: 'bola_kazanrai', size: 0.78, grow: 0.045 }],
+  [/^(carrera conejo|rabbit run)$/i, { charge: 'shirousagi', ball: 'bola_shirousagi', size: 0.78, grow: 0.045 }],
+  [/^(choque de sirena|mermaid smash)$/i, { charge: 'mermaid_sm', ball: 'bola_mermaid_sm', size: 0.78, grow: 0.045 }],
+  [/^(baile del carnaval|capoeira kick)$/i, { charge: 'carnaval', ball: 'bola_carnaval', size: 0.78, grow: 0.045 }],
+  [/^(corte big bang)$/i, { charge: 'bigbang_sl', ball: 'bola_bigbang_sl', size: 0.78, grow: 0.045 }],
+  [/^(resplandor majestuoso)$/i, { charge: 'glorious', ball: 'bola_glorious', size: 0.78, grow: 0.045 }],
+  [/^(sierra celestial|celestial saw)$/i, { charge: 'tenkuu', ball: 'bola_tenkuu', size: 0.78, grow: 0.045 }],
+  [/^(ca[ií]da gal[aá]ctica|galactic gigafall)$/i, { charge: 'galactica_f', ball: 'bola_galactica_f', size: 0.78, grow: 0.045 }],
+  [/^(remate orbital)$/i, { charge: 'orbital_dr', ball: 'bola_orbital_dr', size: 0.78, grow: 0.045 }],
+  [/^(orbe de perseo|perseus orb)$/i, { charge: 'perseo_orb', ball: 'bola_perseo_orb', size: 0.84, grow: 0.045 }],
+  [/^(ping[uü]inos de luz y sombra|penguin the god (&|and) devil)$/i, { charge: 'penguin_gd', ball: 'bola_penguin_gd', size: 0.84, grow: 0.045 }],
+  [/^(uno para todos|sword of d'artagnan)$/i, { charge: 'dartagnan', ball: 'bola_dartagnan', size: 0.84, grow: 0.045 }],
+  [/^(gran lobo|gran fenrir)$/i, { charge: 'fenrir_g', ball: 'bola_fenrir_g', size: 0.84, grow: 0.045 }],
+  [/^(lluvia de azufre)$/i, { charge: 'azufre_ll', ball: 'bola_azufre_ll', size: 0.84, grow: 0.045 }],
+  [/^(grito del ed[eé]n)$/i, { charge: 'eden_g', ball: 'bola_eden_g', size: 0.84, grow: 0.045 }],
   // the twelfth batch
   [/^(salto incandescente|jumping jack)$/i, { charge: 'salto_inc', ball: 'bola_salto_inc', size: 0.78, grow: 0.045 }],
   [/^(estrella oscura|dark energy star)$/i, { charge: 'estrella_osc', ball: 'bola_estrella_osc', size: 0.78, grow: 0.045 }],

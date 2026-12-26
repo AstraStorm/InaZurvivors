@@ -50,6 +50,19 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.74 (author): the thirteenth batch of drawings, after their scenes (tecScene, tecArea, tecDribble)
+  {
+    version: '3.74', date: '2026-12-26',
+    title: tr("InaZurvivors 3.74 — Como en el anime"),
+    tagline: tr("Seis combinadas y 28 técnicas más con dibujo nuevo"),
+    intro: tr("Otra tanda de técnicas en pixel art, dibujadas a partir de su escena original."),
+    features: [
+      { icon: '🤝', title: tr("Seis combinadas redibujadas"), text: tr("Orbe de Perseo, Pingüinos de luz y sombra, Uno para todos, Gran lobo, Lluvia de azufre y Grito del Edén.") },
+      { icon: '🎨', title: tr("28 técnicas más"), text: tr("Tiros, paradas, defensas y regates con su propio dibujo, robots incluidos. El daño y el alcance no cambian.") },
+      { icon: '🎁', title: tr("Regalos de Año Nuevo"), text: tr("Siguen abiertos hasta la noche del 1 de enero: entra y recoge los que te falten.") },
+    ],
+    start: [],
+  },
   // 3.73 (author): three batches of drawings (tecScene, tecArea, tecDribble), the shop's banners and frames, New Year gifts (anoNuevoLogin.ts)
   {
     version: '3.73', date: '2026-12-26',

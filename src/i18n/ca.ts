@@ -5706,4 +5706,12 @@ export const CA: Record<string, string> = {
   "Selva, golosinas, arcade, desierto, aurora, dragón, samurái, arrecife, paraíso y galaxia. Los que ya había, y los del clan, también están redibujados.": "Selva, llaminadures, arcade, desert, aurora, drac, samurai, escull, paradís i galàxia. Els que ja hi havia, i els del clan, també estan redibuixats.",
   "Racha del Pase semanal": "Ratxa del Passi setmanal",
   "Mejores premios y fichas extra por entrar varios días seguidos: hasta 50 más al día.": "Millors premis i fitxes extra per entrar diversos dies seguits: fins a 50 més al dia.",
+  "InaZurvivors 3.74 — Como en el anime": "InaZurvivors 3.74 — Com a l'anime",
+  "Seis combinadas y 28 técnicas más con dibujo nuevo": "Sis combinades i 28 tècniques més amb dibuix nou",
+  "Otra tanda de técnicas en pixel art, dibujadas a partir de su escena original.": "Una altra tongada de tècniques en pixel art, dibuixades a partir de la seva escena original.",
+  "Seis combinadas redibujadas": "Sis combinades redibuixades",
+  "Orbe de Perseo, Pingüinos de luz y sombra, Uno para todos, Gran lobo, Lluvia de azufre y Grito del Edén.": "Orbe de Perseu, Pingüins de llum i ombra, Un per a tots, Gran llop, Pluja de sofre i Crit de l'Edèn.",
+  "28 técnicas más": "28 tècniques més",
+  "Tiros, paradas, defensas y regates con su propio dibujo, robots incluidos. El daño y el alcance no cambian.": "Tirs, aturades, defenses i regats amb el seu propi dibuix, robots inclosos. El dany i l'abast no canvien.",
+  "Siguen abiertos hasta la noche del 1 de enero: entra y recoge los que te falten.": "Continuen oberts fins a la nit de l'1 de gener: entra i recull els que et falten.",
 };

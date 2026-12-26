@@ -5706,4 +5706,12 @@ export const IT: Record<string, string> = {
   "Selva, golosinas, arcade, desierto, aurora, dragón, samurái, arrecife, paraíso y galaxia. Los que ya había, y los del clan, también están redibujados.": "Giungla, dolciumi, arcade, deserto, aurora, drago, samurai, barriera corallina, paradiso e galassia. Anche quelli già presenti, e quelli del clan, sono stati ridisegnati.",
   "Racha del Pase semanal": "Serie del Pass settimanale",
   "Mejores premios y fichas extra por entrar varios días seguidos: hasta 50 más al día.": "Premi migliori e gettoni extra se entri più giorni di fila: fino a 50 in più al giorno.",
+  "InaZurvivors 3.74 — Como en el anime": "InaZurvivors 3.74 — Come nell'anime",
+  "Seis combinadas y 28 técnicas más con dibujo nuevo": "Sei tecniche combinate e altre 28 tecniche ridisegnate",
+  "Otra tanda de técnicas en pixel art, dibujadas a partir de su escena original.": "Un'altra serie di tecniche in pixel art, disegnate partendo dalla scena originale.",
+  "Seis combinadas redibujadas": "Sei tecniche combinate ridisegnate",
+  "Orbe de Perseo, Pingüinos de luz y sombra, Uno para todos, Gran lobo, Lluvia de azufre y Grito del Edén.": "Sfera di Perseo, Pinguini di Luce e Ombra, Uno per Tutti, Grande Lupo, Pioggia di Zolfo e Urlo dell'Eden.",
+  "28 técnicas más": "Altre 28 tecniche",
+  "Tiros, paradas, defensas y regates con su propio dibujo, robots incluidos. El daño y el alcance no cambian.": "Tiri, parate, difese e dribbling con il proprio disegno, robot compresi. Danni e portata non cambiano.",
+  "Siguen abiertos hasta la noche del 1 de enero: entra y recoge los que te falten.": "Ancora aperti fino alla notte del 1º gennaio: entra e ritira quelli che ti mancano.",
 };

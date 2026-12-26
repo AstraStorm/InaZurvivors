@@ -5706,4 +5706,12 @@ export const DE: Record<string, string> = {
   "Selva, golosinas, arcade, desierto, aurora, dragón, samurái, arrecife, paraíso y galaxia. Los que ya había, y los del clan, también están redibujados.": "Dschungel, Süßigkeiten, Arcade, Wüste, Polarlicht, Drache, Samurai, Riff, Paradies und Galaxie. Die bisherigen und die des Clans wurden ebenfalls neu gezeichnet.",
   "Racha del Pase semanal": "Serie des Wochenpasses",
   "Mejores premios y fichas extra por entrar varios días seguidos: hasta 50 más al día.": "Bessere Belohnungen und zusätzliche Marken, wenn du mehrere Tage in Folge kommst: bis zu 50 mehr pro Tag.",
+  "InaZurvivors 3.74 — Como en el anime": "InaZurvivors 3.74 — Wie im Anime",
+  "Seis combinadas y 28 técnicas más con dibujo nuevo": "Sechs kombinierte Techniken und 28 weitere Spezialtechniken neu gezeichnet",
+  "Otra tanda de técnicas en pixel art, dibujadas a partir de su escena original.": "Eine weitere Reihe von Spezialtechniken in Pixel-Art, nach ihrer Originalszene gezeichnet.",
+  "Seis combinadas redibujadas": "Sechs neu gezeichnete kombinierte Techniken",
+  "Orbe de Perseo, Pingüinos de luz y sombra, Uno para todos, Gran lobo, Lluvia de azufre y Grito del Edén.": "Hieb des Perseus, Gott-Teufel-Pinguin, Einer für Alle, Fenriswolf, Eisfeuer-Lanze und Schrei von Eden.",
+  "28 técnicas más": "28 weitere Spezialtechniken",
+  "Tiros, paradas, defensas y regates con su propio dibujo, robots incluidos. El daño y el alcance no cambian.": "Schüsse, Paraden, Abwehr und Dribblings mit eigener Zeichnung, Roboter inklusive. Schaden und Reichweite bleiben gleich.",
+  "Siguen abiertos hasta la noche del 1 de enero: entra y recoge los que te falten.": "Noch bis zum Abend des 1. Januar offen: Komm vorbei und hol dir die, die dir fehlen.",
 };

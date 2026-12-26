@@ -9,6 +9,11 @@ import { around, BEHIND, face, fit, fitExact, GIANT_ALPHA, tecFx, type TecFxName
 type Where = 'path' | 'self' | 'foe' | 'scene';
 interface Dribble { n: TecFxName; at: Where; /** path: px the sheet covers from its origin */ len?: number; size?: number; ms: number; tint?: number }
 const RULES: [RegExp, Dribble][] = [
+  // the thirteenth batch
+  [/^(plumas brillantes|shiny feather)$/i, { n: 'shiny', at: 'path', len: 146, ms: 1000 }],
+  [/^(¡?mirad, un platillo volante!?|look! ufo!?)$/i, { n: 'ufo_mira', at: 'path', len: 146, ms: 1100 }],
+  [/^(espada atlas)$/i, { n: 'atlas_sw', at: 'path', len: 144, ms: 1050 }],
+  [/^((el )?[ií]caro|the ikaros)$/i, { n: 'ikaros', at: 'path', len: 146, ms: 1140 }],
   // the twelfth batch
   [/^(choque directo|guided collide)$/i, { n: 'riel', at: 'path', len: 146, ms: 920 }],
   [/^(inmersi[oó]n|sub-terfuge)$/i, { n: 'inmersion', at: 'path', len: 148, ms: 1000 }],
