@@ -37,7 +37,7 @@ const RULES: [RegExp, Scene2][] = [
   [/^(tiro a reacci[oó]n|jet stream)$/i, { charge: 'reaccion', ball: 'bola_reaccion', size: 0.84, grow: 0.045 }],
   [/^(triple amenaza|triple threat)$/i, { charge: 'amenaza', ball: 'bola_amenaza', size: 0.84, grow: 0.045 }],
   [/^(trueno de primavera|spring thunderclap)$/i, { charge: 'trueno_prim', ball: 'bola_trueno_prim', size: 0.84, grow: 0.045 }],
-  [/^(campo de fuerza|killer fields)$/i, { charge: 'campo_killer', ball: 'campo_onda', size: 0.84, grow: 0.045 }], // no shot (author): 'campo_onda' is its burst on the pitch
+  [/^(campo de fuerza|killer fields)$/i, { charge: 'campo_carga', ball: 'campo_onda', size: 0.84, grow: 0.045 }], // no shot (author): 'campo_onda' is its burst on the pitch
   [/^bal[oó]n rodante$/i, { charge: 'corredor', ball: 'bola_corredora', size: 0.7, grow: 0.045 }],
   // the eleventh batch
   [/^(alba oscura|black dawn)$/i, { charge: 'alba_oscura', ball: 'bola_alba', size: 0.84, grow: 0.045 }],

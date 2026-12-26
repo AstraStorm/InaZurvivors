@@ -2759,13 +2759,14 @@ export class ArenaScene extends Phaser.Scene {
     }
     if (ghosts.length) teamBeams(this, ghosts, mx, my, 0x7ff6ff, wind);
     for (const m of who) {
-      m.f.hop(this, 9, wind);
+      if (def.effect !== 'campo') m.f.hop(this, 9, wind); // nothing goes up and down in Killer Fields (author)
       if (def.effect === 'tiro-rayo') this.fx.lightning(m.f.x, m.f.y - 12, mx, my);
       else this.fx.burst(style, m.f.x, m.f.y - 12, 10, 40, true);
     }
     teamBeams(this, who.map((m) => ({ x: m.f.x, y: m.f.y - 12 })), mx, my, c1, wind);
     const esc = def.effect === 'tierra-inf' ? null : sceneOf(def.name), own = hasScene(this, esc); // tecScene.ts
     if (blow) drawArea(this, areaOf(def.name)!, mx, my + 18, 88 + level * 3, 0, c1);
+    else if (own && def.effect === 'campo') fit(this, 'campo_carga', mx, my + 10, BEHIND, 1, wind + 60); // on the very centre its burst opens from (author)
     else if (own) sceneCharge(this, esc, mx, my, 9 + level, wind);
     else if (def.effect === 'tierra' || def.effect === 'tierra-inf') earthCharge(this, mx, my - 40, 24 + level * 2, wind, def.effect === 'tierra-inf'); // Fix 1.53: the aura grows, the Earth appears
     else if (def.effect === 'caos') chaosBreakCharge(this, mx, my, 34 + level * 2, wind); // v1.5: its own chaos vortex
@@ -2825,7 +2826,7 @@ export class ArenaScene extends Phaser.Scene {
       }
       if (def.effect === 'campo') { // 1.91 (author): Campo de fuerza is a blow over the area round Jude and Caleb, not a shot
         const R = 110 + level * 8;
-        if (fit(this, 'campo_onda', mx, my + 10, BEHIND, 1, 950)) this.fx.ring(mx, my + 10, R, c1, 420, 2); // under the same top size as the rest (author); the ring says how far it hits
+        if (fit(this, 'campo_onda', mx, my + 10, BEHIND, 1, 950)) this.fx.ring(mx, my + 10, R, 0xc45cff, 420, 2); // under the same top size as the rest (author); the ring says how far it hits
         else killerFieldsBlast(this, mx, my + 10, 4 + level, R);
         for (const e of this.enemies) {
           if (e.dead) continue;
