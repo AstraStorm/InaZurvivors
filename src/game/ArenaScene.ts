@@ -1,5 +1,6 @@
 import { AliusEngine, PASSIVE_COLOR, type AlMarks, type AliusRunCfg } from './aliusEngine';
 import { ALIUS_PASSIVES, type AliusPassiveId } from '../data/alius';
+import { aliusSkin, aliusTecSheets, prepareAliusTecs } from './aliusTec';
 import Phaser from 'phaser';
 import type { Manifest, MapInfo, RosterEntry, Technique, UnitInfo } from '../data/manifest';
 import { Footballer, bodyKey, headKey } from './Footballer';
@@ -237,6 +238,8 @@ const LEGEND_SAVE_HEAL = 1.5;
 const TRAINING_RIVALS = 22;
 
 interface Member {
+  /** the move he is launching, for its drawings */
+  casting?: string;
   f: Footballer; state: TeamMemberState; entry: RosterEntry; damageMult: number;
   cds: number[]; maxCd: number[]; styles: FxStyle[]; trajs: Trajectory[]; recipes: Recipe[];
   slot: number; windup: { i: number; until: number } | null;
@@ -305,6 +308,8 @@ export class ArenaScene extends Phaser.Scene {
   private arena!: Arena;
   private fx!: Fx;
   private members: Member[] = [];
+  /** who can play in this arena (aliusTec.ts) */
+  private aliusIds: number[] = [];
   /** players sent off at an Altar de despido: they don't come back as recruit cards this run */
   private dismissed = new Set<number>();
   private enemies: Enemy[] = [];
@@ -506,7 +511,7 @@ export class ArenaScene extends Phaser.Scene {
     const cast = [...unlocked, ...team, ...(this.cfg.auras ?? []), ...(this.cfg.coop?.partner.team ?? [])];
     // the combined techniques they could make together have drawings of their own (tecScene.ts)
     const combined = COMBOS.filter((d) => d.needs.every((n) => cast.some((p) => p.name.includes(n.player)))).map((d) => ({ name: '', techniques: [d] }));
-    tecFx.loadNames(this, tecFxFor([...cast, ...combined])); // pixel art of the moves these footballers have
+    tecFx.loadNames(this, new Set([...tecFxFor([...cast, ...combined]), ...aliusTecSheets((this.aliusIds = cast.map((p) => p.id)))])); // pixel art of the moves these footballers have
   }
 
   // ------------------------------------------------------------- 3.0 Piedra Alius
@@ -893,6 +898,9 @@ export class ArenaScene extends Phaser.Scene {
     this.fx = new Fx(this, { ...settings }); // a copy: adaptive quality must not change the saved settings
     this.fx.combo.onRank = (r) => this.comboUltCharge(r); // 2.0: bursts charge the ultimate a little
     this.setupAlius();
+    prepareAliusTecs(this, this.aliusIds); // the Alius version of their best known move
+    tecFx.skin = (scene, n) => aliusSkin(scene, n, this.hitBy);
+    this.events.once('shutdown', () => { tecFx.skin = null; });
     this.setupXmas();
     this.setupReyes();
     this.setupNoah();
@@ -1512,6 +1520,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     m.cds[i] -= dt;
     if (m.cds[i] > 0) return;
+    m.casting = t.name; // whose drawings come out now (aliusTec.ts)
     const s = this.stats(m, i);
     const lv = this.techLevel(m, i);
     const style = m.styles[i];
@@ -2926,6 +2935,7 @@ export class ArenaScene extends Phaser.Scene {
     const lv = this.techLevel(m, i);
     const t = this.activeTech(m, i);
     if (!t) return;
+    m.casting = t.name;
     const recipe = m.recipes[i];
     m.cds[i] = s.cooldownMs;
     m.maxCd[i] = s.cooldownMs;

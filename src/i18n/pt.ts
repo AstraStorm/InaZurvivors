@@ -5714,4 +5714,11 @@ export const PT: Record<string, string> = {
   "28 técnicas más": "Mais 28 técnicas",
   "Tiros, paradas, defensas y regates con su propio dibujo, robots incluidos. El daño y el alcance no cambian.": "Remates, defesas, cortes e fintas com o seu próprio desenho, robôs incluídos. O dano e o alcance não mudam.",
   "Siguen abiertos hasta la noche del 1 de enero: entra y recoge los que te falten.": "Continuam abertos até à noite de 1 de janeiro: entra e recolhe os que te faltam.",
+  "InaZurvivors 3.75 — Técnicas Alius": "InaZurvivors 3.75 — Técnicas Alius",
+  "Cada futbolista Alius estrena su técnica más representativa, corrompida por la Piedra": "Cada futebolista Alius estreia a sua técnica mais representativa, corrompida pela Pedra",
+  "La Piedra Alius ya no solo cambia a los futbolistas: también cambia cómo se ve su mejor técnica.": "A Pedra Alius já não muda só os futebolistas: também muda o aspeto da sua melhor técnica.",
+  "28 técnicas en versión Alius": "28 técnicas em versão Alius",
+  "Una por futbolista Alius: sombras violetas, luces de su propio color y fragmentos de la Piedra que brotan del suelo. Byron, por ejemplo, abre unas alas negras.": "Uma por futebolista Alius: sombras violeta, luzes de cor própria e fragmentos da Pedra que brotam do chão. O Byron, por exemplo, abre umas asas negras.",
+  "Solo cambia el dibujo": "Só muda o desenho",
+  "El daño y el alcance son los mismos, y los futbolistas originales conservan su técnica de siempre.": "O dano e o alcance são os mesmos, e os futebolistas originais mantêm a sua técnica de sempre.",
 };

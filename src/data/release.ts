@@ -50,6 +50,18 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.75 (author): the Alius version of each Alius footballer's best known move (game/aliusTec.ts)
+  {
+    version: '3.75', date: '2026-12-26',
+    title: tr("InaZurvivors 3.75 — Técnicas Alius"),
+    tagline: tr("Cada futbolista Alius estrena su técnica más representativa, corrompida por la Piedra"),
+    intro: tr("La Piedra Alius ya no solo cambia a los futbolistas: también cambia cómo se ve su mejor técnica."),
+    features: [
+      { icon: '💜', title: tr("28 técnicas en versión Alius"), text: tr("Una por futbolista Alius: sombras violetas, luces de su propio color y fragmentos de la Piedra que brotan del suelo. Byron, por ejemplo, abre unas alas negras.") },
+      { icon: '🎨', title: tr("Solo cambia el dibujo"), text: tr("El daño y el alcance son los mismos, y los futbolistas originales conservan su técnica de siempre.") },
+    ],
+    start: [],
+  },
   // 3.74 (author): the thirteenth batch of drawings, after their scenes (tecScene, tecArea, tecDribble)
   {
     version: '3.74', date: '2026-12-26',

@@ -5713,4 +5713,11 @@ export const EN: Record<string, string> = {
   "28 técnicas más": "28 more special moves",
   "Tiros, paradas, defensas y regates con su propio dibujo, robots incluidos. El daño y el alcance no cambian.": "Shots, saves, blocks and dribbles with their own drawing, robots included. Damage and reach stay the same.",
   "Siguen abiertos hasta la noche del 1 de enero: entra y recoge los que te falten.": "Still open until the night of 1 January: come in and collect the ones you are missing.",
+  "InaZurvivors 3.75 — Técnicas Alius": "InaZurvivors 3.75 — Alius techniques",
+  "Cada futbolista Alius estrena su técnica más representativa, corrompida por la Piedra": "Every Alius footballer gets their best-known move, corrupted by the Stone",
+  "La Piedra Alius ya no solo cambia a los futbolistas: también cambia cómo se ve su mejor técnica.": "The Alius Stone no longer changes only the footballers: it also changes how their best move looks.",
+  "28 técnicas en versión Alius": "28 moves in their Alius version",
+  "Una por futbolista Alius: sombras violetas, luces de su propio color y fragmentos de la Piedra que brotan del suelo. Byron, por ejemplo, abre unas alas negras.": "One per Alius footballer: violet shadows, lights in a colour of their own and shards of the Stone breaking out of the ground. Byron, for one, spreads black wings.",
+  "Solo cambia el dibujo": "Only the drawing changes",
+  "El daño y el alcance son los mismos, y los futbolistas originales conservan su técnica de siempre.": "Damage and reach are the same, and the original footballers keep their usual move.",
 };

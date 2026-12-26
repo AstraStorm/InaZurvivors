@@ -8,8 +8,16 @@ import Phaser from 'phaser';
 interface Meta { fps: number; loop: boolean; pivot: [number, number] }
 
 export function pixelFxSet<N extends string>(set: string, all: readonly N[], needed: (ids: Set<number>) => Iterable<N>) {
-  const key = (n: N) => `${set}:${n}`;
+  const key = (n: N, skin?: string | null) => `${set}:${n}${skin ? `@${skin}` : ''}`;
+  let forced: string | null = null;
   return {
+    keyOf: key,
+    /** another set of colours for a drawing about to be born (aliusTec.ts), when that sheet is painted */
+    skin: null as ((scene: Phaser.Scene, n: N) => string | null) | null,
+    /** the colours a sprite was born with */
+    skinOf: (o: Phaser.GameObjects.Sprite): string | null => o.texture.key.split('@')[1] ?? null,
+    /** what is born inside keeps those colours */
+    withSkin<T>(skin: string | null, f: () => T): T { const prev = forced; forced = skin; try { return f(); } finally { forced = prev; } },
     load(scene: Phaser.Scene, ids: Iterable<number>) { this.loadNames(scene, needed(new Set(ids))); },
     loadNames(scene: Phaser.Scene, names: Iterable<N>) {
       const need = new Set(names);
@@ -20,7 +28,8 @@ export function pixelFxSet<N extends string>(set: string, all: readonly N[], nee
     has: (scene: Phaser.Scene, n: N) => scene.textures.exists(key(n)),
     /** a sprite playing this effect with its origin on x, y; one-shots destroy themselves. null while its sheet isn't loaded */
     play(scene: Phaser.Scene, n: N, x: number, y: number, depth: number): Phaser.GameObjects.Sprite | null {
-      const k = key(n);
+      const skin = forced ?? this.skin?.(scene, n), own = skin ? key(n, skin) : '';
+      const k = own && scene.textures.exists(own) ? own : key(n);
       if (!scene.textures.exists(k)) return null;
       const tex = scene.textures.get(k), meta = (tex.customData as { meta?: Meta }).meta;
       if (!meta) return null;

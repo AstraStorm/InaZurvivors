@@ -19,7 +19,7 @@
  *   Ciclón blanco — 1.88: redone from its scene, now in fxCombo183.ts (whiteHurricaneCharge/Shot).
  */
 import Phaser from 'phaser';
-import { around } from './tecFx';
+import { around, tecFx } from './tecFx';
 
 type S = Phaser.Scene;
 type Img = Phaser.GameObjects.Image;
@@ -115,19 +115,20 @@ function ride(scene: S, ball: Img, frame: (bx: number, by: number, ang: number, 
 
 // ------------------------------------------------------------------ Brisa deslizante (a dribble)
 export function breezeStep(scene: S, x: number, y: number, tx: number, ty: number, level: number, ms = 380) {
-  around(scene, 'brisa', x + (tx - x) * 0.35, y + (ty - y) * 0.35 + 8, 0.8 + level * 0.025, 720, 0); // tools/tec_fx: the ribbons of green and white wind
+  const own = around(scene, 'brisa', x + (tx - x) * 0.35, y + (ty - y) * 0.35 + 8, 0.8 + level * 0.025, 720, 0); // tools/tec_fx: the ribbons of green and white wind
+  const al = !!own && !!tecFx.skinOf(own), B1 = al ? 0x7fe6ff : BREEZE, B2 = al ? 0x9a38e8 : BREEZE2; // aliusTec.ts
   const ang = Math.atan2(ty - y, tx - x), len = Math.max(30, Math.hypot(tx - x, ty - y));
   const nx = -Math.sin(ang), ny = Math.cos(ang);
   const lanes = 3 + Math.min(3, Math.floor(level / 3));
   for (let k = 0; k < lanes; k++) {
     const off = (k - (lanes - 1) / 2) * 9, flip = k % 2 ? -1 : 1;
     const s = scene.add.image(x - Math.cos(ang) * 20 + nx * off, y - 10 - Math.sin(ang) * 20 + ny * off, streakTex(scene))
-      .setDepth(AIR).setBlendMode(ADD).setTint(k % 2 ? BREEZE : BREEZE2).setAlpha(0).setRotation(ang).setScale(0.9, 1.1 * flip);
+      .setDepth(AIR).setBlendMode(ADD).setTint(k % 2 ? B1 : B2).setAlpha(0).setRotation(ang).setScale(0.9, 1.1 * flip);
     scene.tweens.add({ targets: s, x: tx + Math.cos(ang) * 26 + nx * off, y: ty - 10 + Math.sin(ang) * 26 + ny * off, scaleX: 1.7, delay: k * 40, duration: ms, ease: 'Sine.easeOut' });
     scene.tweens.add({ targets: s, alpha: { from: 0, to: 0.95 }, yoyo: true, delay: k * 40, duration: ms / 2, onComplete: () => s.destroy() });
   }
   for (let k = 0; k < 3; k++) { // afterimages of the step
-    const f = 0.25 + k * 0.25, o = scene.add.ellipse(x + Math.cos(ang) * len * f, y + Math.sin(ang) * len * f, 16, 6, BREEZE, 0.5).setDepth(y - 1).setBlendMode(ADD);
+    const f = 0.25 + k * 0.25, o = scene.add.ellipse(x + Math.cos(ang) * len * f, y + Math.sin(ang) * len * f, 16, 6, B1, 0.5).setDepth(y - 1).setBlendMode(ADD);
     scene.tweens.add({ targets: o, alpha: 0, scaleX: 1.8, delay: k * 60, duration: 320, onComplete: () => o.destroy() });
   }
   for (let k = 0; k < 5 + level; k++) { // leaves caught in the gust
