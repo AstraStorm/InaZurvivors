@@ -26,6 +26,8 @@ const notify = () => changed.forEach((f) => f());
 export const isInstalledApp = () => window.matchMedia('(display-mode: standalone)').matches
   || (window.matchMedia('(display-mode: fullscreen)').matches && !document.fullscreenElement)
   || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+/** 3.8: Windows, and not already inside the AstralGames Launcher (Electron), which is the PC version */
+export const canGetPc = (ua = navigator.userAgent) => /Windows NT/.test(ua) && !/Electron\//.test(ua);
 /** the browser can open its install dialog right now */
 export const canInstall = () => !!deferred && !isInstalledApp();
 export const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

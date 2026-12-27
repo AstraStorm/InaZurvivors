@@ -17,6 +17,8 @@ export const X_PATH = 'M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584
 export const TIKTOK_30_URL = 'https://www.tiktok.com/@aastra.__/video/7709273900152065302';
 /** 3.0 part 2: the author's Modo Duelo video ('' until it is up: its button stays hidden) */
 export const TIKTOK_DUEL_URL = '';
+/** 3.8 (author): the AstralGames Launcher installer, always the newest release (a file of the public repository's Releases) */
+export const PC_INSTALLER_URL = 'https://github.com/AstraStorm/InaZurvivors/releases/latest/download/AstralGames-Instalador.exe';
 /** the author's other games (informative only: no payments inside InaZurvivors; support goes through KOFI_URL, an outside link) */
 export const CREATOR_GAMES_URL = 'https://astrastorm.itch.io/';
 /** (author) 3.2: support button on the main menu, Ko-fi page of the creator */
@@ -53,6 +55,20 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.8 (author: «lo podemos subir al juego»): the Windows launcher, downloaded from the menu
+  {
+    version: '3.8', date: '2026-12-27',
+    title: tr("InaZurvivors 3.8 — InaZurvivors para PC"),
+    tagline: tr("El juego estrena launcher para Windows, con instalador propio"),
+    image: 'art/v38/banner.webp',
+    intro: tr("Descarga el AstralGames Launcher, entra con Google y sigue con tu club de siempre."),
+    features: [
+      { icon: '🖥️', title: tr("InaZurvivors en tu PC"), text: tr("En su propia ventana y a pantalla completa, con su icono en el escritorio. El launcher se actualiza solo.") },
+      { icon: '☁️', title: tr("Tu misma cuenta"), text: tr("Entra con Google y tendrás el mismo club que en el navegador y el móvil. Si juegas como invitado, entra antes con Google en el navegador para llevarte tu progreso.") },
+      { icon: '🎮', title: tr("Más juegos de AstraStorm"), text: tr("World Sim, Eclipsia, La Abadía del Ramen y más se instalan y se abren desde el mismo launcher.") },
+    ],
+    start: [tr("En un ordenador con Windows, pulsa «PC» arriba en el menú."), tr("Si Windows avisa de «editor desconocido», pulsa «Más información» y «Ejecutar de todas formas».")],
+  },
   // 3.76 (author): the card frames of the collaborations (ui/collabCards.ts)
   {
     version: '3.76', date: '2026-12-26',

@@ -51,10 +51,12 @@ const TRAIN_TEAM = 5, TRAIN_SLOTS = 4;
 import { CLUB_CHEMISTRY, kitBonus } from '../systems/kitBonus';
 import { squadPotential } from '../systems/synergy';
 import { championsTable, recordTriumph } from '../systems/hallOfFame';
-import { canInstall, installHint, isInstalledApp, onInstallChange, promptInstall } from './appUpdate';
+import { canGetPc, canInstall, installHint, isInstalledApp, onInstallChange, promptInstall } from './appUpdate';
 /** 3.5: the «Instala InaZurvivors» slide of the carousel, until then */
 const V35_SLIDE_END = '2027-01-15T00:00:00+01:00';
-import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, DISCORD_PATH, DISCORD_URL, KOFI_URL, NEXT_RELEASE, PUBLIC_RELEASES, PUBLIC_VERSION, releaseByVersion, TIKTOK_30_URL, TIKTOK_DUEL_URL, TIKTOK_PATH, TIKTOK_URL, VERSION_LABEL, X_PATH, X_URL } from '../data/release';
+/** 3.8: the «InaZurvivors para PC» slide, until then (Windows only; it takes the place of the 3.5 one) */
+const PC_SLIDE_END = '2027-02-01T00:00:00+01:00';
+import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, DISCORD_PATH, DISCORD_URL, KOFI_URL, NEXT_RELEASE, PC_INSTALLER_URL, PUBLIC_RELEASES, PUBLIC_VERSION, releaseByVersion, TIKTOK_30_URL, TIKTOK_DUEL_URL, TIKTOK_PATH, TIKTOK_URL, VERSION_LABEL, X_PATH, X_URL } from '../data/release';
 import { vrIsNew, vrLeftMs, vrOpen } from '../systems/vrEvent';
 /** the My Hero Academia «Próximamente» banner, until its own release */
 const BNH_SOON_END = '2027-01-07T12:00:00+01:00';
@@ -393,7 +395,7 @@ export class App {
    */
   async start() {
     // the install button appears or goes away when the browser offers it (or the game was just installed)
-    onInstallChange(() => { const b = document.getElementById('m4install'); if (b) b.hidden = !canInstall(); });
+    onInstallChange(() => { const b = document.getElementById('m4install'); if (b) b.hidden = !canInstall() || canGetPc(); });
     this.startSocial(); // pre-2.0: friends online, co-op invitations
     void syncServerTime().then(() => rollPeriods(this.save)); // daily shop, pass and missions rotate on the server's clock
     let after: (() => void | Promise<void>) | null = null;
@@ -923,6 +925,28 @@ export class App {
   private async installApp() {
     const ok = await promptInstall();
     if (ok) this.toast(tr('¡Instalado! Ya puedes abrir InaZurvivors desde su icono.'), 4000);
+  }
+  /** 3.8 (author): the Windows installer, in the launcher's red and black; a guest is told first that the launcher cannot
+   *  read this browser's save */
+  private pcModal() {
+    document.querySelector('.pc-modal')?.remove();
+    const guest = onlineConfigured() && !signedIn(), back = document.activeElement as HTMLElement | null;
+    const box = document.createElement('div');
+    box.className = 'tut-modal pc-modal';
+    box.innerHTML = `<div class="pc-box" role="dialog" aria-modal="true" aria-labelledby="pc-h">
+      <div class="pc-art"><img src="art/v38/banner.webp" alt=""><img class="pc-logo" src="art/logo/logo.png" alt=""><i class="pc-ball"></i></div>
+      <button class="pc-x" id="pc-close" aria-label="${tr('Cerrar')}">✕</button>
+      <h2 id="pc-h">${tr('InaZurvivors para PC')}</h2>
+      <p>${guest ? tr('Juegas como invitado: tu progreso está solo en este navegador y en el PC empezarías de cero. Entra antes con Google y tendrás tu club en los dos sitios.') : tr('Un instalador de 2 MB: ábrelo, pulsa Instalar y entra con tu cuenta de Google. Él descarga el resto (111 MB).')}</p>
+      <div class="pc-go">${guest ? `<button class="btn google-btn" id="pc-google"><span class="g-logo">G</span> ${tr('Entrar con Google')}</button>` : ''}<a class="pc-get${guest ? ' second' : ''}" id="pc-get" href="${PC_INSTALLER_URL}" rel="noopener">${guest ? tr('Descargar de todas formas') : tr('Descargar gratis')}</a></div>
+      <small>${tr('Si Windows avisa de «editor desconocido», pulsa «Más información» y «Ejecutar de todas formas».')}</small></div>`;
+    document.body.appendChild(box);
+    const close = () => { box.remove(); back?.focus?.(); };
+    box.addEventListener('click', (e) => { if (e.target === box) close(); });
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
+    box.querySelector('#pc-close')!.addEventListener('click', close);
+    box.querySelector('#pc-google')?.addEventListener('click', () => { void signInWithGoogle(); });
+    (box.querySelector(guest ? '#pc-google' : '#pc-get') as HTMLElement).focus();
   }
   /** (2026-12-22) before an update reload (ui/appUpdate.ts) */
   saveNow() { storeSave(this.save); }
@@ -1571,7 +1595,8 @@ export class App {
           <button class="m4-tool m4-twitch" id="m4twitch" title="${tr('Directos de Twitch: recompensas y el Entrenador Twitch')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TWITCH_PATH}"/></svg><span>Twitch</span></button>
           <a class="m4-tool m4-kofi" href="${KOFI_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Apoyar al creador en Ko-fi')}" aria-label="${tr('Apoyar al creador en Ko-fi (se abre en una pestaña nueva)')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h13a3.5 3.5 0 0 1 0 7h-1v1a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V6Zm12 2v3h1a1.5 1.5 0 0 0 0-3h-1Zm-6 1.6c-.6-.9-2.4-.7-2.4.7 0 1.2 1.4 2.1 2.4 2.9 1-.8 2.4-1.7 2.4-2.9 0-1.4-1.8-1.6-2.4-.7Z"/></svg><span>${tr('Apoyar')}</span></a>
           <a class="m4-tool m4-itch" href="${CREATOR_GAMES_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Otros juegos del creador')}" aria-label="${tr('Otros juegos del creador (se abre en una pestaña nueva)')}">${GAMEPAD_SVG}</a>
-          <button class="m4-tool m4-install" id="m4install" title="${tr('Instalar el juego como app')}"${canInstall() ? '' : ' hidden'}>${INSTALL_SVG}<span>${tr('Instalar')}</span></button>
+          ${canGetPc() ? `<button class="m4-tool m4-install" id="m4pc" title="${tr('Descargar InaZurvivors para Windows')}">${INSTALL_SVG}<span>PC</span></button>` : ''}
+          <button class="m4-tool m4-install" id="m4install" title="${tr('Instalar el juego como app')}"${canInstall() && !canGetPc() ? '' : ' hidden'}>${INSTALL_SVG}<span>${tr('Instalar')}</span></button>
           <button class="m4-tool" data-go="devlog" title="${tr('Noticias')}">${uiIcon('news')}<span>${tr('Noticias')}</span>${unseenLog ? '<i class="m4-dot"></i>' : ''}</button>
           <button class="m4-tool" data-go="options" title="${tr('Ajustes')}">${uiIcon('cog')}<span>${tr('Ajustes')}</span></button>
           <button class="m4-tool" id="mute" title="${tr('Sonido')}" aria-pressed="${!this.save.settings.muted}">${uiIcon(this.save.settings.muted ? 'soundOff' : 'soundOn')}</button>
@@ -1719,6 +1744,7 @@ export class App {
     document.getElementById('credits')!.addEventListener('click', () => this.credits());
     document.getElementById('menubug')!.addEventListener('click', () => this.bugReportModal());
     document.getElementById('m4twitch')?.addEventListener('click', () => this.twitchModal()); // 3.3
+    document.getElementById('m4pc')?.addEventListener('click', () => { sfx('click'); this.pcModal(); });
     document.getElementById('m4install')?.addEventListener('click', () => { void this.installApp(); });
     // toggled in place: the menu is never rebuilt for a button press
     document.getElementById('mute')!.addEventListener('click', (e) => {
@@ -1957,7 +1983,12 @@ export class App {
     const li = slides.findIndex((x) => x.art.includes('m5-full-lot'));
     if (li > 0 && lotteryCodeOpen(now)) slides.unshift(...slides.splice(li, 1));
     // 3.5 (author): the game installs as an app; the slide installs it right away when the browser allows it, else opens its news
-    if (+now < Date.parse(V35_SLIDE_END) && !isInstalledApp()) slides.unshift({ kicker: tr('NUEVO · VERSIÓN 3.5'), title: tr('¡Instala InaZurvivors!'),
+    // 3.8 (author): on Windows, the launcher with its installer
+    if (+now < Date.parse(PC_SLIDE_END) && canGetPc()) slides.unshift({ kicker: tr('NUEVO · VERSIÓN 3.8'), title: tr('InaZurvivors para PC'),
+      text: tr('Tu mismo club, ahora con launcher propio.'),
+      cta: tr('Descargar gratis'), color: '#ff1028', art: `<span class="m5-full"><img class="m5-full-bg" src="art/v38/banner.webp" alt=""></span>`,
+      act: () => this.pcModal() });
+    else if (+now < Date.parse(V35_SLIDE_END) && !isInstalledApp()) slides.unshift({ kicker: tr('NUEVO · VERSIÓN 3.5'), title: tr('¡Instala InaZurvivors!'),
       text: tr('Con su icono y su propia ventana, en PC y en el móvil. El mismo juego y la misma partida.'),
       cta: canInstall() ? tr('Instalar ahora') : tr('Cómo instalarlo'), color: '#3fd46a', tag: '3.5', art: `<span class="m5-full m5-full-v35"><img class="m5-full-bg" src="art/v35/banner.webp" alt=""></span>`,
       act: () => { if (canInstall()) void this.installApp(); else this.devlog('version-3.5'); } });
@@ -9029,6 +9060,7 @@ export class App {
       <div class="opt-row"><span>${tr('Números de daño')}</span>${seg('damageNumbers', [['1', tr('Visibles')], ['0', tr('Ocultos')]], s.damageNumbers ? '1' : '0')}</div>
       <div class="opt-row"><span>${tr('Calidad gráfica')}</span>${seg('quality', [['alta', tr('Alta')], ['media', tr('Media')], ['baja', tr('Baja')]], s.quality)}</div>
       <h3 style="margin-top:12px">${tr('Pantalla y controles')}</h3>
+      ${canGetPc() ? `<div class="opt-row"><span>${tr('InaZurvivors para PC')}</span><button class="btn small blue" id="optpc">${tr('Descargar')}</button></div>` : ''}
       <div class="opt-row"><span>${tr('Instalar el juego')}</span>${canInstall() ? `<button class="btn small blue" id="optinstall">${tr('Instalar')}</button>` : `<small class="opt-hint">${installHint()}</small>`}</div>
       <div class="opt-row"><span>${tr('Pantalla completa')}</span><button class="btn small blue" id="fs">${document.fullscreenElement ? 'Salir' : 'Activar'}</button></div>
       <div class="opt-row"><span>${tr('Cámara')}</span>${seg('camera', [['cerca', tr('Cerca')], ['normal', tr('Normal')], ['lejos', tr('Lejos')]], s.camera)}</div>
@@ -9067,6 +9099,7 @@ export class App {
     document.getElementById('optideas')!.addEventListener('click', () => { void this.adminSuggestionsPanel(); });
     document.getElementById('optplayers')!.addEventListener('click', () => { void this.adminPlayers(); });
     if (onlineConfigured() && signedIn()) amIAdmin().then((yes) => { for (const id of ['optadmin', 'optplayers', 'optideas']) { const b = document.getElementById(id); if (b) b.hidden = !yes; } }).catch(() => undefined);
+    document.getElementById('optpc')?.addEventListener('click', () => this.pcModal());
     document.getElementById('optinstall')?.addEventListener('click', () => { void this.installApp().then(() => this.options()); });
     document.getElementById('fs')!.addEventListener('click', () => {
       const done = () => this.options();

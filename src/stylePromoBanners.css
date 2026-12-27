@@ -60,3 +60,27 @@
 .nb-banner img { display: block; width: 100%; height: auto; max-height: 300px; object-fit: cover; object-position: center; }
 .na-banner { margin: 10px 0 4px; line-height: 0; border-radius: 10px; overflow: hidden; border: 2px solid var(--ac, #ffcc2a); box-shadow: 0 6px 18px #0006; }
 .na-banner img { display: block; width: 100%; height: auto; max-height: 220px; object-fit: cover; }
+/* 3.8: the «InaZurvivors para PC» window, red and black like the launcher and its installer */
+.pc-box { position: relative; width: min(620px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; padding: 0 30px 24px; border-radius: 16px; background: #120507; box-shadow: 0 0 0 3px #ff1028, 0 24px 70px #000c; color: #fff; text-align: center; animation: pc-in .38s cubic-bezier(.2, 1.3, .4, 1); }
+.pc-art { position: relative; margin: 0 -30px; height: 206px; overflow: hidden; border-radius: 13px 13px 0 0; }
+.pc-art img:not(.pc-logo) { width: 100%; height: 100%; object-fit: cover; object-position: right center; display: block; animation: pc-zoom 9s ease-out both; }
+.pc-art .pc-logo { position: absolute; z-index: 1; left: 18px; top: 20px; width: 232px; height: auto; filter: drop-shadow(0 6px 10px #000a); animation: pc-hit .45s .2s cubic-bezier(.3, 1.6, .5, 1) both; }
+.pc-art::after { content: ''; position: absolute; inset: 55% 0 -1px; background: linear-gradient(transparent, #120507); }
+.pc-ball { position: absolute; z-index: 1; left: 0; bottom: 4px; width: 46px; height: 46px; background: url(/art/v38/balon.webp) center / contain no-repeat; animation: pc-roll 1.5s .25s cubic-bezier(.2, .7, .3, 1) both; }
+.pc-box h2 { margin: 8px 0 10px; font-size: 22px; line-height: 1.3; color: #fff; text-shadow: 0 3px 0 #7a0010; }
+.pc-box p { margin: 0 auto 18px; max-width: 46ch; font-size: 13px; line-height: 1.65; color: #ffe6e8; }
+.pc-box small { display: block; margin-top: 16px; font-size: 11px; line-height: 1.6; color: #d9b9bd; }
+.pc-go { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; }
+.pc-get { display: inline-block; padding: 15px 30px; border-radius: 10px; background: #e80a22; color: #fff; font-size: 16px; text-decoration: none; box-shadow: inset 0 -4px 0 #9c0013; transition: transform .15s, background .15s; }
+.pc-get:hover { background: #ff2a41; transform: translateY(-2px) scale(1.03); }
+.pc-get.second { padding: 11px 16px; background: #47161c; box-shadow: none; font-size: 12px; }
+.pc-get:focus-visible, .pc-x:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.pc-x { position: absolute; z-index: 2; top: 212px; right: 12px; width: 36px; height: 36px; border: 0; border-radius: 9px; background: #47161c; color: #fff; font-size: 16px; cursor: pointer; } .pc-x:hover { background: #e80a22; }
+@keyframes pc-in { from { opacity: 0; transform: translateY(30px) scale(.94); } }
+@keyframes pc-hit { from { opacity: 0; transform: scale(1.9) rotate(-8deg); } }
+@keyframes pc-zoom { from { transform: scale(1.12); } }
+@keyframes pc-roll { from { transform: translateX(-60px) rotate(0); } to { transform: translateX(26px) rotate(720deg); } }
+@media (max-height: 520px) { .pc-art { height: 110px; } .pc-x { top: 116px; } .pc-art .pc-logo { width: 140px; top: 10px; } }
+@media (max-width: 560px) { .pc-art .pc-logo { width: 170px; } }
+body.reduced-motion .pc-box, body.reduced-motion .pc-box * { animation: none; } body.reduced-motion .pc-ball { left: 26px; }
+@media (prefers-reduced-motion: reduce) { .pc-box, .pc-box * { animation: none; } .pc-ball { left: 26px; } }
