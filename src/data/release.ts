@@ -55,6 +55,18 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.81 (author): the rainbow ring of the Mixi Max (game/mixiAura.ts), and the Alius' ring back
+  {
+    version: '3.81', date: '2026-12-27',
+    title: tr("InaZurvivors 3.81 — Aura arcoíris"),
+    tagline: tr("Los Mixi Max brillan con todos los colores"),
+    intro: tr("Un detalle nuevo en el campo y un arreglo para los Alius."),
+    features: [
+      { icon: '🌈', title: tr("Aura arcoíris"), text: tr("Todos los futbolistas Mixi Max llevan un anillo de colores a los pies durante la partida. Solo cambia el dibujo.") },
+      { icon: '💜', title: tr("El aura morada de los Alius"), text: tr("Su anillo desaparecía al empezar la partida: ahora se ve hasta el final.") },
+    ],
+    start: [],
+  },
   // 3.8 (author: «lo podemos subir al juego»): the Windows launcher, downloaded from the menu
   {
     version: '3.8', date: '2026-12-27',

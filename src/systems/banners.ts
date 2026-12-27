@@ -65,7 +65,7 @@ export function eraOf(p: Pick<RosterEntry, 'teams'> & { era?: RosterEntry['era']
 const SAGA_MACHINE: [string, BannerId][] = [['Fútbol Frontier', 'ff'], ['Invasión Alius', 'alius'], ['Viaje por Japón', 'alius'], ['Mundial FFI', 'ffi'],
   ['GO', 'go'], ['Chrono Stones', 'chrono'], ['Galaxy', 'galaxy'], ['Ares', 'ares'], ['Orion', 'orion'], ['Victory Road', 'vr']];
 /** Miximax forms (sync-assets isMixi): «+» in the name or ending in « MM» — they come from Chrono Stone */
-const isMixi = (name: string) => /\+| MM$/.test(name);
+export const isMixi = (name: string) => /\+| MM$/.test(name);
 
 /** The one saga machine a character comes out of: his earliest story saga; scouts with no story team go to the Fichatrón. */
 export function machineOf(p: Pick<RosterEntry, 'teams' | 'name'> & { era?: RosterEntry['era'] }): Exclude<BannerId, 'equipo' | 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad'> {

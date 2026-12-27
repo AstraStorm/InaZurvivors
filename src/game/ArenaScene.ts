@@ -102,6 +102,8 @@ import { tTech } from '../i18n/data';
 import { HAPTIC } from './haptics';
 import { capFps, SMALL_SHEETS } from '../systems/perf';
 import { NavidadEngine } from './navidadEngine';
+import { isMixi } from '../systems/banners';
+import { drawMixiAura } from './mixiAura';
 import { isXmasTech } from '../systems/navidad';
 import { ReyesEngine } from './reyesEngine';
 import { HAT_KEY, SnowField, preloadWinter } from './winterArena';
@@ -396,6 +398,8 @@ export class ArenaScene extends Phaser.Scene {
   private noah: NoahEngine<Enemy, Member> | null = null;
   /** 3.0: what the Alius leave on the pitch every frame: under the players (auras, slows, the field) and over them (marks, orbs, shields) */
   private alGfx: { ground: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics } | null = null;
+  /** 3.81: the rainbow ring of the Mixi Max on the pitch (game/mixiAura.ts) */
+  private mixiGfx: Phaser.GameObjects.Graphics | null = null;
   private hitBy: Member | null = null;
   private secondary = false;
   private heading = 0;
@@ -559,6 +563,7 @@ export class ArenaScene extends Phaser.Scene {
       },
     }, cfg) : null;
     this.alPlates.clear();
+    this.mixiGfx = this.add.graphics().setDepth(-9601);
     this.alGfx = this.alius ? { ground: this.add.graphics().setDepth(-9600), top: this.add.graphics().setDepth(8900) } : null;
     const clock = this.time as Phaser.Time.Clock & { __byWrapped?: boolean };
     if (!clock.__byWrapped) {
@@ -799,6 +804,13 @@ export class ArenaScene extends Phaser.Scene {
       if (slowKey) { const col = v.slowColor(slowKey); g.fillStyle(col, 0.18).fillEllipse(ex, ey + 2, 26, 9).lineStyle(2, col, 0.65).strokeEllipse(ex, ey + 2, 26, 9); }
       if (a.confused > t) for (let i = 0; i < 3; i++) { const ang = t * 6 + i * 2.09; top.fillStyle(0xc79bff, 0.9).fillCircle(ex + Math.cos(ang) * 8, ey - 32 + Math.sin(ang) * 3, 2); }
     }
+  }
+  /** 3.81: the rainbow ring under every Mixi Max on the pitch */
+  private drawMixis() {
+    const g = this.mixiGfx;
+    if (!g) return;
+    g.clear();
+    for (const m of this.members) if (isMixi(m.entry.name)) drawMixiAura(g, m.f.x, m.f.y + 2, this.runTime, this.fx.settings.particles === 'completo');
   }
   /** Temporada 2: one engine every run (cheap while nobody uses it); its hits go through hit() as the footballer's */
   private setupXmas() {
@@ -1205,6 +1217,7 @@ export class ArenaScene extends Phaser.Scene {
       this.runCombos(dt);
       this.alius?.tick(dt); // 3.0
     }
+    this.drawMixis(); // 3.81
     this.drawAlius(); // 3.0: auras, marks, shields, the field
     this.updateProjectiles(dt);
     if (this.coop?.role !== 'guest') this.spawn(dt); // the guest's rivals are the host's
@@ -4023,6 +4036,7 @@ export class ArenaScene extends Phaser.Scene {
   sweptOrphans = 0;
   private sweepGround() {
     const owned = new Set<unknown>(this.altarGfx);
+    owned.add(this.mixiGfx).add(this.alGfx?.ground); // 3.81: the Alius' own (ring, buffs, slows, gravity field) was swept after the first second
     for (const e of this.enemies) if (!e.dead) for (const g of [e.aim?.gfx, e.fuse?.gfx, e.pattern?.gfx, e.seed?.ring, e.seed?.logo]) if (g) owned.add(g);
     for (const h of this.hazards) { owned.add(h.shadow); owned.add(h.ring); }
     for (const w of this.shocks) owned.add(w.g);

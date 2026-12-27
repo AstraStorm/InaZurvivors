@@ -5750,4 +5750,11 @@ export const IT: Record<string, string> = {
   "Descargar de todas formas": "Scarica comunque",
   "Juegas como invitado: tu progreso está solo en este navegador y en el PC empezarías de cero. Entra antes con Google y tendrás tu club en los dos sitios.": "Giochi come ospite: i tuoi progressi sono solo in questo browser e su PC ripartiresti da zero. Accedi prima con Google e avrai il tuo club in entrambi i posti.",
   "Un instalador de 2 MB: ábrelo, pulsa Instalar y entra con tu cuenta de Google. Él descarga el resto (111 MB).": "Un installer da 2 MB: aprilo, avvia l'installazione e accedi con il tuo account Google. Scarica lui il resto (111 MB).",
+  "InaZurvivors 3.81 — Aura arcoíris": "InaZurvivors 3.81 — Aura arcobaleno",
+  "Los Mixi Max brillan con todos los colores": "I Mixi Max brillano di tutti i colori",
+  "Un detalle nuevo en el campo y un arreglo para los Alius.": "Un nuovo dettaglio in campo e una correzione per gli Alius.",
+  "Aura arcoíris": "Aura arcobaleno",
+  "Todos los futbolistas Mixi Max llevan un anillo de colores a los pies durante la partida. Solo cambia el dibujo.": "Tutti i calciatori Mixi Max hanno un anello di colori ai piedi durante la partita. Cambia solo l'aspetto.",
+  "El aura morada de los Alius": "L'aura viola degli Alius",
+  "Su anillo desaparecía al empezar la partida: ahora se ve hasta el final.": "Il loro anello spariva a inizio partita: ora resta visibile fino alla fine.",
 };

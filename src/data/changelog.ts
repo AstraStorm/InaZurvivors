@@ -15,6 +15,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.28', date: '2026-12-27', title: '3.81: aura arcoíris de los Mixi Max',
+    features: [],
+    fixes: ['El anillo morado de los Alius, y todo lo que dibujan en el suelo (mejoras, ralentizados, Gravedad oscura), desaparecía al segundo de empezar: lo borraba la limpieza de marcas del suelo (sweepGround).'],
+    visuals: ['(autor) Los Mixi Max llevan en el campo un aura arcoíris a los pies, como la morada de los Alius (game/mixiAura.ts). Solo el dibujo.'],
+    balance: [],
+  },
+  {
     version: '17.27', date: '2026-12-27', title: 'Menos memoria durante la partida en móvil',
     features: ['Reportes de bugs: si la gráfica del móvil se cae (webglcontextlost), queda como último error.'],
     fixes: ['BUG-755C17BD (iPhone: se sigue cerrando a mitad de partida, tercera vez): los sonidos de ruido comparten un solo búfer (antes uno nuevo por golpe: 1.474 y 42 MB en 160 s); sin mipmaps que nadie usa (un tercio más por cada baldosa del suelo); y en móvil se sueltan las imágenes ya subidas a la gráfica (releaseDecoded). Causa sin confirmar en el iPhone del jugador.'],
