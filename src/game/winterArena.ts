@@ -67,7 +67,10 @@ export function crownOf(head: Phaser.GameObjects.Sprite): { x: number; y: number
 /** the same, in pixels of the sheet's cell (ui/sprites.ts uses it for the menu's little player) */
 export function crownCell(key: string, src: HTMLImageElement, fw: number, fh: number, cell: number): { x: number; y: number } {
   let list = crowns.get(key);
-  if (!list) crowns.set(key, list = readCrowns(src, fw, fh));
+  if (!list) {
+    try { list = readCrowns(src, fw, fh); } catch { list = []; } // no memory to read the pixels: the usual height
+    crowns.set(key, list);
+  }
   return list[cell] ?? { x: fw / 2, y: 5 };
 }
 

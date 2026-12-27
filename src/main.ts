@@ -61,10 +61,12 @@ import { noteRunCut } from './systems/runCheckpoint';
 
 // keeps the last crash so a run that stops unexpectedly can be diagnosed
 const remember = (m: unknown) => { try { localStorage.setItem('ie-survivors-last-error', `${new Date().toISOString()} ${String(m)}`); } catch { /* storage full */ } };
-window.addEventListener('error', (e) => remember(e.error?.stack ?? e.message));
+/** Safari's stack doesn't say what the error was */
+const told = (e: { message?: string; stack?: string } | undefined) => (e?.stack && e.message && !e.stack.includes(e.message) ? `${e.message}\n${e.stack}` : e?.stack);
+window.addEventListener('error', (e) => remember(told(e.error) ?? e.message));
 // 2.3: iOS Safari only applies :active (the pressed look of buttons and tiles) when the page listens to touches
 document.addEventListener('touchstart', () => undefined, { passive: true });
-window.addEventListener('unhandledrejection', (e) => remember(e.reason?.stack ?? e.reason));
+window.addEventListener('unhandledrejection', (e) => remember(told(e.reason) ?? e.reason));
 
 noteRunCut(); // before anything can pay or replace the saved run
 

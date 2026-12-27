@@ -81,7 +81,9 @@ export function prepareAliusTecs(scene: Phaser.Scene, ids: Iterable<number>) {
     const q = cv.getContext('2d', { willReadFrequently: true });
     if (!q) continue; // the usual drawing stays
     q.drawImage(img, 0, 0);
-    const px = q.getImageData(0, 0, cv.width, cv.height), d = px.data, seen = new Map<number, [number, number, number]>();
+    let px: ImageData;
+    try { px = q.getImageData(0, 0, cv.width, cv.height); } catch { continue; } // a phone short of memory: the usual drawing stays
+    const d = px.data, seen = new Map<number, [number, number, number]>();
     for (let i = 0; i < d.length; i += 4) {
       if (!d[i + 3]) continue;
       const c = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];

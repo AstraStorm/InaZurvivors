@@ -5,6 +5,7 @@
  */
 import Phaser from 'phaser';
 import type { Blueprint, MapInfo } from '../data/manifest';
+import { drawnProp } from './runTextures';
 
 const SUB = 32; // tile size in world px
 
@@ -67,9 +68,8 @@ export class Arena {
     if (this.map.baked) {
       const { baked, id } = this.map;
       for (const t of baked.tiles) scene.add.image(t.x, t.y, `bk:${id}:${t.src}`).setOrigin(0).setDepth(-10000);
-      // buildings can't be walked behind and would hide the squad, so only trees and small objects overlap players
       for (const p of baked.props) {
-        if (p.h >= 520 || p.w >= 700) continue;
+        if (!drawnProp(p)) continue;
         this.props.push(scene.add.image(p.x + p.w / 2, p.y + p.h, `bk:${id}:${p.src}`).setOrigin(0.5, 1).setDepth(p.base));
       }
       return;

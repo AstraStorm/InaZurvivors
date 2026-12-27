@@ -37,7 +37,10 @@ export function skinnedTexture(scene: Phaser.Scene, base: string, frame: { frame
   const key = `${base}|${to!.join()}`;
   if (!scene.textures.exists(key)) {
     const src = scene.textures.get(base).getSourceImage() as HTMLImageElement;
-    scene.textures.addSpriteSheet(key, recolor(base, src, from!, to!) as unknown as HTMLImageElement, { frameWidth: frame.frameW, frameHeight: frame.frameH });
+    let own: HTMLCanvasElement;
+    // BUG-BF26F842: an iPhone short of memory refuses to read the pixels; the usual skin is better than a signing cut halfway
+    try { own = recolor(base, src, from!, to!); } catch (e) { console.warn('skin', e); return base; }
+    scene.textures.addSpriteSheet(key, own as unknown as HTMLImageElement, { frameWidth: frame.frameW, frameHeight: frame.frameH });
   }
   return key;
 }

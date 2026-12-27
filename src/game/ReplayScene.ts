@@ -13,7 +13,7 @@ import { directionFromVector, frameAt } from './rig';
 import { Fx } from './fx';
 import { drawShot } from './shotReplay';
 import { frameAtTime, spawnOf, type Replay, type ReplayEvent, type SpawnInfo } from './replay';
-import { mapTextureKeys, swapRunTextures } from './runTextures';
+import { bakedFiles, mapTextureKeys, swapRunTextures } from './runTextures';
 import { capFps } from '../systems/perf';
 
 export interface ReplayTick { t: number; duration: number; hp: number; max: number; playing: boolean; speed: number }
@@ -83,7 +83,7 @@ export class ReplayScene extends Phaser.Scene {
     swapRunTextures(this, [...mapTextureKeys(map), ...rivals.map((id) => `unit:${id}`)]); // 2.11: as in a run, the last arena goes
     for (const id of rivals) { const u = this.units.get(id); if (u) sheet(`unit:${id}`, u); }
     for (const t of Object.values(map.textures)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.texture);
-    if (map.baked) for (const f of [...map.baked.tiles, ...map.baked.props]) {
+    if (map.baked) for (const f of bakedFiles(map.baked)) {
       const key = `bk:${map.id}:${f.src}`;
       if (!this.textures.exists(key)) this.load.image(key, map.baked.base + f.src);
     }

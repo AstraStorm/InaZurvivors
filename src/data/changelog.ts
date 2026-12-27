@@ -15,6 +15,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.26', date: '2026-12-27', title: 'Los mapas ya no cargan edificios que no se dibujan',
+    features: ['Reportes de bugs: el último error lleva también su mensaje (el stack de Safari no lo trae).'],
+    fixes: ['BUG-BF26F842 (iPhone: se sigue cerrando a mitad de partida): los edificios grandes de cada mapa se cargaban sin dibujarse nunca (ya van pintados en el suelo); entre 4 y 97 MB menos según el mapa, 47 en alpino (bakedFiles).', 'Si el móvil no tiene memoria para recolorear la piel de un futbolista, entra con la de siempre en vez de cortar el fichaje.'],
+    visuals: [],
+    balance: [],
+  },
+  {
     version: '17.25', date: '2026-12-27', title: 'Menos memoria en móviles y reportes con el corte de la partida',
     features: ['Reportes de bugs: si la última partida se cortó (mapa, minuto y hace cuánto) y el último error del juego van al final de «Pasos» (crashNotes); lista de datos y privacidad.html al día.'],
     fixes: ['BUG-C80E7308 (iPhone: el juego se cierra a mitad de partida, probable falta de memoria): en pantallas táctiles las hojas de las supertécnicas se cargan a la mitad (public/art/tec/fx/m, tools/pixel_fx/movil.py), una cuarta parte de la memoria.', 'Una partida cortada y aún sin pagar ya no se pierde al empezar otra enseguida (stashCutRun): se paga al volver al menú.'],

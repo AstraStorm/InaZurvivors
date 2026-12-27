@@ -26,8 +26,16 @@ export function swapRunTextures(scene: Phaser.Scene, need: Iterable<string>) {
   for (const k of keep) owned.add(k);
 }
 
+interface Baked { tiles: { src: string }[]; props: { src: string; w: number; h: number }[] }
+/** buildings can't be walked behind and would hide the squad: they are already painted on the ground tiles, and only trees and
+ *  small objects are drawn again over the players */
+export const drawnProp = (p: { w: number; h: number }) => p.h < 520 && p.w < 700;
+/** the pictures of a baked arena that are drawn. The big buildings never are, and loading them took up to 97 MB more
+ *  (BUG-BF26F842: 47 of the 147 MB of «alpino») */
+export const bakedFiles = (baked: Baked) => [...baked.tiles, ...baked.props.filter(drawnProp)];
+
 /** the heavy textures of a map: its baked arena, its runtime tileset and its own textures */
-export function mapTextureKeys(map: { id: string; textures: Record<string, { key: string }>; baked?: { tiles: { src: string }[]; props: { src: string }[] } | null }) {
+export function mapTextureKeys(map: { id: string; textures: Record<string, { key: string }>; baked?: Baked | null }) {
   return [`tiles:${map.id}`, ...Object.values(map.textures).map((t) => t.key),
-    ...(map.baked ? [...map.baked.tiles, ...map.baked.props].map((f) => `bk:${map.id}:${f.src}`) : [])];
+    ...(map.baked ? bakedFiles(map.baked).map((f) => `bk:${map.id}:${f.src}`) : [])];
 }

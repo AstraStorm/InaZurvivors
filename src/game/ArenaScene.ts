@@ -95,7 +95,7 @@ import { adaptedPassive, CAP_ELEMENTAL, CAP_LAST_STAND, emptyFx, TALENTS, talent
 import { COMBOS, COMBOS_BY_PRIORITY, COMBO_MAX_LEVEL, comboCast, comboDamage, comboGoals, comboHints, comboMembers, comboReady, type ComboDef } from '../systems/combos';
 import { AURA_ELEMENT_BONUS, AURA_TECH_DAMAGE } from '../systems/auras';
 import type { Rank } from '../systems/save';
-import { mapTextureKeys, swapRunTextures } from './runTextures';
+import { bakedFiles, mapTextureKeys, swapRunTextures } from './runTextures';
 import type { Elem, SectorRun } from '../systems/sector';
 import { tr } from '../i18n/i18n';
 import { tTech } from '../i18n/data';
@@ -497,7 +497,7 @@ export class ArenaScene extends Phaser.Scene {
       if (u) sheet(`unit:${id}`, u);
     }
     for (const t of Object.values(map.textures)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.texture);
-    if (map.baked) for (const f of [...map.baked.tiles, ...map.baked.props]) {
+    if (map.baked) for (const f of bakedFiles(map.baked)) {
       const key = `bk:${map.id}:${f.src}`;
       if (!this.textures.exists(key)) this.load.image(key, map.baked.base + f.src);
     }
