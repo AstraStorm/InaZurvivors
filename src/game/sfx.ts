@@ -45,21 +45,34 @@ function tone(type: OscillatorType, f0: number, f1: number, dur: number, gain: n
   o.stop(t + dur + 0.02);
 }
 
+/** BUG-755C17BD: two seconds of noise shared by every sound. Each blow used to make its own buffer (1,474 of them, 42 MB, in
+ *  a run of 160 s), and phones are slow to give that memory back */
+let hiss: AudioBuffer | null = null;
+function noiseSource(a: AudioContext, t: number, dur: number) {
+  if (!hiss) {
+    hiss = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+    const d = hiss.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const s = a.createBufferSource();
+  s.buffer = hiss; s.loop = true;
+  s.start(t, Math.random() * 1.9);
+  s.stop(t + dur);
+  return s;
+}
+
 function noise(dur: number, gain: number, lp = 1200, delay = 0) {
   const a = ac();
   if (!a || volume <= 0) return;
-  const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-  const s = a.createBufferSource();
-  s.buffer = buf;
+  const t = a.currentTime + delay, s = noiseSource(a, t, dur);
   const f = a.createBiquadFilter();
   f.type = 'lowpass';
   f.frequency.value = lp;
   const g = a.createGain();
-  g.gain.value = gain * volume * 0.5;
+  g.gain.setValueAtTime(gain * volume * 0.5, t);
+  g.gain.linearRampToValueAtTime(0, t + dur);
   s.connect(f).connect(g).connect(out!);
-  s.start(a.currentTime + delay);
+  s.onended = () => g.disconnect();
 }
 
 /** Rate-limited so dozens of hits per frame don't stack into noise. */
@@ -187,10 +200,7 @@ function sweepNoise(dur: number, gain: number, f0: number, f1: number, delay = 0
   const a = ac();
   if (!a || volume <= 0) return;
   const t = a.currentTime + delay;
-  const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const s = a.createBufferSource(); s.buffer = buf;
+  const s = noiseSource(a, t, dur);
   const f = a.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q;
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
   const g = a.createGain();
@@ -198,7 +208,7 @@ function sweepNoise(dur: number, gain: number, f0: number, f1: number, delay = 0
   if (swell) g.gain.exponentialRampToValueAtTime(gain * volume * 0.5, t + dur * 0.85);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(f).connect(g).connect(out!);
-  s.start(t); s.stop(t + dur + 0.02);
+  s.onended = () => g.disconnect();
 }
 
 export type EgElement = 'Fuego' | 'Aire' | 'Montaña' | 'Bosque';

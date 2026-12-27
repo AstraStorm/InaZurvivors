@@ -56,7 +56,7 @@ import { loadSave, storeSave } from './systems/save';
 import { mudanzaNotice, mudanzaToast, takeMudanza } from './systems/mudanza';
 import { App } from './ui/app';
 import { tr } from './i18n/i18n';
-import { applyLowFx } from './systems/perf';
+import { applyLowFx, skipUnusedMipmaps } from './systems/perf';
 import { noteRunCut } from './systems/runCheckpoint';
 
 // keeps the last crash so a run that stops unexpectedly can be diagnosed
@@ -161,6 +161,7 @@ async function boot() {
   storeSave(save);
 
   applyLowFx(); // phones: light effects (systems/perf.ts)
+  skipUnusedMipmaps();
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
@@ -174,6 +175,8 @@ async function boot() {
   game.scene.add('Menu', MenuScene, false);
   game.scene.add('Lobby', LobbyScene, false);
   game.scene.add('Replay', ReplayScene, false);
+  // the graphics card gave up (phones short of memory): the next bug report says so
+  game.canvas.addEventListener('webglcontextlost', () => remember('webglcontextlost'));
   const app = new App(game, manifest, save, mugs.frames, icons.frames);
   await app.start();
   // (author) a new version live while someone plays: a notice, never a reload on its own

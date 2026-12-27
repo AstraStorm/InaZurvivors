@@ -15,6 +15,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.27', date: '2026-12-27', title: 'Menos memoria durante la partida en móvil',
+    features: ['Reportes de bugs: si la gráfica del móvil se cae (webglcontextlost), queda como último error.'],
+    fixes: ['BUG-755C17BD (iPhone: se sigue cerrando a mitad de partida, tercera vez): los sonidos de ruido comparten un solo búfer (antes uno nuevo por golpe: 1.474 y 42 MB en 160 s); sin mipmaps que nadie usa (un tercio más por cada baldosa del suelo); y en móvil se sueltan las imágenes ya subidas a la gráfica (releaseDecoded). Causa sin confirmar en el iPhone del jugador.'],
+    visuals: [],
+    balance: [],
+  },
+  {
     version: '17.26', date: '2026-12-27', title: 'Los mapas ya no cargan edificios que no se dibujan',
     features: ['Reportes de bugs: el último error lleva también su mensaje (el stack de Safari no lo trae).'],
     fixes: ['BUG-BF26F842 (iPhone: se sigue cerrando a mitad de partida): los edificios grandes de cada mapa se cargaban sin dibujarse nunca (ya van pintados en el suelo); entre 4 y 97 MB menos según el mapa, 47 en alpino (bakedFiles).', 'Si el móvil no tiene memoria para recolorear la piel de un futbolista, entra con la de siempre en vez de cortar el fichaje.'],

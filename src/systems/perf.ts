@@ -34,6 +34,19 @@ export const SMALL_SHEETS = (() => {
   try { return window.matchMedia('(pointer: coarse)').matches; } catch { return false; }
 })();
 
+/** BUG-755C17BD: Phaser makes the smaller copies (mipmaps) of every texture whose sides are powers of two, as the arenas'
+ *  1024 px tiles are: a third more memory (25 MB in «raimon») that is never drawn, because no filter here reads them */
+export function skipUnusedMipmaps() {
+  for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+    if (!C) continue;
+    const make = C.prototype.generateMipmap;
+    C.prototype.generateMipmap = function (this: WebGLRenderingContext, target: number) {
+      const f = this.getTexParameter(target, this.TEXTURE_MIN_FILTER) as number;
+      if (f !== this.NEAREST && f !== this.LINEAR) make.call(this, target);
+    } as typeof make;
+  }
+}
+
 /** marks the page so the CSS can drop the costly decorations (body.lowfx) */
 export function applyLowFx() {
   if (LOW_FX) document.body.classList.add('lowfx');

@@ -95,12 +95,12 @@ import { adaptedPassive, CAP_ELEMENTAL, CAP_LAST_STAND, emptyFx, TALENTS, talent
 import { COMBOS, COMBOS_BY_PRIORITY, COMBO_MAX_LEVEL, comboCast, comboDamage, comboGoals, comboHints, comboMembers, comboReady, type ComboDef } from '../systems/combos';
 import { AURA_ELEMENT_BONUS, AURA_TECH_DAMAGE } from '../systems/auras';
 import type { Rank } from '../systems/save';
-import { bakedFiles, mapTextureKeys, swapRunTextures } from './runTextures';
+import { bakedFiles, mapTextureKeys, releaseDecoded, swapRunTextures } from './runTextures';
 import type { Elem, SectorRun } from '../systems/sector';
 import { tr } from '../i18n/i18n';
 import { tTech } from '../i18n/data';
 import { HAPTIC } from './haptics';
-import { capFps } from '../systems/perf';
+import { capFps, SMALL_SHEETS } from '../systems/perf';
 import { NavidadEngine } from './navidadEngine';
 import { isXmasTech } from '../systems/navidad';
 import { ReyesEngine } from './reyesEngine';
@@ -451,6 +451,9 @@ export class ArenaScene extends Phaser.Scene {
   private coopResumePending = false;
   private coopPendingLevels = 0;
 
+  /** phones: gives back the pictures already on the graphics card (runTextures.ts) */
+  private releaseImages: (() => void) | null = null;
+
   constructor() { super('Arena'); }
 
   init(data: ArenaInit) {
@@ -476,6 +479,7 @@ export class ArenaScene extends Phaser.Scene {
     const { manifest: m, map, unlocked, team } = this.cfg;
     this.load.on('progress', (p: number) => this.cfg.hooks.loading?.(p));
     if (winterOn()) preloadWinter(this);
+    this.releaseImages = SMALL_SHEETS ? releaseDecoded(this) : null;
     const sheet = (key: string, s: { texture: string; frameW: number; frameH: number }) => {
       if (!this.textures.exists(key)) this.load.spritesheet(key, s.texture, { frameWidth: s.frameW, frameHeight: s.frameH });
     };
@@ -898,6 +902,7 @@ export class ArenaScene extends Phaser.Scene {
     this.fx = new Fx(this, { ...settings }); // a copy: adaptive quality must not change the saved settings
     this.fx.combo.onRank = (r) => this.comboUltCharge(r); // 2.0: bursts charge the ultimate a little
     this.setupAlius();
+    this.time.delayedCall(1500, () => this.releaseImages?.());
     prepareAliusTecs(this, this.aliusIds); // the Alius version of their best known move
     tecFx.skin = (scene, n) => aliusSkin(scene, n, this.hitBy);
     this.events.once('shutdown', () => { tecFx.skin = null; });

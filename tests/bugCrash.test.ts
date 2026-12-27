@@ -65,3 +65,18 @@ describe('a cut run and a new one started right after', () => {
     vi.unstubAllGlobals();
   });
 });
+describe('mipmaps nobody reads (BUG-755C17BD)', () => {
+  it('are only made for the filters that use them', async () => {
+    const made = vi.fn();
+    class GL { NEAREST = 0x2600; LINEAR = 0x2601; TEXTURE_MIN_FILTER = 0x2801; filter = 0x2600; getTexParameter() { return this.filter; } generateMipmap(t: number) { made(t); } }
+    vi.stubGlobal('window', { WebGLRenderingContext: GL });
+    const { skipUnusedMipmaps } = await import('../src/systems/perf');
+    skipUnusedMipmaps();
+    const gl = new GL();
+    gl.generateMipmap(1); gl.filter = gl.LINEAR; gl.generateMipmap(1);
+    expect(made).not.toHaveBeenCalled();
+    gl.filter = 0x2703; gl.generateMipmap(1);
+    expect(made).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+});

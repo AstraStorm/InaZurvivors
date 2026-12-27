@@ -26,6 +26,36 @@ export function swapRunTextures(scene: Phaser.Scene, need: Iterable<string>) {
   for (const k of keep) owned.add(k);
 }
 
+/**
+ * BUG-755C17BD: once a picture is on the graphics card, Phaser still holds the one it was read from, opened, in case it is
+ * needed again: the run's textures twice. On phones each one is changed for a fresh copy that the browser has not opened yet
+ * (a few KB): it opens it only if the card loses its textures or someone reads its pixels.
+ * Call it in preload(); `start` goes once the pitch is drawn.
+ */
+export function releaseDecoded(scene: Phaser.Scene) {
+  const urls = new Map<string, string>();
+  scene.load.on('load', (f: { type: string; key: string; src: string }) => { if (f.type === 'image' || f.type === 'spritesheet') urls.set(f.key, f.src); });
+  let alive = true;
+  scene.events.once('shutdown', () => { alive = false; });
+  const start = () => {
+    const next = urls.entries().next();
+    if (!alive || next.done) return;
+    const [key, url] = next.value;
+    urls.delete(key);
+    const src = scene.textures.exists(key) ? scene.textures.get(key).source[0] : null, old = src?.image;
+    if (!src || !(old instanceof HTMLImageElement)) { start(); return; }
+    const im = new Image();
+    im.onload = () => {
+      const gl = src.glTexture as unknown as { pixels: unknown } | null;
+      if (src.image === old && gl?.pixels === old && im.width === old.width && im.height === old.height) { src.image = im; gl.pixels = im; }
+      window.setTimeout(start, 30);
+    };
+    im.onerror = () => window.setTimeout(start, 30); // it keeps the one it had
+    im.src = url;
+  };
+  return start;
+}
+
 interface Baked { tiles: { src: string }[]; props: { src: string; w: number; h: number }[] }
 /** buildings can't be walked behind and would hide the squad: they are already painted on the ground tiles, and only trees and
  *  small objects are drawn again over the players */
