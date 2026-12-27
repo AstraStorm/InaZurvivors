@@ -913,6 +913,7 @@ body.reduced-motion .ib-orbit, body.reduced-motion .ib-ball { animation: none; }
 .tiktok svg .tk-a { fill: #25f4ee; transform: translate(-1px, -1px); } .tiktok svg .tk-b { fill: #fe2c55; transform: translate(1px, 1px); }
 .tiktok:hover svg, .tiktok:focus-visible svg { transform: translateY(-2px) scale(1.08); border-color: #fff; }
 .tiktok.wide { padding: 2px 8px 2px 2px; background: #000; }
+.social-row { display: flex; flex-wrap: wrap; gap: 8px; } .xlink svg { overflow: hidden; padding: 7px; }
 @media (prefers-reduced-motion: reduce) { .tiktok svg { transition: none; } .tiktok:hover svg { transform: none; } }
 .menu-top { gap: 8px; }
 .menu-rank { order: -1; border-color: var(--yellow) !important; box-shadow: 0 0 14px #ffe24a33; }

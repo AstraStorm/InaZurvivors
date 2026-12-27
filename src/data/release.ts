@@ -10,6 +10,9 @@ import { tr } from '../i18n/i18n';
 export const BUILD = CHANGELOG[0].version;
 export const RELEASED = true; // (author) 2.0: the «pre» phase is over
 export const TIKTOK_URL = 'https://www.tiktok.com/@aastra.__';
+/** (author) 3.76: the game's own account on X, and the Simple Icons glyph (CC0) used only as a link to it */
+export const X_URL = 'https://x.com/inazurvivors';
+export const X_PATH = 'M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z';
 /** 3.0: the author's launch video */
 export const TIKTOK_30_URL = 'https://www.tiktok.com/@aastra.__/video/7709273900152065302';
 /** 3.0 part 2: the author's Modo Duelo video ('' until it is up: its button stays hidden) */

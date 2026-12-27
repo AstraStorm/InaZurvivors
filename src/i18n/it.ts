@@ -2956,6 +2956,7 @@ export const IT: Record<string, string> = {
   "versión del juego y compilación": "versione del gioco e build",
   "navegador y sistema operativo": "browser e sistema operativo",
   "resolución de pantalla": "risoluzione dello schermo",
+  "si la última partida se cortó de golpe y el último error del juego": "se l'ultima partita si è interrotta di colpo e l'ultimo errore del gioco",
   "arena, dificultad y tiempo de partida (si estabas jugando)": "arena, difficoltà e tempo di partita (se stavi giocando)",
   "tu nombre público (si has entrado con Google)": "il tuo nome pubblico (se hai fatto l'accesso con Google)",
   "el código del reporte": "il codice della segnalazione",
@@ -5728,4 +5729,6 @@ export const IT: Record<string, string> = {
   "Attack on Titan, Nanatsu no Taizai, Blue Lock, Sendokai y GTA VI: cada una con su marco, su emblema y su fondo.": "Attack on Titan, Nanatsu no Taizai, Blue Lock, Sendokai e GTA VI: ognuna con la sua cornice, il suo emblema e il suo sfondo.",
   "También en las plazas del equipo": "Anche nei posti della squadra",
   "La rareza, las estrellas y las estadísticas se ven igual que siempre: solo cambia el marco.": "Rarità, stelle e statistiche si vedono come sempre: cambia solo la cornice.",
+  "Síguenos en X": "Seguici su X",
+  "Síguenos en X (se abre en una pestaña nueva)": "Seguici su X (si apre in una nuova scheda)",
 };

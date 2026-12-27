@@ -7,6 +7,7 @@
  */
 import type Phaser from 'phaser';
 import { ALIUS_BY_ID } from '../data/alius';
+import { readAsFull } from './pixelFx';
 import { around, BEHIND, fit, tecFx, type TecFxName } from './tecFx';
 
 export interface AliusTec {
@@ -96,6 +97,7 @@ export function prepareAliusTecs(scene: Phaser.Scene, ids: Iterable<number>) {
       if (t && f.trimmed) t.setTrim(f.realWidth, f.realHeight, f.x, f.y, f.cutWidth, f.cutHeight);
     }
     to.customData = from.customData;
+    readAsFull(to, { w: from.source[0].width, h: from.source[0].height }); // phones: the sheet may be a half-size one
   }
 }
 

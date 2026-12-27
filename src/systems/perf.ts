@@ -24,6 +24,16 @@ function detect(): boolean {
 
 export const LOW_FX = detect();
 
+/** BUG-C80E7308 (iPhone: «a mitad de partida se me sale del juego»): touch devices load the moves' sheets at half size, a
+ *  quarter of the memory. `localStorage['iz-fx']` forces it too */
+export const SMALL_SHEETS = (() => {
+  try {
+    const forced = localStorage.getItem('iz-fx');
+    if (forced) return forced === 'bajo';
+  } catch { /* no storage: decide by the device */ }
+  try { return window.matchMedia('(pointer: coarse)').matches; } catch { return false; }
+})();
+
 /** marks the page so the CSS can drop the costly decorations (body.lowfx) */
 export function applyLowFx() {
   if (LOW_FX) document.body.classList.add('lowfx');

@@ -19,7 +19,7 @@ export const SHOT_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 export const SHOT_MAX_SIDE = 1600;
 
 export const TECH_FIELDS = [tr('versión del juego y compilación'), tr('navegador y sistema operativo'), tr('resolución de pantalla'),
-  tr('arena, dificultad y tiempo de partida (si estabas jugando)'), tr('tu nombre público (si has entrado con Google)'), tr('el código del reporte')];
+  tr('arena, dificultad y tiempo de partida (si estabas jugando)'), tr('si la última partida se cortó de golpe y el último error del juego'), tr('tu nombre público (si has entrado con Google)'), tr('el código del reporte')];
 
 export interface BugForm { category: string; severity: string; title: string; description: string; steps: string }
 export interface RunContext { map: string; difficulty: string; runTimeSec: number }
@@ -51,6 +51,22 @@ export function describeAgent(ua: string): { browser: string; os: string } {
   const os = /Windows NT 10/.test(ua) ? 'Windows 10/11' : /Windows/.test(ua) ? 'Windows' : /Android ([\d.]+)/.test(ua) ? `Android ${ua.match(/Android ([\d.]+)/)![1]}`
     : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS X/.test(ua) ? 'macOS' : /CrOS/.test(ua) ? 'ChromeOS' : /Linux/.test(ua) ? 'Linux' : 'Otro';
   return { browser, os };
+}
+
+/** what the game remembers of the last days: a run cut halfway and its last error («date text»). '' when there is nothing */
+export function crashNotes(cut: { at: number; map: string; timeSec: number } | null, lastError: string | null, now = Date.now()): string {
+  const recent = (t: number) => t <= now + 60_000 && now - t < 3 * 86_400_000, ago = (t: number) => `hace ${Math.max(0, Math.round((now - t) / 60_000))} min`;
+  const out: string[] = [];
+  if (cut && recent(cut.at)) out.push(`Partida cortada ${ago(cut.at)}: ${cut.map}, ${Math.floor(cut.timeSec / 60)}:${String(cut.timeSec % 60).padStart(2, '0')}`);
+  const m = /^(\S+) ([\s\S]+)$/.exec(lastError ?? ''), t = m ? Date.parse(m[1]) : NaN;
+  if (m && recent(t)) out.push(`Último error ${ago(t)}: ${m[2].replace(/[?#][^\s:)]*/g, '').slice(0, 700)}`); // addresses without their parameters
+  return out.join('\n');
+}
+/** the steps with those notes under them, within the server's limit */
+export function withNotes(steps: string, notes: string): string {
+  if (!notes) return steps;
+  const tail = `[Datos del juego]\n${notes}`;
+  return steps.trim() ? `${steps.trim().slice(0, 4000 - tail.length - 2)}\n\n${tail}` : tail;
 }
 
 export function buildMeta(version: string, build: string, ua: string, screen: { w: number; h: number; dpr: number }, run: RunContext | null): BugMeta {

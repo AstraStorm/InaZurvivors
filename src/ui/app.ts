@@ -27,7 +27,7 @@ import { BANNERS, BANNER_ORDER, bannerPool, bannerPrice, eraOf, featured, featur
 import { exportSave, importSave, remapIds, remapTechSlots, storeSave, type SaveData, type ParticleLevel, type Rank } from '../systems/save';
 import { addCopy, eligibleTeams, pull, recordHistory, DUPLICATE_REFUND_BY, PULL_COST, MAX_STARS, starBonus, onboardingPull, type PullResult } from '../systems/gacha';
 import { applyRun, isMapUnlocked, mapTierScale, type RunResult } from '../systems/economy';
-import { clearRunCheckpoint, readRunCheckpoint, RUN_CP_MAX_AGE, RUN_CP_QUIET, saveRunCheckpoint } from '../systems/runCheckpoint';
+import { clearRunCheckpoint, dropRunCheckpoint, lastRunCut, stashCutRun, readRunCheckpoint, RUN_CP_MAX_AGE, RUN_CP_QUIET, saveRunCheckpoint } from '../systems/runCheckpoint';
 import { DROPS } from '../systems/items';
 import { STAT_INFO } from '../systems/playerStats';
 import { statChanges, TYPE_LABEL, MAX_TECH_LEVEL } from '../systems/techniques';
@@ -54,7 +54,7 @@ import { championsTable, recordTriumph } from '../systems/hallOfFame';
 import { canInstall, installHint, isInstalledApp, onInstallChange, promptInstall } from './appUpdate';
 /** 3.5: the «Instala InaZurvivors» slide of the carousel, until then */
 const V35_SLIDE_END = '2027-01-15T00:00:00+01:00';
-import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, DISCORD_PATH, DISCORD_URL, KOFI_URL, NEXT_RELEASE, PUBLIC_RELEASES, PUBLIC_VERSION, releaseByVersion, TIKTOK_30_URL, TIKTOK_DUEL_URL, TIKTOK_PATH, TIKTOK_URL, VERSION_LABEL } from '../data/release';
+import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, DISCORD_PATH, DISCORD_URL, KOFI_URL, NEXT_RELEASE, PUBLIC_RELEASES, PUBLIC_VERSION, releaseByVersion, TIKTOK_30_URL, TIKTOK_DUEL_URL, TIKTOK_PATH, TIKTOK_URL, VERSION_LABEL, X_PATH, X_URL } from '../data/release';
 import { vrIsNew, vrLeftMs, vrOpen } from '../systems/vrEvent';
 /** the My Hero Academia «Próximamente» banner, until its own release */
 const BNH_SOON_END = '2027-01-07T12:00:00+01:00';
@@ -70,7 +70,7 @@ function newsRelDate(d: string) {
   const days = Math.round((new Date().setHours(12, 0, 0, 0) - new Date(`${d}T12:00:00`).getTime()) / 86400000);
   return days <= 0 ? tr('Hoy') : days === 1 ? tr('Ayer') : days < 7 ? tr('Hace {days} días', { days }) : new Date(`${d}T12:00:00`).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 }
-import { buildMeta, CATEGORIES, SEVERITIES, SHOT_MAX_BYTES, SHOT_MAX_SIDE, SHOT_TYPES, STATUS_LABEL, TECH_FIELDS, validateBug, validateShot } from '../systems/bugReport';
+import { buildMeta, CATEGORIES, crashNotes, withNotes, SEVERITIES, SHOT_MAX_BYTES, SHOT_MAX_SIDE, SHOT_TYPES, STATUS_LABEL, TECH_FIELDS, validateBug, validateShot } from '../systems/bugReport';
 import { elementIcon, setElementArt } from './elements';
 import { prefetchRunArt, showRunLoader } from './runLoader';
 import { EXTRA_STARS_MAX, affordableStars, assignPick, buyStars, resetStars185, restoreHeroStars188, capBonusOf, extraStarsOf, hasExtraStars, nextStar, pendingPicks, STAR_CAP_STEP } from '../systems/stars';
@@ -1566,7 +1566,7 @@ export class App {
         <button class="m4-clanchip" id="m4clan" data-go="clan">${this.clanChipHtml()}</button>
         <span class="spacer"></span>
         <div class="m4-wallet"><span class="tokens" title="${tr('Fichas de Fichaje')}">${this.save.tokens}</span><span class="coins" title="${tr('Monedas')}">${this.save.coins}</span><span class="egt" title="${tr('Fichas EG')}">${this.egIcon(16)}${egTokens(this.save)}</span>${awakenCoins(this.save) ? `<button class="awk-chip" id="m4awk" title="${tr('Monedas de Despertar')}">${this.awakenIcon(16)}${awakenCoins(this.save)}</button>` : ''}</div>
-        <nav class="m4-tools">${this.tiktokLink()}
+        <nav class="m4-tools">${this.tiktokLink()}${this.xLink()}
           <a class="m4-tool m4-discord" href="${DISCORD_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Únete al Discord de InaZurvivors')}" aria-label="${tr('Únete al Discord de InaZurvivors (se abre en una pestaña nueva)')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${DISCORD_PATH}"/></svg><span>Discord</span></a>
           <button class="m4-tool m4-twitch" id="m4twitch" title="${tr('Directos de Twitch: recompensas y el Entrenador Twitch')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TWITCH_PATH}"/></svg><span>Twitch</span></button>
           <a class="m4-tool m4-kofi" href="${KOFI_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Apoyar al creador en Ko-fi')}" aria-label="${tr('Apoyar al creador en Ko-fi (se abre en una pestaña nueva)')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h13a3.5 3.5 0 0 1 0 7h-1v1a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V6Zm12 2v3h1a1.5 1.5 0 0 0 0-3h-1Zm-6 1.6c-.6-.9-2.4-.7-2.4.7 0 1.2 1.4 2.1 2.4 2.9 1-.8 2.4-1.7 2.4-2.9 0-1.4-1.8-1.6-2.4-.7Z"/></svg><span>${tr('Apoyar')}</span></a>
@@ -5257,7 +5257,12 @@ export class App {
         <div class="nb-meta"><em class="nb-tag">${NEWS_KIND_LABEL[n.kind]}</em>${n.pinned ? '<i class="nb-pin">📌 Fijada</i>' : ''}<small>${esc(long)}</small>${n.version ? `<small>· v${esc(n.version)}</small>` : ''}</div>
         <h2>${esc(n.title)}</h2><p>${esc(n.summary)}</p></div></header>
       <div class="nb-body">${body}</div>
-      <footer class="nb-foot"><button class="btn" id="newsplay">${tr('▶ Jugar')}</button><button class="btn blue" id="newsbug">${tr('Reportar un bug')}</button>${this.tiktokLink(tr('Vídeos del desarrollo'))}</footer>`;
+      <footer class="nb-foot"><button class="btn" id="newsplay">${tr('▶ Jugar')}</button><button class="btn blue" id="newsbug">${tr('Reportar un bug')}</button>${this.tiktokLink(tr('Vídeos del desarrollo'))}${this.xLink('@inazurvivors')}</footer>`;
+  }
+
+  /** the game's account on X, dressed like the TikTok link */
+  private xLink(label = '') {
+    return `<a class="tiktok xlink${label ? ' wide' : ''}" href="${X_URL}" target="_blank" rel="noopener noreferrer" title="${tr('Síguenos en X')}" aria-label="${tr('Síguenos en X (se abre en una pestaña nueva)')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${X_PATH}"/></svg>${label ? `<span>${esc(label)}</span>` : ''}</a>`;
   }
 
   private tiktokLink(label = '') {
@@ -5342,7 +5347,9 @@ export class App {
         }
         const run = inRun && this.runInfo ? { ...this.runInfo, runTimeSec: this.arena()?.elapsedSec ?? 0 } : null;
         const meta = buildMeta(PUBLIC_VERSION, BUILD, navigator.userAgent, { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1 }, run);
-        const code = await submitBugReport({ clientId, ...form, meta, screenshot: uploadedPath });
+        let lastErr: string | null = null;
+        try { lastErr = localStorage.getItem('ie-survivors-last-error'); } catch { /* blocked storage */ }
+        const code = await submitBugReport({ clientId, ...form, steps: withNotes(form.steps, crashNotes(lastRunCut(), lastErr)), meta, screenshot: uploadedPath });
         void notifyBug(code);
         sfx('powerup');
         box.innerHTML = `<div class="panel bug-card bug-ok"><div class="bug-tick">✔</div><h2>${tr('¡Reporte enviado!')}</h2><p>${tr('Gracias por ayudar a mejorar InaZurvivors.')}</p>
@@ -8991,7 +8998,7 @@ export class App {
         <li>${tr('Fuente: Press Start 2P © The Press Start 2P Project Authors ({x1}), vía Fontsource.', { x1: link('https://openfontlicense.org/', tr('SIL Open Font License 1.1')) })}</li>
         <li>${tr('Creados para InaZurvivors: efectos de supertécnicas, efectos de sonido, iconos de elemento, orbes, música «Generada» e interfaz.')}</li>
       </ul>
-      <h3>${tr('Redes sociales')}</h3><p>${this.tiktokLink(tr('Síguenos en TikTok'))}</p>
+      <h3>${tr('Redes sociales')}</h3><p class="social-row">${this.tiktokLink(tr('Síguenos en TikTok'))}${this.xLink(tr('Síguenos en X'))}</p>
       <h3>${tr('Sobre el desarrollador')}</h3><p>${tr('AstraStorm también ha creado otros videojuegos.')}</p>
       <p><a class="btn small blue dev-games" id="devgames" href="${CREATOR_GAMES_URL}" target="_blank" rel="noopener noreferrer" aria-label="${tr('Otros juegos del creador (se abre en una pestaña nueva)')}">${GAMEPAD_SVG}<span>${tr('Otros juegos del creador')}</span><svg class="dg-ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6h-2V7.4l-7.3 7.3-1.4-1.4L16.6 6H14V4ZM5 6h6v2H6v10h10v-5h2v7H4V6h1Z"/></svg></a></p>
       <h3>${tr('Enlaces oficiales')}</h3><p>${link('https://www.level5.co.jp/', tr('LEVEL-5'))} · ${link('https://www.inazuma.jp/', tr('Inazuma Eleven'))}</p>
@@ -9297,6 +9304,7 @@ export class App {
       this.zabelDecree(decree, (rebel) => { this.sectorChoice = { decree, rebel }; this.startRun(mapId, team, candidates, training, coop); });
       return;
     }
+    stashCutRun(); // a run cut moments ago and not paid yet: the menu pays it after this one
     const choice = this.sectorChoice;
     this.sectorChoice = null;
     this.runSector = plain ? sectorRun(serverNow(), choice?.decree ?? null, choice?.rebel ?? false) : null;
@@ -10155,7 +10163,7 @@ export class App {
       this.recoverTimer = window.setTimeout(() => { if (document.querySelector('.m4-tile') && !this.game.scene.isActive('Arena')) this.recoverRun(); }, RUN_CP_QUIET - age + 500);
       return false;
     }
-    clearRunCheckpoint();
+    dropRunCheckpoint();
     if (age > RUN_CP_MAX_AGE) return false;
     this.lastRunTraining = false; this.coopRunActive = false;
     this.seasonRunXp(cp.r);

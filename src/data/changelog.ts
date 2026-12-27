@@ -15,6 +15,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.25', date: '2026-12-27', title: 'Menos memoria en móviles y reportes con el corte de la partida',
+    features: ['Reportes de bugs: si la última partida se cortó (mapa, minuto y hace cuánto) y el último error del juego van al final de «Pasos» (crashNotes); lista de datos y privacidad.html al día.'],
+    fixes: ['BUG-C80E7308 (iPhone: el juego se cierra a mitad de partida, probable falta de memoria): en pantallas táctiles las hojas de las supertécnicas se cargan a la mitad (public/art/tec/fx/m, tools/pixel_fx/movil.py), una cuarta parte de la memoria.', 'Una partida cortada y aún sin pagar ya no se pierde al empezar otra enseguida (stashCutRun): se paga al volver al menú.'],
+    visuals: [],
+    balance: [],
+  },
+  {
     version: '17.24', date: '2026-12-20', title: '3.3: el Discord de InaZurvivors',
     features: ['Botón «Discord» en la barra del menú principal (junto a Apoyar) y un banner arriba invitando al servidor (https://discord.gg/jpKqqS8sNK), que se puede cerrar y no vuelve en ese navegador; versión pública 3.3 solo con eso, en los 7 idiomas.'],
     fixes: [],

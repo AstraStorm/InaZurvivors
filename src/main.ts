@@ -57,6 +57,7 @@ import { mudanzaNotice, mudanzaToast, takeMudanza } from './systems/mudanza';
 import { App } from './ui/app';
 import { tr } from './i18n/i18n';
 import { applyLowFx } from './systems/perf';
+import { noteRunCut } from './systems/runCheckpoint';
 
 // keeps the last crash so a run that stops unexpectedly can be diagnosed
 const remember = (m: unknown) => { try { localStorage.setItem('ie-survivors-last-error', `${new Date().toISOString()} ${String(m)}`); } catch { /* storage full */ } };
@@ -64,6 +65,8 @@ window.addEventListener('error', (e) => remember(e.error?.stack ?? e.message));
 // 2.3: iOS Safari only applies :active (the pressed look of buttons and tiles) when the page listens to touches
 document.addEventListener('touchstart', () => undefined, { passive: true });
 window.addEventListener('unhandledrejection', (e) => remember(e.reason?.stack ?? e.reason));
+
+noteRunCut(); // before anything can pay or replace the saved run
 
 const bar = document.getElementById('boot-bar');
 const msg = document.getElementById('boot-msg');

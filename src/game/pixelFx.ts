@@ -4,8 +4,20 @@
  * engine falls back to its Graphics.
  */
 import Phaser from 'phaser';
+import { SMALL_SHEETS } from '../systems/perf';
 
 interface Meta { fps: number; loop: boolean; pivot: [number, number] }
+
+/**
+ * A half-size sheet that keeps the measures of the full one: WebGL finds each frame by its share of the sheet, so with the
+ * full size written on the source every frame, pivot and scale stays as it was. `full` is an even size (tools/pixel_fx/movil.py).
+ */
+export function readAsFull(tex: Phaser.Textures.Texture, full: { w: number; h: number }) {
+  const src = tex.source[0];
+  src.width = full.w; src.height = full.h;
+  for (const name of tex.getFrameNames()) tex.get(name).updateUVs();
+}
+const even = (n: number) => Math.ceil(n / 2) * 2;
 
 export function pixelFxSet<N extends string>(set: string, all: readonly N[], needed: (ids: Set<number>) => Iterable<N>) {
   const key = (n: N, skin?: string | null) => `${set}:${n}${skin ? `@${skin}` : ''}`;
@@ -23,7 +35,19 @@ export function pixelFxSet<N extends string>(set: string, all: readonly N[], nee
       const need = new Set(names);
       // the ones of an earlier run that nobody uses now give their memory back (phones)
       for (const n of all) if (!need.has(n) && scene.textures.exists(key(n))) { scene.anims.remove(key(n)); scene.textures.remove(key(n)); }
-      for (const n of need) if (!scene.textures.exists(key(n))) scene.load.atlas(key(n), `art/${set}/fx/${n}.webp`, `art/${set}/fx/${n}.json`);
+      const small = SMALL_SHEETS && scene.game.renderer.type === Phaser.WEBGL; // the canvas renderer reads real pixels
+      for (const n of need) {
+        const k = key(n), ev = Phaser.Textures.Events.ADD_KEY + k;
+        if (scene.textures.exists(k)) continue;
+        if (small) {
+          scene.textures.off(ev); // one left by a load that was cut short
+          scene.textures.once(ev, (tex: Phaser.Textures.Texture) => {
+            const size = (tex.customData as { meta?: { size?: { w: number; h: number } } }).meta?.size;
+            if (size) readAsFull(tex, { w: even(size.w), h: even(size.h) });
+          });
+        }
+        scene.load.atlas(k, `art/${set}/fx/${small ? 'm/' : ''}${n}.webp`, `art/${set}/fx/${n}.json`);
+      }
     },
     has: (scene: Phaser.Scene, n: N) => scene.textures.exists(key(n)),
     /** a sprite playing this effect with its origin on x, y; one-shots destroy themselves. null while its sheet isn't loaded */

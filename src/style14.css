@@ -80,7 +80,9 @@
 .m4-install { background: #1f7a3a; border-color: #7fe0a0; color: #fff; } .m4-install:hover { background: #2a9a4c; } .m4-install svg { width: 18px; height: 18px; fill: currentColor; } .m4-install[hidden] { display: none; }
 .m4-itch { text-decoration: none; } .m4-itch svg { width: 18px; height: 18px; fill: currentColor; }
 /* 2.02: narrower windows (the bar used to run off the right edge below ~900 px): icon-only tools, then two rows */
-@media (max-width: 1000px) { .m4-tool > span { display: none; } }
+/* 3.76: with X there are ten buttons: icons only until they all fit with their names, and a second line before cutting any */
+@media (max-width: 1750px) { .m4-tool > span { display: none; } }
+@media (min-height: 521px) { .m4-top { flex-wrap: wrap; row-gap: 6px; } .m4-tools { margin-left: auto; } }
 @media (max-width: 920px) and (min-height: 521px) { .m4-top { flex-wrap: wrap; row-gap: 6px; } .m4-top .spacer { display: none; } .m4-wallet { margin-left: auto; } .m4-tools { margin-left: auto; } }
 /* phones held sideways stay on one row: the clan chip keeps only its name */
 @media (max-width: 920px) and (max-height: 520px) { .m4-clanchip small, .m4-clanchip em { display: none; } .m4-clanchip { padding: 3px 8px 3px 3px; margin-left: 4px; } .m4-clanchip b { max-width: 90px; } }

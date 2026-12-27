@@ -1094,6 +1094,7 @@ describe('versión pública y reportes de bugs', () => {
     expect(RELEASED).toBe(true); // (author) 2.0: no more «pre»
     expect(VERSION_LABEL).toBe('v3.76');
     expect(TIKTOK_URL).toBe('https://www.tiktok.com/@aastra.__');
+    expect((await import('../src/data/release')).X_URL).toBe('https://x.com/inazurvivors');
   });
   it('the news board shows fixes (two decimals) in their own colour, updates in green', async () => {
     const { allNews } = await import('../src/data/news');
