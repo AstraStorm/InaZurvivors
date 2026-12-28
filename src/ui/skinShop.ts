@@ -26,10 +26,8 @@ const RARITY_COLOR: Record<SkinRarity, string> = { comun: '#9fb0c8', raro: '#4fb
 const RARITY_ORDER = Object.keys(RARITY_COLOR) as SkinRarity[];
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const TICKET = '<img class="sk-tk" src="art/tienda/skins-ticket.webp" alt="">';
-const HANGER = `<svg class="sk-hanger" viewBox="0 0 120 166" aria-hidden="true"><defs><linearGradient id="skgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".35" stop-color="#e8ac38"/><stop offset=".7" stop-color="#9a5c14"/><stop offset="1" stop-color="#f0c050"/></linearGradient></defs>
-  <g fill="none" stroke-linecap="round"><path d="M60 38V30C60 23 72 22 72 13A12 11 0 1 0 48 12" stroke="#2a1404" stroke-width="9"/><path d="M60 38V30C60 23 72 22 72 13A12 11 0 1 0 48 12" stroke="url(#skgold)" stroke-width="5"/></g>
-  <path fill="url(#skgold)" stroke="#2a1404" stroke-width="2.5" fill-rule="evenodd" d="M60 33 71 43 104 55Q113 59 112 67L105 78V152Q105 162 95 162H25Q15 162 15 152V78L8 67Q7 59 16 55L49 43ZM60 54Q24 58 24 92V147Q24 153 30 153H90Q96 153 96 147V92Q96 58 60 54Z"/>
-  <path d="M60 38 66 45 60 52 54 45Z" fill="#e63cff" stroke="#3a0850" stroke-width="2"/><path d="M60 40 63 45 60 46 57 45Z" fill="#ffd0ff"/></svg>`;
+/** the author's hangers, one per rarity (tools/skins_perchas.py) */
+const hanger = (r: SkinRarity) => `<img class="sk-hanger" src="art/tienda/skins-percha-${r}.webp" alt="" loading="lazy">`;
 
 /** a moving portrait: a strip of 12 frames (tools/skins_anim.py) */
 export const skinLive = (strip: string, size: number, id: number | string = '') => `<span class="mug sk-live" data-live="${id}" style="--s:${size}px;width:${size}px;height:${size}px;background-image:url(${strip})"></span>`;
@@ -58,8 +56,8 @@ export function skinShop(h: SkinShopHost): void {
   const card = (s: SkinDef, i: number) => {
     const mine = hasSkin(save, s.id), on = wornSkin(save, s.player)?.id === s.id;
     return `<button class="sk-card${s.id === cur.id ? ' sel' : ''}${mine ? ' own' : ''}" data-skin="${s.id}" style="--rc:${RARITY_COLOR[s.rarity]};--i:${i}" aria-pressed="${s.id === cur.id}">
-      <span class="sk-frame"><span class="sk-in">${face(s, 96)}</span>${HANGER}<em class="sk-rar">${RARITY_LABEL[s.rarity]}</em>${art(s).anim ? `<em class="sk-anim">${tr('Animada')}</em>` : ''}
-        <span class="sk-price${mine ? ' got' : ''}">${mine ? (on ? tr('Puesta') : '✔') : `${TICKET}${SKIN_PRICE[s.rarity]}`}</span></span>
+      <span class="sk-frame"><span class="sk-in">${face(s, 80)}</span>${hanger(s.rarity)}${art(s).anim ? `<em class="sk-anim" title="${tr('Animada')}" aria-label="${tr('Animada')}">▶</em>` : ''}</span>
+      <span class="sk-tags"><em class="sk-rar">${RARITY_LABEL[s.rarity]}</em><span class="sk-price${mine ? ' got' : ''}">${mine ? (on ? tr('Puesta') : '✔') : `${TICKET}${SKIN_PRICE[s.rarity]}`}</span></span>
       <b>${esc(s.name)}</b><small>${esc(byId.get(s.player)!.name)}</small></button>`;
   };
   const why = block === 'futbolista' ? tr('Ficha antes a {x1} para comprarla.', { x1: p.name }) : block === 'tickets' ? tr('Te faltan {x1} tickets: cámbialos por monedas aquí al lado.', { x1: price - have }) : '';

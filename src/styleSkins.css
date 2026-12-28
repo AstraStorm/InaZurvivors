@@ -26,16 +26,16 @@
 .sk-rack { position: relative; padding: 14px 18px 18px; border-radius: 6px; background: linear-gradient(180deg, #160410ee, #2a0a2ccc); box-shadow: inset 8px 0 0 -2px #a86c1c, inset -8px 0 0 -2px #a86c1c, inset 0 0 0 2px #3a1c08, 0 10px 28px #0008; }
 .sk-rod { position: absolute; left: -6px; right: -6px; top: -5px; height: 10px; border-radius: 6px; background: linear-gradient(180deg, #fff0a8, #d89428 45%, #7a4610); box-shadow: 0 3px 0 #0008; }
 .sk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 12px; }
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; }
 .sk-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px 12px; border: 0; border-radius: 8px; color: #fff; font: inherit; text-align: center; cursor: pointer; background: linear-gradient(180deg, #3a103a88, #12040fcc); box-shadow: inset 0 0 0 1px #8a2c7a88; }
-.sk-frame { position: relative; width: 124px; height: 172px; transform-origin: 50% 8px; }
-.sk-hanger { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 3px 0 #0008); }
-.sk-in { position: absolute; left: 20px; right: 20px; top: 54px; bottom: 12px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; border-radius: 42px 42px 4px 4px; background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--rc) 70%, #fff 5%), color-mix(in srgb, var(--rc) 25%, #0a0210) 75%); }
+.sk-frame { position: relative; width: 100%; max-width: 150px; aspect-ratio: 300 / 446; transform-origin: 50% 8px; }
+.sk-hanger { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: drop-shadow(0 3px 0 #0008); }
+.sk-in { position: absolute; left: 22%; right: 22%; top: 33%; bottom: 20%; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; border-radius: 40% 40% 4px 4px / 32% 32% 4px 4px; background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--rc) 70%, #fff 5%), color-mix(in srgb, var(--rc) 25%, #0a0210) 75%); }
 .sk-in .mug { flex: none; border: 0; background-color: transparent; box-shadow: none; }
-.sk-frame .sk-rar { position: absolute; left: 50%; bottom: 17px; transform: translateX(-50%); white-space: nowrap; }
-.sk-price { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 3px; padding: 2px 7px 2px 3px; border-radius: 8px; font-size: 11px; background: #14040fee; box-shadow: 0 0 0 1px #ffc834; } .sk-price .sk-tk { width: 24px; }
+.sk-tags { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.sk-price { white-space: nowrap; display: flex; align-items: center; gap: 3px; padding: 2px 7px 2px 3px; border-radius: 8px; font-size: 11px; background: #14040fee; box-shadow: 0 0 0 1px #ffc834; } .sk-price .sk-tk { width: 24px; }
 .sk-price.got { padding: 4px 7px; font-size: 7px; color: #08301a; background: #6dff9a; box-shadow: 0 0 0 1px #08301a; }
-.sk-card b { margin-top: 12px; font-size: 9px; line-height: 1.4; color: #ff9fd8; text-shadow: 1px 1px 0 #000; } .sk-card small { font-size: 7px; line-height: 1.5; }
+.sk-card b { margin-top: 2px; font-size: 9px; line-height: 1.4; color: #ff9fd8; text-shadow: 1px 1px 0 #000; } .sk-card small { font-size: 7px; line-height: 1.5; }
 .sk-card:hover .sk-frame, .sk-card:focus-visible .sk-frame { animation: skswing .7s ease-in-out; }
 .sk-card.sel { background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 45%, #2a0a2c), #12040f); box-shadow: inset 0 0 0 2px #ffd23f, 0 0 18px #ffd23f55; }
 .sk-screen:not(.again) .sk-card { animation: skin-in .35s calc(var(--i) * 25ms) both; }
@@ -45,12 +45,12 @@
 .mart.sk-mart, .btn .sk-mart { object-fit: contain; background: none; }
 .btn .sk-mart { width: 26px; height: 26px; vertical-align: middle; margin-right: 5px; }
 @media (max-width: 860px) { .sk-top { flex-wrap: wrap; } #sktk { flex: 1 1 200px; } .sk-bank { width: 100%; justify-content: space-between; flex-wrap: wrap; } }
-@media (max-width: 760px) { .sk-room { grid-template-columns: minmax(0, 1fr); } .sk-stage { position: relative; top: 0; } .sk-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; } .sk-rack { padding: 14px 12px; } .sk-logo { width: 60px; } }
+@media (max-width: 760px) { .sk-room { grid-template-columns: minmax(0, 1fr); } .sk-stage { position: relative; top: 0; } .sk-grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; } .sk-rack { padding: 14px 12px; } .sk-logo { width: 60px; } }
 /* the author's redesigns: some portraits move (Mi Equipo and the stage); footballer filter */
 .mug.sk-live { background-size: calc(var(--s) * 12) 100%; animation: sk-live 1.44s steps(12) infinite; }
 @keyframes sk-live { to { background-position-x: calc(var(--s) * -12); } }
 .reduced-motion .mug.sk-live { animation: none; }
-.sk-frame .sk-anim { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); padding: 3px 6px; border-radius: 5px; font-size: 6px; font-style: normal; color: #2a1a04; background: linear-gradient(180deg, #fff2b0, #ffd23f); box-shadow: 0 0 0 1px #2a1404; }
+.sk-frame .sk-anim { position: absolute; right: 2px; top: 2px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; font: 700 10px/1 sans-serif; padding-left: 2px; box-sizing: border-box; color: #2a1a04; background: linear-gradient(180deg, #fff2b0, #ffd23f); box-shadow: 0 0 0 1px #2a1404, 0 2px 0 #000a; }
 .sk-faces { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .sk-face { position: relative; min-width: 44px; height: 44px; padding: 0; overflow: hidden; border: 2px solid #ffc83455; border-radius: 10px; color: #ffe9c8; font: inherit; font-size: 8px; line-height: 0; cursor: pointer; background: #0006; }
 .sk-face[data-who="0"] { padding: 0 9px; line-height: 1; }
