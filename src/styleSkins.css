@@ -32,10 +32,10 @@
 .sk-hanger { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 3px 0 #0008); }
 .sk-in { position: absolute; left: 20px; right: 20px; top: 54px; bottom: 12px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; border-radius: 42px 42px 4px 4px; background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--rc) 70%, #fff 5%), color-mix(in srgb, var(--rc) 25%, #0a0210) 75%); }
 .sk-in .mug { flex: none; border: 0; background-color: transparent; box-shadow: none; }
-.sk-frame .sk-rar { position: absolute; left: 0; bottom: -3px; }
-.sk-price { position: absolute; right: -4px; bottom: -5px; display: flex; align-items: center; gap: 3px; padding: 2px 7px 2px 3px; border-radius: 8px; font-size: 11px; background: #14040fee; box-shadow: 0 0 0 1px #ffc834; } .sk-price .sk-tk { width: 24px; }
+.sk-frame .sk-rar { position: absolute; left: 50%; bottom: 17px; transform: translateX(-50%); white-space: nowrap; }
+.sk-price { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: center; gap: 3px; padding: 2px 7px 2px 3px; border-radius: 8px; font-size: 11px; background: #14040fee; box-shadow: 0 0 0 1px #ffc834; } .sk-price .sk-tk { width: 24px; }
 .sk-price.got { padding: 4px 7px; font-size: 7px; color: #08301a; background: #6dff9a; box-shadow: 0 0 0 1px #08301a; }
-.sk-card b { margin-top: 7px; font-size: 9px; line-height: 1.4; color: #ff9fd8; text-shadow: 1px 1px 0 #000; } .sk-card small { font-size: 7px; line-height: 1.5; }
+.sk-card b { margin-top: 12px; font-size: 9px; line-height: 1.4; color: #ff9fd8; text-shadow: 1px 1px 0 #000; } .sk-card small { font-size: 7px; line-height: 1.5; }
 .sk-card:hover .sk-frame, .sk-card:focus-visible .sk-frame { animation: skswing .7s ease-in-out; }
 .sk-card.sel { background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 45%, #2a0a2c), #12040f); box-shadow: inset 0 0 0 2px #ffd23f, 0 0 18px #ffd23f55; }
 .sk-screen:not(.again) .sk-card { animation: skin-in .35s calc(var(--i) * 25ms) both; }
