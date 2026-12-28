@@ -1,3 +1,4 @@
+import { arenaTune } from '../systems/arenaTune';
 import { AliusEngine, PASSIVE_COLOR, type AlMarks, type AliusRunCfg } from './aliusEngine';
 import { ALIUS_PASSIVES, type AliusPassiveId } from '../data/alius';
 import { aliusSkin, aliusTecSheets, prepareAliusTecs } from './aliusTec';
@@ -1191,7 +1192,7 @@ export class ArenaScene extends Phaser.Scene {
       * (this.cfg.sector ? (this.cfg.sector.elementMult[String(t.element) as Elem] ?? 1) * this.cfg.sector.allMult : 1); // 2.2: the Sector's decrees
     const build = softCap(m.damageMult * boost * talent * affinity * this.mods.damage * (1 + this.cfg.perks.synergy * allies) * this.teamDamageBonus() * this.heroAura()
       * chemistry(this.cfg.kitTeam ?? '', this.members.map((x) => x.entry)));
-    const s = techStats(t, this.techLevel(m, i), build * statDamage(m.entry, t.type) * (this.xmas?.damageMult(m) ?? 1) * (this.noah?.shotMult(m, t.type) ?? 1) * (this.buffOn('dano') ? 1 + (this.cfg.perks.damageBuff ?? 0.5) : 1) * this.formationDamage() * (t.type === 'parada' ? 1 + fx.keeper : 1));
+    const s = techStats(t, this.techLevel(m, i), build * statDamage(m.entry, t.type) * arenaTune(m.entry.id) * (this.xmas?.damageMult(m) ?? 1) * (this.noah?.shotMult(m, t.type) ?? 1) * (this.buffOn('dano') ? 1 + (this.cfg.perks.damageBuff ?? 0.5) : 1) * this.formationDamage() * (t.type === 'parada' ? 1 + fx.keeper : 1));
     if (t.type === 'parada' && fx.keeper) { s.heal *= 1 + fx.keeper; s.shield = Math.min(0.6, s.shield * (1 + fx.keeper)); } // Portero+
     if (t.type === 'parada' && m.entry.rarity === 'leyenda') { s.damage = Math.round(s.damage * LEGEND_SAVE_DAMAGE); s.heal *= LEGEND_SAVE_HEAL; } // 1.76
     s.cooldownMs = Math.round(s.cooldownMs * capCooldown(this.mods.cooldown * this.cfg.perks.cooldownMult * (1 - fx.cooldown) * statCooldown(m.entry)) * (this.buffOn('recarga') ? 1 - (this.cfg.perks.cooldownBuff ?? 0.4) : 1) * FORMATIONS[this.formation].cooldownMult);

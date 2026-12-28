@@ -55,6 +55,19 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.82 (author): small boosts for ten weak captains, only in the arenas (systems/arenaTune.ts)
+  {
+    version: '3.82', date: '2026-12-28',
+    title: tr("InaZurvivors 3.82 — Refuerzos en las arenas"),
+    tagline: tr("Diez futbolistas hacen algo más de daño"),
+    intro: tr("Eran los que peor rendían como capitanes. En los duelos no cambia nada."),
+    features: [
+      { icon: '💪', title: tr("Un 10 % más de daño"), text: tr("Seishiro Nagi, Zak, Gazelle Cascanueces Real, Jude Sharp y Zanark Avalonic.") },
+      { icon: '⚽', title: tr("Un 7 % más de daño"), text: tr("Yoichi Isagi, Tezcat, Sol Daystar y Claude Beacons.") },
+      { icon: '✨', title: tr("Un 5 % más de daño"), text: tr("Cronus Fourseasons.") },
+    ],
+    start: [],
+  },
   // 3.81 (author): the rainbow ring of the Mixi Max (game/mixiAura.ts), and the Alius' ring back
   {
     version: '3.81', date: '2026-12-27',

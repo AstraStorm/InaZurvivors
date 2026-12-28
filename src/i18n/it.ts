@@ -5757,4 +5757,13 @@ export const IT: Record<string, string> = {
   "Todos los futbolistas Mixi Max llevan un anillo de colores a los pies durante la partida. Solo cambia el dibujo.": "Tutti i calciatori Mixi Max hanno un anello di colori ai piedi durante la partita. Cambia solo l'aspetto.",
   "El aura morada de los Alius": "L'aura viola degli Alius",
   "Su anillo desaparecía al empezar la partida: ahora se ve hasta el final.": "Il loro anello spariva a inizio partita: ora resta visibile fino alla fine.",
+  "InaZurvivors 3.82 — Refuerzos en las arenas": "InaZurvivors 3.82 — Potenziamenti nelle arene",
+  "Diez futbolistas hacen algo más de daño": "Dieci calciatori infliggono un po' più danni",
+  "Eran los que peor rendían como capitanes. En los duelos no cambia nada.": "Erano quelli che rendevano meno come capitani. Nei duelli non cambia nulla.",
+  "Un 10 % más de daño": "10% di danni in più",
+  "Seishiro Nagi, Zak, Gazelle Cascanueces Real, Jude Sharp y Zanark Avalonic.": "Seishiro Nagi, Zak, Gazelle Cascanueces Real, Jude Sharp e Zanark Avalonic.",
+  "Un 7 % más de daño": "7% di danni in più",
+  "Yoichi Isagi, Tezcat, Sol Daystar y Claude Beacons.": "Yoichi Isagi, Tezcat, Sol Daystar e Claude Beacons.",
+  "Un 5 % más de daño": "5% di danni in più",
+  "Cronus Fourseasons.": "Cronus Fourseasons.",
 };

@@ -15,6 +15,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.29', date: '2026-12-28', title: '3.82: refuerzos en las arenas',
+    features: [],
+    fixes: [],
+    visuals: [],
+    balance: ['(autor) Diez futbolistas flojos como capitanes hacen entre un 5 y un 10 % más de daño con sus técnicas, solo en las arenas (systems/arenaTune.ts; los duelos siguen con DUEL_TUNE). Elegidos con las marcas de las temporadas 1 y 2, comparando a cada jugador consigo mismo en fechas cercanas.'],
+  },
+  {
     version: '17.28', date: '2026-12-27', title: '3.81: aura arcoíris de los Mixi Max',
     features: [],
     fixes: ['El anillo morado de los Alius, y todo lo que dibujan en el suelo (mejoras, ralentizados, Gravedad oscura), desaparecía al segundo de empezar: lo borraba la limpieza de marcas del suelo (sweepGround).'],
