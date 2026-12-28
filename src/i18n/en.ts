@@ -5827,6 +5827,7 @@ export const EN: Record<string, string> = {
   "Mis skins": "My skins",
   "Todavía no tienes ninguna skin.": "You don't have any skins yet.",
   "+1 ticket de skin": "+1 skin ticket",
+  "{n} tickets de skin": "{n} skin tickets",
   "+{x1} tickets de skin": "+{x1} skin tickets",
   "¡{x1} estrena la skin {x2}!": "{x1} is wearing the new skin {x2}!",
   "InaZurvivors 3.9 — Tienda de skins": "InaZurvivors 3.9 — Skin Shop",

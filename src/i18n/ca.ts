@@ -5828,6 +5828,7 @@ export const CA: Record<string, string> = {
   "Mis skins": "Les meves skins",
   "Todavía no tienes ninguna skin.": "Encara no tens cap skin.",
   "+1 ticket de skin": "+1 tiquet de skin",
+  "{n} tickets de skin": "{n} tiquets de skin",
   "+{x1} tickets de skin": "+{x1} tiquets de skin",
   "¡{x1} estrena la skin {x2}!": "{x1} estrena la skin {x2}!",
   "InaZurvivors 3.9 — Tienda de skins": "InaZurvivors 3.9 — Botiga de skins",

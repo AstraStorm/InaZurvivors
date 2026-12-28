@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { SKINS, SKIN_PRICE, TICKET_PRICE, buySkin, buyTickets, hasSkin, sanitizeSkins, skinBlock, skinTickets, wearSkin, wornSkin } from '../src/systems/skins';
-import type { SaveData } from '../src/systems/save';
+import { newSave, type SaveData } from '../src/systems/save';
+import { redeemLocal } from '../src/systems/promo';
 
 const save = (coins: number, ...ids: number[]) => ({ coins, owned: Object.fromEntries(ids.map((i) => [i, { stars: 0, copies: 1, obtainedAt: '' }])) }) as unknown as SaveData;
 
 describe('3.9: Tienda de skins', () => {
+  it('SKIN3.9 gives a guest 10 tickets, once', () => {
+    const s = newSave([], null);
+    expect(redeemLocal(s, ' skin3.9 ', []).reward?.skinTickets).toBe(10);
+    expect(s.skins!.tickets).toBe(10);
+    expect(redeemLocal(s, 'SKIN3.9', []).status).toBe('used');
+    expect(s.skins!.tickets).toBe(10);
+  });
   it('sixteen recolours and the author\'s 63 redesigns, one id each', () => {
     expect(SKINS.length).toBe(79);
     expect(new Set(SKINS.map((s) => s.id)).size).toBe(79);

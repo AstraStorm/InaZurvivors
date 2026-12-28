@@ -1316,6 +1316,14 @@ describe('ALIUS10 and the Reto de la Piedra Alius (database)', () => {
     await db.query('insert into auth.users (id, email) values ($1, $2)', [ids.alius_a, 'alius_a@example.test']);
   });
 
+  it('SKIN3.9 is off until the client is published; then 10 Tickets de skin, once per account', async () => {
+    const go = async () => ((await api('alius_a', `select public.redeem_code('skin3.9') as r`)).rows[0] as { r: { status: string; reward?: { skinTickets?: number } } }).r;
+    expect((await go()).status).toBe('invalid');
+    await db.exec(`update private.promo_codes set active = true where code = 'SKIN3.9'`);
+    expect(await go()).toMatchObject({ status: 'ok', reward: { skinTickets: 10 } });
+    expect((await go()).status).toBe('used');
+  });
+
   it('the code and the challenge give 10 stones each, once per account, and the Alius cap lets them through', async () => {
     await api('alius_a', 'select public.put_save($1::jsonb, 0)', [JSON.stringify({ alius: { stones: 0, unlocked: [] } })]);
     await db.query(`update public.saves set updated_at = now() - interval '1 minute' where user_id = $1`, [ids.alius_a]);

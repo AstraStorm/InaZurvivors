@@ -109,6 +109,9 @@ export const skinTickets = (s: SaveData) => s.skins?.tickets ?? 0;
 export const hasSkin = (s: SaveData, id: string) => !!s.skins?.owned.includes(id);
 export const wornSkin = (s: SaveData, player: number): SkinDef | null => SKIN_BY_ID.get(s.skins?.on[String(player)] ?? '') ?? null;
 
+/** tickets given (codes) */
+export const giveTickets = (s: SaveData, n: number) => { state(s).tickets += n; };
+
 export function buyTickets(s: SaveData, n: number): boolean {
   if (!Number.isInteger(n) || n < 1 || s.coins < n * TICKET_PRICE) return false;
   s.coins -= n * TICKET_PRICE;

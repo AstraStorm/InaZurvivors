@@ -279,7 +279,7 @@ export const deleteMyBugReports = () => rpc<(string | null)[]>('delete_my_bug_re
 export const amIAdmin = () => rpc<boolean>('am_i_admin', {});
 /** Fix 1.12: promotional codes (one per account, decided on the server) */
 export const redeemCode = (code: string, alreadyApplied = false) =>
-  rpc<{ status: 'ok' | 'used' | 'invalid' | 'linked' | 'closed'; reward?: { tokens: number; coins: number; player: number | null; eventTokens?: number; egTokens?: number; pennants?: string[]; players?: number[]; goldKey?: boolean; aliusStones?: number; duelPlayers?: number[]; coaches?: string[]; lotteryTicket?: number } }>('redeem_code', { p_code: code, p_already_applied: alreadyApplied });
+  rpc<{ status: 'ok' | 'used' | 'invalid' | 'linked' | 'closed'; reward?: { tokens: number; coins: number; player: number | null; eventTokens?: number; egTokens?: number; pennants?: string[]; players?: number[]; goldKey?: boolean; aliusStones?: number; duelPlayers?: number[]; coaches?: string[]; lotteryTicket?: number; vrMultis?: number; skinTickets?: number } }>('redeem_code', { p_code: code, p_already_applied: alreadyApplied });
 /** 3.41 Inaz-Lotería (migration 20261222000000_loteria.sql): the ticket, the draw once published and the prize */
 export const lotteryStatus = () => rpc<import('../systems/lottery').LotteryStatus>('lottery_status', {});
 /** pays the prize once as a gift code of this account, redeemed right away with redeemCode */
