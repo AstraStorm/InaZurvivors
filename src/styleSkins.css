@@ -1,0 +1,60 @@
+/* 3.9: Tienda de skins (ui/skinShop.ts): probador con telón, columnas doradas y perchas */
+.sk-screen { background: radial-gradient(ellipse 70% 50% at 65% 30%, #4a1650, transparent 70%), repeating-linear-gradient(90deg, #22081f 0 26px, #2e0c2a 26px 40px, #1a0618 40px 54px); }
+.sk-screen > * { max-width: 1240px; margin-left: auto; margin-right: auto; }
+.sk-tk { width: 30px; height: auto; vertical-align: middle; image-rendering: pixelated; filter: drop-shadow(0 2px 0 #0008); }
+.sk-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 8px 16px; border-radius: 14px; background: linear-gradient(90deg, #7a1450, #3c0e4c 55%, #1a0628); box-shadow: inset 0 0 0 2px #ffc83488, inset 0 -5px 0 #0004; }
+.sk-logo { width: 84px; height: auto; filter: drop-shadow(0 4px 0 #0008); }
+.sk-title { flex: 1; min-width: 0; } .sk-title h3 { margin: 0 0 9px; font-size: 14px; line-height: 1.5; color: #ffe27a; text-shadow: 2px 2px 0 #2a1400; } .sk-title small { font-size: 8px; line-height: 1.6; color: #ffe0f4; }
+.sk-bank { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: #0007; box-shadow: inset 0 0 0 1px #ffc83455; }
+.sk-have { display: flex; align-items: center; gap: 9px; } .sk-have .sk-tk { width: 52px; } .sk-have small { display: block; margin-bottom: 5px; font-size: 7px; color: #ffd9a0; } .sk-have b { font-size: 16px; color: #fff; }
+.sk-step { display: flex; align-items: center; gap: 6px; } .sk-step b { min-width: 24px; text-align: center; font-size: 12px; } .sk-step .btn { min-width: 32px; }
+.sk-room { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sk-stage { position: sticky; top: 8px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 16px 16px; overflow: hidden; border-radius: 14px; text-align: center;
+  background: radial-gradient(ellipse 70% 40% at 50% 50%, color-mix(in srgb, var(--rc) 55%, transparent), transparent 75%), linear-gradient(180deg, #1c0620, #38103c 62%, #5a2c1c 62.3%, #2a120c); box-shadow: inset 0 0 0 3px #c88a28, inset 0 0 0 6px #2a1404, 0 10px 28px #0009; }
+.sk-spot { position: absolute; inset: 0 0 34%; background: linear-gradient(180deg, #fff4c844, transparent); clip-path: polygon(42% 0, 58% 0, 96% 100%, 4% 100%); }
+.sk-drape { position: absolute; top: 0; bottom: 38%; width: 17%; background: repeating-linear-gradient(90deg, #6a0c30 0 9px, #a01848 9px 16px, #48061f 16px 22px); box-shadow: 0 6px 0 #c88a28; }
+.sk-drape.l { left: 0; clip-path: polygon(0 0, 100% 0, 55% 60%, 70% 100%, 0 100%); } .sk-drape.r { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 30% 100%, 45% 60%); }
+.sk-stage > div { position: relative; }
+.sk-who h3 { margin: 8px 0 7px; font-size: 15px; color: #fff; text-shadow: 2px 2px 0 #000; } .sk-who small { font-size: 9px; color: #ffd9ee; }
+.sk-rar { display: inline-block; padding: 3px 7px; border-radius: 5px; font-size: 7px; font-style: normal; text-transform: uppercase; color: #fff; text-shadow: 1px 1px 0 #000; background: color-mix(in srgb, var(--rc) 70%, #000); box-shadow: 0 0 0 1px #ffffff66, 0 2px 0 #000a; }
+.sk-model { line-height: 0; } .sk-model .mug { border: 0; background-color: transparent; box-shadow: none; filter: drop-shadow(0 6px 0 #0006); }
+.sk-floor { display: flex; justify-content: center; gap: 0; margin-top: -4px; padding: 0 12px; border-radius: 50%; background: radial-gradient(ellipse 50% 30% at 50% 88%, #0009, transparent); }
+.sk-cmp { display: flex; gap: 6px; } .sk-cmp .chip, .sk-chips .chip { padding: 7px 12px; border: 1px solid #ffc83455; border-radius: 999px; color: #ffe9c8; background: #0006; }
+.sk-cmp .chip.on, .sk-chips .chip.on { color: #2a1a04; background: linear-gradient(180deg, #fff2b0, #ffd23f); border-color: #fff6c8; }
+.sk-act { width: 100%; } .sk-act .btn { width: 100%; } .sk-act small { display: block; min-height: 12px; margin-top: 8px; font-size: 8px; line-height: 1.6; color: #ffe9c8; }
+.sk-buy { display: flex; align-items: center; justify-content: center; gap: 8px; } .sk-buy img:first-child { width: 30px; }
+.sk-rack { position: relative; padding: 14px 18px 18px; border-radius: 6px; background: linear-gradient(180deg, #160410ee, #2a0a2ccc); box-shadow: inset 8px 0 0 -2px #a86c1c, inset -8px 0 0 -2px #a86c1c, inset 0 0 0 2px #3a1c08, 0 10px 28px #0008; }
+.sk-rod { position: absolute; left: -6px; right: -6px; top: -5px; height: 10px; border-radius: 6px; background: linear-gradient(180deg, #fff0a8, #d89428 45%, #7a4610); box-shadow: 0 3px 0 #0008; }
+.sk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 12px; }
+.sk-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 4px 12px; border: 0; border-radius: 8px; color: #fff; font: inherit; text-align: center; cursor: pointer; background: linear-gradient(180deg, #3a103a88, #12040fcc); box-shadow: inset 0 0 0 1px #8a2c7a88; }
+.sk-frame { position: relative; width: 124px; height: 172px; transform-origin: 50% 8px; }
+.sk-hanger { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 3px 0 #0008); }
+.sk-in { position: absolute; left: 20px; right: 20px; top: 54px; bottom: 12px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; border-radius: 42px 42px 4px 4px; background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--rc) 70%, #fff 5%), color-mix(in srgb, var(--rc) 25%, #0a0210) 75%); }
+.sk-in .mug { flex: none; border: 0; background-color: transparent; box-shadow: none; }
+.sk-frame .sk-rar { position: absolute; left: 0; bottom: -3px; }
+.sk-price { position: absolute; right: -4px; bottom: -5px; display: flex; align-items: center; gap: 3px; padding: 2px 7px 2px 3px; border-radius: 8px; font-size: 11px; background: #14040fee; box-shadow: 0 0 0 1px #ffc834; } .sk-price .sk-tk { width: 24px; }
+.sk-price.got { padding: 4px 7px; font-size: 7px; color: #08301a; background: #6dff9a; box-shadow: 0 0 0 1px #08301a; }
+.sk-card b { margin-top: 7px; font-size: 9px; line-height: 1.4; color: #ff9fd8; text-shadow: 1px 1px 0 #000; } .sk-card small { font-size: 7px; line-height: 1.5; }
+.sk-card:hover .sk-frame, .sk-card:focus-visible .sk-frame { animation: skswing .7s ease-in-out; }
+.sk-card.sel { background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 45%, #2a0a2c), #12040f); box-shadow: inset 0 0 0 2px #ffd23f, 0 0 18px #ffd23f55; }
+.sk-screen:not(.again) .sk-card { animation: skin-in .35s calc(var(--i) * 25ms) both; }
+@keyframes skswing { 25% { transform: rotate(4deg); } 60% { transform: rotate(-3deg); } }
+@keyframes skin-in { from { opacity: 0; transform: translateY(-14px); } }
+.reduced-motion .sk-card, .reduced-motion .sk-frame { animation: none !important; }
+.mart.sk-mart, .btn .sk-mart { object-fit: contain; background: none; }
+.btn .sk-mart { width: 26px; height: 26px; vertical-align: middle; margin-right: 5px; }
+@media (max-width: 860px) { .sk-top { flex-wrap: wrap; } #sktk { flex: 1 1 200px; } .sk-bank { width: 100%; justify-content: space-between; flex-wrap: wrap; } }
+@media (max-width: 760px) { .sk-room { grid-template-columns: minmax(0, 1fr); } .sk-stage { position: relative; top: 0; } .sk-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; } .sk-rack { padding: 14px 12px; } .sk-logo { width: 60px; } }
+/* the author's redesigns: some portraits move (Mi Equipo and the stage); footballer filter */
+.mug.sk-live { background-size: calc(var(--s) * 12) 100%; animation: sk-live 1.44s steps(12) infinite; }
+@keyframes sk-live { to { background-position-x: calc(var(--s) * -12); } }
+.reduced-motion .mug.sk-live { animation: none; }
+.sk-frame .sk-anim { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); padding: 3px 6px; border-radius: 5px; font-size: 6px; font-style: normal; color: #2a1a04; background: linear-gradient(180deg, #fff2b0, #ffd23f); box-shadow: 0 0 0 1px #2a1404; }
+.sk-faces { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.sk-face { position: relative; min-width: 44px; height: 44px; padding: 0; overflow: hidden; border: 2px solid #ffc83455; border-radius: 10px; color: #ffe9c8; font: inherit; font-size: 8px; line-height: 0; cursor: pointer; background: #0006; }
+.sk-face[data-who="0"] { padding: 0 9px; line-height: 1; }
+.sk-face.on { border-color: #ffd23f; background: #ffd23f55; box-shadow: 0 0 10px #ffd23f66; } .sk-face.no .mug { filter: grayscale(.8) brightness(.7); }
+.sk-face i { position: absolute; right: 0; bottom: 0; padding: 3px 3px 2px 4px; border-radius: 6px 0 0; font-size: 7px; font-style: normal; line-height: 1; color: #fff; background: #14040fe0; }
+.m5-slide:has(.m5-full-sk) .m5-txt { padding-left: 12px; padding-bottom: 10px; }
+.m5-slide:has(.m5-full-sk) .m5-cta { padding: 8px 12px; font-size: 9px; }

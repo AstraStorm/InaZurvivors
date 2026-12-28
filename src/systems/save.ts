@@ -1,4 +1,4 @@
-import { sanitizeBingo, type BingoSave } from './bingo';
+import { sanitizeSkins, type SkinSave } from './skins';
 import { sanitizeCoinShop, type CoinShopSave } from './coinShop';
 import { RARITY_ORDER, type Rarity } from '../data/manifest';
 import { PENNANT_BY_ID } from '../data/pennants';
@@ -58,6 +58,8 @@ export interface SaveData {
   daily: { key: string; bought: number[]; offers?: { playerId: number; price: number; discount: number; tag?: string }[]; layout?: number; /** renewals paid today (coinShop.ts) */ rerolls?: number };
   /** the coin counter of the Tienda: weekly exchanges and boosts for the next match (coinShop.ts) */
   coinShop?: CoinShopSave;
+  /** 3.9: tickets de skin, the skins bought and the ones worn (skins.ts) */
+  skins?: SkinSave;
   /** Fix 1.12: promotional codes redeemed by this save, and those redeemed as a guest still to be linked to an account */
   redeemedCodes?: string[];
   /** 3.3: footballers that only exist in the Modo Duelo (systems/duel/discordPlayer.ts), owned (Discord: linking Discord) */
@@ -93,11 +95,8 @@ export interface SaveData {
   supportGift?: boolean;
   supportSeen?: boolean;
   supportVote?: number[];
-  /** bingo.ts: this bingo's card, stamped cells, Comodines and paid lines */
-  bingo?: BingoSave;
   /** 3.41 lottery.ts: the Inaz-Lotería ticket (the server keeps the real one) */
   lottery?: { number: number };
-  bingoSeen?: string;
   /** 3.0: Piedras Alius, the transformations unlocked at the Altar and the stones earned today (aliusSave.ts) */
   alius?: AliusSave;
   /** (author) Fichas de evento: they only pay the Banner de agradecimiento (thanksEvent.ts) */
@@ -459,8 +458,6 @@ export function validate(s: SaveData): SaveData {
   if (s.supportSeen !== true) delete s.supportSeen;
   if (Array.isArray(s.supportVote)) s.supportVote = s.supportVote.map((n) => Math.floor(num(n, 0))).filter((n) => n > 0).slice(0, 3);
   if (!s.supportVote?.length) delete s.supportVote;
-  if (s.bingo !== undefined) { const b = sanitizeBingo(s.bingo); if (b) s.bingo = b; else delete s.bingo; }
-  if (typeof s.bingoSeen !== 'string') delete s.bingoSeen;
   if (s.lottery && typeof s.lottery === 'object' && Number.isInteger(s.lottery.number) && s.lottery.number >= 0 && s.lottery.number <= 99999) s.lottery = { number: s.lottery.number };
   else delete s.lottery;
   const owned: Record<string, OwnedPlayer> = {};
@@ -508,6 +505,8 @@ export function validate(s: SaveData): SaveData {
   // 3.0: the Alius state, and the Alius footballers owned as mirrors of their originals (before the squad is checked)
   const cshop = sanitizeCoinShop(s.coinShop);
   if (cshop) s.coinShop = cshop; else delete s.coinShop;
+  const sk = sanitizeSkins(s.skins);
+  if (sk) s.skins = sk; else delete s.skins;
   const al = sanitizeAliusState(s.alius);
   if (al) s.alius = al; else delete s.alius;
   syncAliusOwned(s);

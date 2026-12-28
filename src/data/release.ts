@@ -55,6 +55,21 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.9 (author): the Tienda de skins (systems/skins.ts, ui/skinShop.ts)
+  {
+    version: '3.9', date: '2026-12-28',
+    title: tr("InaZurvivors 3.9 — Tienda de skins"),
+    tagline: tr("Dale otro aspecto a tus futbolistas"),
+    image: 'art/tienda/skins-banner.webp',
+    intro: tr("Abre el probador: 79 skins para empezar, que se ven en el retrato y en el campo."),
+    features: [
+      { icon: '👕', title: tr("63 trajes nuevos"), text: tr("Mark Evans Adulto, Victor Blade, Xavier Foster y Aiden Froste estrenan skins legendarias, míticas y de leyenda, con retrato y cuerpo propios. Algunas se mueven en Mi Equipo. Y hay 16 recoloreadas para otros futbolistas. Solo cambian el aspecto: ni estadísticas ni técnicas.") },
+      { icon: '🎟️', title: tr("Tickets de skin"), text: tr("Un ticket cuesta 100.000 monedas en la misma tienda. Precios en tickets: común 1, rara 2, épica 3, legendaria 5, mítica 8 y leyenda 12.") },
+      { icon: '🎆', title: tr("Fuegos de Año Nuevo"), text: tr("El 31 de diciembre y el 1 de enero, el fondo del menú se llena de fuegos artificiales.") },
+      { icon: '🪞', title: tr("Pruébalas antes"), text: tr("Míralas en el escenario junto al aspecto original y ponlas o quítalas cuando quieras, también desde la ficha del futbolista.") },
+    ],
+    start: [],
+  },
   // 3.82 (author): small boosts for ten weak captains, only in the arenas (systems/arenaTune.ts)
   {
     version: '3.82', date: '2026-12-28',

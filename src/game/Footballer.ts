@@ -8,7 +8,10 @@ import type { BodyInfo, RigAnimation, RosterEntry } from '../data/manifest';
 import { animIndex, directionFromVector, flipsFor, frameAt } from './rig';
 import { crownOf } from './winterArena';
 
-export const headKey = (id: number) => `head:${id}`;
+/** 3.9: the skin each footballer wears (systems/skins.ts): its head sheet has its own key, so taking it off needs no reload */
+const headSkins = new Map<number, string>();
+export const setHeadSkin = (id: number, skin: string | null) => { if (skin) headSkins.set(id, skin); else headSkins.delete(id); };
+export const headKey = (id: number) => { const s = headSkins.get(id); return s ? `head:${id}~${s}` : `head:${id}`; };
 export const bodyKey = (kind: 'field' | 'gk') => `body:${kind}`;
 
 export class Footballer {
@@ -76,6 +79,7 @@ export class Footballer {
 
   /** puts a hat (a texture already loaded) on the head */
   wear(texture: string) {
+    if (this.entry.fullBody && this.head.texture.key.includes('~')) return; // 3.9: a redesigned skin keeps its crown, horns or hood in sight
     if (this.hat || !this.container.scene.textures.exists(texture)) return;
     this.hat = this.container.scene.add.image(0, 0, texture);
     this.container.add(this.hat);

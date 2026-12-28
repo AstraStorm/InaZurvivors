@@ -35,10 +35,11 @@ import './styleSector.css'; // 2.2 Sector Quinto
 import './styleTeam21.css'; // 16.7 Mi Equipo
 import './styleAwaken.css'; // 2.8 Moneda de Despertar, co-op endless notice
 import './styleGta.css'; // InaZurvivors x GTA VI
-import './styleCommunity.css'; // (author) celebration notice, banner vote and Bingo Inazuma
+import './styleCommunity.css'; // (author) celebration notice, banner vote
 import './styleAlius.css'; // 3.0 Altar de la Piedra Alius
 import './styleWinter.css'; // the winter dressing: snow and Santa hats (systems/winter.ts)
 import './styleReyes.css'; // Navidad y Reyes: Jude's clock, the Kings' chest and their gift
+import './styleSkins.css'; // 3.9: la Tienda de skins
 import './styleCoinShop.css'; // la Tienda: intercambio de monedas, mejoras para la próxima partida y renovar ofertas
 import './styleCartas.css'; // the card frames of the collaborations
 import './styleWhere.css'; // Máquina de fichajes: el buscador «¿Dónde sale?»

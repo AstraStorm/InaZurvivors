@@ -23,6 +23,18 @@ let byId = new Map<number, RosterEntry>();
 let running = false;
 let previewKit: NonNullable<Manifest['kits']>[string] | null = null;
 
+/** 3.9: looks by name (a skin id) for the shop's stage: canvas data-look; 'normal' = the footballer without any skin */
+type Look = { head: string; skin?: Skin | null; full?: boolean; cell?: SheetInfo };
+const looks = new Map<string, Look>();
+/** a redesigned skin has its own body in the sheet, in bigger cells (tools/skins_minis.py) */
+export const lookHead = (head: SheetInfo, look: Look): SheetInfo => look.full ? { ...head, texture: look.head, frameW: 40, frameH: 44, originX: 20, originY: 41, columns: 16 } : { ...head, texture: look.head };
+export const setLook = (name: string, look: Look) => { looks.set(name, look); };
+function dressed(c: HTMLCanvasElement) {
+  const p = byId.get(Number(c.dataset.char)), l = c.dataset.look, look = l ? looks.get(l === 'normal' ? `normal:${p?.id}` : l) : null;
+  // the usual cells: the footballer may be wearing a redesigned skin now
+  return p && look ? { ...p, skin: look.skin ?? p.skin, head: look.cell ?? lookHead(looks.get(`normal:${p.id}`)?.cell ?? p.head, look), fullBody: !!look.full } : p;
+}
+
 /** Kit shown on previews, so menus match the squad in play. */
 export function setPreviewKit(k: typeof previewKit) { previewKit = k; }
 
@@ -50,7 +62,7 @@ function drawCell(ctx: CanvasRenderingContext2D, sheet: SheetInfo, cell: number,
 }
 
 function render(c: HTMLCanvasElement, t: number) {
-  const p = byId.get(Number(c.dataset.char));
+  const p = dressed(c);
   if (!p || !manifest) return;
   const rig = manifest.bodies[p.body] ?? manifest.bodies.field;
   if (!rig) return;
@@ -74,8 +86,8 @@ function render(c: HTMLCanvasElement, t: number) {
   }
   const flip = anim.mirror !== frame.hf;
   drawCell(ctx, p.head, frame.h, 20, 41, flip, scale);
-  if (c.dataset.hat) { // the winter dressing: same hat and same place as in a run (Footballer.wear)
-    const hat = img('art/navidad/gorro-mini.png'), at = crownCell(`ui:${p.id}`, hi, p.head.frameW, p.head.frameH, frame.h);
+  if (c.dataset.hat && !(p.fullBody && p.head.frameH === 44)) { // the winter dressing: same hat and same place as in a run (Footballer.wear)
+    const hat = img('art/navidad/gorro-mini.png'), at = crownCell(`ui:${p.head.texture}`, hi, p.head.frameW, p.head.frameH, frame.h);
     if (hat.naturalWidth) {
       ctx.save();
       ctx.translate(20 * scale, 41 * scale);
@@ -115,7 +127,7 @@ function loop(t: number) {
 
 export function mountPreviews() {
   document.querySelectorAll<HTMLCanvasElement>('canvas.char').forEach((c) => {
-    const p = byId.get(Number(c.dataset.char));
+    const p = dressed(c);
     if (p) img(p.head.texture);
     render(c, performance.now()); // paint now: a new canvas must never be shown empty for a frame
   });

@@ -238,10 +238,8 @@ export const myBannerVote = () => rpc<number[] | null>('my_banner_vote', {});
 export const bannerVoteTop = (limit = 5) => rpc<{ player_id: number; votes: number }[]>('banner_vote_top', { p_limit: limit }, false);
 export interface AdminBannerVotes { closes_at: string; voters: number; players: { id: number; votes: number }[]; ballots: { username: string; picks: number[]; at: string }[] }
 export const adminBannerVotes = () => rpc<AdminBannerVotes>('admin_banner_votes', {});
-/** Bingo Inazuma (migration bingo_prizes): a line or the bingo, paid once on the server so the economy cap lets it through */
 /** 3.0: the Reto de la Piedra Alius, once per account while it is open (migration alius_gifts) */
 export const aliusEventClaim = (event: string) => rpc<{ paid: boolean; stones: number }>('alius_event_claim', { p_event: event });
-export const bingoClaim = (event: string, kind: 'l1' | 'l2' | 'l3' | 'full') => rpc<{ paid: boolean; tokens: number; coins: number }>('bingo_claim', { p_event: event, p_kind: kind });
 
 export const putCloudSave = (data: unknown, expected: number) => rpc<number>('put_save', { p_data: data, p_expected: expected });
 export interface CloudSave { data: unknown; version: number; updated_at: string }

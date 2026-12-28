@@ -15,3 +15,5 @@
 .m4-hero-art > .mug { position: relative; }
 /* on the 64 px portrait's own grid (58x45), so its pixels are the same size as the footballer's */
 .wt-hat-hero { position: absolute; left: 14.0625%; width: 90.625%; height: 70.3125%; max-width: none; pointer-events: none; image-rendering: pixelated; }
+/* 3.9 New Year's fireworks (ui/fireworks.ts): first child of the menu, so everything else is drawn over it */
+.menu-root > canvas.fw-sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; background: #02041a66; }

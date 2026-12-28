@@ -111,7 +111,7 @@ import { applyGtsLedger, canLeave, gtsBanned, gtsError, gtsSlots, gtsSpare, type
 import { fmtNum, getLang, LANGS, locale, resolveLang, setLang, tr, type Lang } from '../i18n/i18n';
 import { tEl, tTech } from '../i18n/data';
 import { buzz, HAPTIC, setHaptics } from '../game/haptics';
-import { accountId, adminBannerVotes, adminBugReports, aliusEventClaim, bannerVoteTop, bingoClaim, castBannerVote, myBannerVote, adminDuelMetrics, adminMetrics, adminPlayerStats, adminUpdateBug, amIAdmin, consumeAuthRedirect, deleteAccount, deleteMyBugReports, deleteShot, myBugReports, notifyBug, shotUrl, submitBugReport, uploadShot, getCloudSave, leaderboard, seasonBuyNormalKey, seasonClaimLevels, seasonRunFinish, seasonRunStart, seasonRunTick, seasonState, myPosition, passHolders, sectorSides, profileBanners, profileFrames, sectorClaim, sectorCredit, sectorJoin, sectorStatus, type SectorPrize, type SectorStatus, publicProfile, type PublicProfile, myProfile, onlineConfigured, putCloudSave, reserveUsername, resetMyProgress, signedEmail, signedIn, signInWithGoogle, signOut, submitScore, usernameAvailable, type BoardQuery, type BoardRow, type BugFilter, type BugRow, type CloudSave } from '../online/client';
+import { accountId, adminBannerVotes, adminBugReports, aliusEventClaim, bannerVoteTop, castBannerVote, myBannerVote, adminDuelMetrics, adminMetrics, adminPlayerStats, adminUpdateBug, amIAdmin, consumeAuthRedirect, deleteAccount, deleteMyBugReports, deleteShot, myBugReports, notifyBug, shotUrl, submitBugReport, uploadShot, getCloudSave, leaderboard, seasonBuyNormalKey, seasonClaimLevels, seasonRunFinish, seasonRunStart, seasonRunTick, seasonState, myPosition, passHolders, sectorSides, profileBanners, profileFrames, sectorClaim, sectorCredit, sectorJoin, sectorStatus, type SectorPrize, type SectorStatus, publicProfile, type PublicProfile, myProfile, onlineConfigured, putCloudSave, reserveUsername, resetMyProgress, signedEmail, signedIn, signInWithGoogle, signOut, submitScore, usernameAvailable, type BoardQuery, type BoardRow, type BugFilter, type BugRow, type CloudSave } from '../online/client';
 import { backup, isOwnUpload, linkPlan, markPush, progressOf, summarize, type SaveSummary } from '../online/cloudSync';
 import { epochOf, freshProgress, resetSummary } from '../systems/resetProgress';
 import { scoreOf, localBoard, mapMult, recordBest } from '../systems/leaderboard';
@@ -122,13 +122,14 @@ import { bindStick, initGamepad } from './gamepad';
 import { confetti, countUp, flyTo } from './rewardFx';
 import { frameSvg, hasFrameArt, pennantEmblem, pennantRibbon, pennantSvg, setPennantLogos } from './pennantArt';
 import { collabClass, collabLayers } from './collabCards';
+import { SKINS_SLIDE_END, SKINS, skinsOf, wornSkin } from '../systems/skins';
+import { skinLive, pickSkinOf, skinShop } from './skinShop';
 import { FRAMES, isFrame, isNewPennant, PENNANTS, PENNANT_BY_ID, PENNANT_EVENT, SHOP_NEW_KEY, type PennantDef } from '../data/pennants';
 import { buyPennant, equipFrame, equippedFrame, equipPennant, equippedPennant, eventActive, eventLeftMs, eventOdds, givePennant, grantAchievementPennants, hasPennant, pullEvent, visiblePennant, type PennantPull } from '../systems/pennants';
 import { MASTERY_BONUS, MASTERY_USES, masteryLevel, recordMastery } from '../systems/mastery';
 import { MAX_TEAM, canStartWith, startingTech, type Card } from '../systems/cards';
 import { AUTO_HEAL_BELOW, autoChoose, autoSettings, moveKind, type AutoKind } from '../systems/autoPick';
 import { COMMUNITY_BANNER, SUPPORT_VOTE, communityActive, communityLeftMs, communityUpcoming, giveSupportGift, searchPlayers, voteLeftMs, voteOpen } from '../systems/supportVote';
-import { BINGO, BINGO_PRIZES, bingoActive, bingoDay, bingoOf, bingoUpcoming, calledNumbers, nextDrawMs, recordBingoWin, stamp, stampAll, stampable, todayNumbers, type BingoKind, type BingoPrize } from '../systems/bingo';
 import { AWAKEN_EVENT, awakenEventActive, awakenEventDone, awakenEventLeftMs, awakenEventWins, recordAwakenWin } from '../systems/awakenEvent';
 import { ALIUS_EVENT, aliusEventActive, aliusEventDone, aliusEventLeftMs, aliusEventWins, recordAliusEventWin } from '../systems/aliusEvent';
 import { clearSquad, renameSquad, savedSquads, setSquad, SQUAD_SIZE, fillSquad, makeCaptain, placeInSquad, removeFromSquad, squadOf, switchSquad, syncActiveSquad, squadAliusProblem } from '../systems/squad';
@@ -139,13 +140,15 @@ import { readReplay, type ReplayEvent } from '../game/replay';
 import { adminPruneReplays, adminReplays, adminSpiritStats, recordSpiritRun, replayFile, uploadReplay, type ReplayRow, type SpiritStat } from '../online/client';
 import { BOSS_WARN_SEC } from '../systems/bossKit';
 import { canLevel, egTokens, KESHIN_BY_ID, type KeshinId, giveKeshinGift, keshinElClass, KESHIN_LABEL, KESHIN_MAX, KESHINS, keshinForRun, keshinLevel, keshinOf, keshinStepCost, levelKeshin, nextCost, passiveText as keshinPassiveText, statBonus, techFor, withKeshinStats, type KeshinDef } from '../systems/keshin';
-import { charCanvas, initPreviews, mountPreviews, setPreviewKit } from './sprites';
+import { charCanvas, initPreviews, lookHead, mountPreviews, setLook, setPreviewKit } from './sprites';
+import { setHeadSkin } from '../game/Footballer';
 import { egAwaken, sfx, setVolume } from '../game/sfx';
 import { firstPad, moveKey } from '../game/controls';
 import { setEgArt } from '../game/fxKeshin';
 import { currentTrack, initMusic, setMusicContext, setMusicSource, setMusicVolume, musicUnlocked } from '../game/music';
 import { LOW_FX } from '../systems/perf';
 import { winterOn } from '../systems/winter';
+import { fireworksOn, menuFireworks } from './fireworks';
 import { dressMenu } from './winterMenu';
 
 type Frames = Record<string, { frame: { x: number; y: number; w: number; h: number }; sheet?: number }>;
@@ -694,6 +697,7 @@ export class App {
    * so the browser never scales the whole mugshot sheet (the hitch); null when the sheet isn't decoded yet.
    */
   private mugCanvas(id: number): HTMLCanvasElement | null {
+    if (this.skinArt(id)) return null; // 3.9: drawn by mug()
     const entry = this.mugFrames[String(id)], f = entry?.frame;
     const img = this.mugWarm[entry?.sheet ?? 0];
     if (!f || !img?.complete || !img.naturalWidth) return null;
@@ -950,7 +954,7 @@ export class App {
   }
   /** (2026-12-22) before an update reload (ui/appUpdate.ts) */
   saveNow() { storeSave(this.save); }
-  private persist() { syncActiveSquad(this.save); storeSave(this.save); void this.pushCloud(); } // 1.76: the live team also refreshes its saved slot
+  private persist() { this.applySkins(); syncActiveSquad(this.save); storeSave(this.save); void this.pushCloud(); } // 1.76: the live team also refreshes its saved slot
   private owned(id: number) { return this.save.owned[String(id)]; }
   private unlockedRoster() { return this.m.roster.filter((p) => this.owned(p.id)); }
   private applyAudio() {
@@ -985,8 +989,9 @@ export class App {
   private kitPortrait(id: number): string | null {
     const kit = this.save.kit ? this.m.kits?.[this.save.kit] : undefined;
     const p = this.byId.get(id);
+    if (this.skinArt(id)?.full) return null; // 3.9: a redesigned skin brings its own clothes
     if (!kit?.group || !p?.torso || !this.m.atlases.portraits) return null;
-    const key = `${this.save.kit}:${id}`;
+    const key = this.kitShotKey(this.save.kit, id);
     const hit = this.kitShots.get(key);
     if (hit !== undefined) return hit || null;
     // Fix 1.23: the torso kind of this kit's wearset (field / goalkeeper), when it isn't the plain 1 / 2
@@ -994,22 +999,26 @@ export class App {
     if (!this.kitWaiting.has(key)) { this.kitWaiting.add(key); void this.drawKitPortrait(key, id, kit.group, torso); }
     return null;
   }
+  /** 3.9: with a skin on, the bodyshot is another one */
+  private kitShotKey(kit: string, id: number) { const on = wornSkin(this.save, id); return `${kit}:${id}${on ? `~${on.id}` : ''}`; }
   private async drawKitPortrait(key: string, id: number, group: number, t: { kind: number; build: number; variant: number }) {
     try {
       if (!this.portraitFrames) this.portraitFrames = (await (await fetch(this.m.atlases.portraits!.json)).json()).frames as Frames;
       const al = this.aliusArt(id); // 3.0: an Alius wears the kit with his own head and his portrait's skin
+      const sk = key.includes('~') ? this.skinArt(id) : null;
       const fr = al ? null : this.portraitFrames[String(id)];
       const have = new Set(this.m.kitBusts ?? []);
       const base = group * 1000000 + t.kind * 10000;
       const bust = [base + t.build * 100 + t.variant, base + t.build * 100, base].find((k) => have.has(k));
       if ((!fr && !al) || bust === undefined) { this.kitShots.set(key, ''); return; }
-      const [torso, sheet] = await Promise.all([this.loadImg(this.m.kitBustFiles?.[bust] ?? `generated/kitbusts/${bust}.png`), this.loadImg(al ? al.head : this.m.atlases.portraits!.images[fr!.sheet ?? 0])]);
+      const [torso, sheet] = await Promise.all([this.loadImg(this.m.kitBustFiles?.[bust] ?? `generated/kitbusts/${bust}.png`), this.loadImg(al ? al.head : sk ? sk.face : this.m.atlases.portraits!.images[fr!.sheet ?? 0])]);
       const c = document.createElement('canvas');
       c.width = c.height = 64;
       const g = c.getContext('2d')!;
       g.drawImage(torso, 0, 0);
-      if (al?.skin) { const d = g.getImageData(0, 0, 64, 64); recolourTorsoSkin(d.data, 64, 64, al.skin); g.putImageData(d, 0, 0); }
-      if (al) g.drawImage(sheet, al.offset?.[0] ?? 0, al.offset?.[1] ?? 0, 64, 64); else g.drawImage(sheet, fr!.frame.x, fr!.frame.y, 64, 64, 0, 0, 64, 64);
+      const arms = al?.skin ?? sk?.skin;
+      if (arms) { const d = g.getImageData(0, 0, 64, 64); recolourTorsoSkin(d.data, 64, 64, arms); g.putImageData(d, 0, 0); }
+      if (al) g.drawImage(sheet, al.offset?.[0] ?? 0, al.offset?.[1] ?? 0, 64, 64); else if (sk) g.drawImage(sheet, 0, 0, 64, 64); else g.drawImage(sheet, fr!.frame.x, fr!.frame.y, 64, 64, 0, 0, 64, 64);
       const url = c.toDataURL();
       this.kitShots.set(key, url);
       if (this.save.kit && key.startsWith(`${this.save.kit}:`)) {
@@ -1069,6 +1078,12 @@ export class App {
     // 3.0: an Alius has his own portrait file (64 px, drawn pixelated like every .mug); no mugshot sheet frame
     const al = this.aliusArt(id);
     if (al) return `<span class="mug al-mug" data-kitmug="${id}" style="width:${size}px;height:${size}px;background-image:url(${al.bust ?? al.head});background-size:100% 100%"></span>`;
+    const sk = this.skinArt(id); // 3.9
+    if (sk) return `<span class="mug" data-kitmug="${id}" style="width:${size}px;height:${size}px;background-image:url(${sk.mug});background-size:100% 100%"></span>`;
+    return this.sheetMug(id, size);
+  }
+  /** the footballer's own bodyshot from the sheets: no kit, no skin */
+  private sheetMug(id: number, size: number) {
     const entry = this.mugFrames[String(id)], f = entry?.frame;
     if (!f) return `<span class="mug" style="width:${size}px;height:${size}px"></span>`;
     const k = size / 64;
@@ -1553,7 +1568,33 @@ export class App {
     if (this.game.scene.isActive('Replay') || this.game.scene.isPaused('Replay')) this.game.scene.stop('Replay');
   }
 
+  /** 3.9: every footballer with a skin on takes its field head, arms and portrait; the usual ones are kept to go back */
+  private skinBase = new Map<number, { head: RosterEntry['head']; skin: RosterEntry['skin']; full?: boolean }>();
+  private applySkins() {
+    for (const id of new Set(SKINS.map((s) => s.player))) {
+      const p = this.byId.get(id);
+      if (!p) continue;
+      let base = this.skinBase.get(id);
+      if (!base) { this.skinBase.set(id, base = { head: p.head, skin: p.skin, full: p.fullBody }); setLook(`normal:${id}`, { head: p.head.texture, skin: p.skin, cell: p.head }); for (const s of skinsOf(id)) { const a = this.m.skins?.[s.id]; if (a) setLook(s.id, a); } }
+      const on = wornSkin(this.save, id), art = on ? this.m.skins?.[on.id] : null;
+      p.head = art ? lookHead(base.head, art) : base.head;
+      p.fullBody = art?.full || base.full;
+      p.skin = art?.skin ?? base.skin;
+      setHeadSkin(id, art ? on!.id : null);
+    }
+  }
+  /** 3.9 (author: «animar algunos en el modo Mi Equipo»): the portrait, moving if the skin on has its strip of 12 frames */
+  private liveMug(id: number, size: number) { const a = this.skinArt(id)?.anim; return a ? skinLive(a, size, id) : this.mug(id, size); }
+  private skinArt(id: number) { const on = wornSkin(this.save, id); return on ? this.m.skins?.[on.id] ?? null : null; }
+  /** 3.9: the Tienda de skins (ui/skinShop.ts), on this footballer's skin if given */
+  skins(player?: number, back?: () => void) {
+    setMusicContext('menu');
+    if (player) pickSkinOf(player);
+    skinShop({ save: this.save, m: this.m, byId: this.byId, show: (h) => this.show(h), on: (s, e, f) => this.on(s, e, f), armed: (el, f) => this.armed(el, f), toast: (t, ms) => this.toast(t, ms),
+      titlebar: (t, b) => this.titlebar(t, b), plainMug: (id, size) => this.sheetMug(id, size), persist: () => this.persist(), backLabel: back ? tr('Volver') : tr('Menú'), back: back ?? (() => this.mainMenu()) });
+  }
   mainMenu() {
+    this.applySkins();
     if (this.recoverRun()) return;
     const owned = this.unlockedRoster();
     // restarted when the kit changed, so the players jogging on the menu pitch wear the equipped one
@@ -1621,8 +1662,6 @@ export class App {
           ${group('g-rew', 'gift', tr('PREMIOS DE HOY'), tile('missions', 'missions', tr('MISIONES'), pending ? tr('¡{n} por recoger!', { n: pending }) : tr('Objetivos con premio'), pending, !!pending)
             + tile('pass', 'ticket', tr('PASE SEMANAL'), pass.available ? tr('¡Recompensa lista!') : tr('Un premio cada día'), pass.available ? 1 : 0, pass.available)
             + (newYearOpen(serverNow()) ? (() => { const n = newYearDue(this.save, serverNow()).length; return tile('newyear', 'gift', tr('AÑO NUEVO'), n === 1 ? tr('¡Tienes un regalo por abrir!') : n ? tr('¡{n} regalos por abrir!', { n }) : tr('Regalos hasta el 1 de enero'), n, !!n, tr('EVENTO')); })() : '')
-            + (bingoActive(serverNow()) ? (() => { const n = stampable(bingoOf(this.save), serverNow()).length;
-              return tile('bingo', 'gift', tr('BINGO'), n ? tr('¡{n} números para marcar!', { n }) : tr('Día {d} de {x1}', { d: bingoDay(serverNow()), x1: BINGO.days }), n, !!n, tr('EVENTO')); })() : '')
             // 3.41 (author: «haz que haya un sitio para ver el billete ... en el menu donde sale el bingo»): the Inaz-Lotería
             + (lotteryShown(serverNow()) ? tile('loteria', 'ticket', tr('LOTERÍA'), this.save.lottery ? tr('Tu billete: {n}', { n: lotteryNumber(this.save.lottery.number) }) : lotteryCodeOpen(serverNow()) ? tr('Código LOTERIA: ¡tu billete gratis!') : tr('Sorteo de Navidad'), this.save.lottery ? 0 : 1, !this.save.lottery && lotteryCodeOpen(serverNow()), tr('EVENTO')) : '')
             + (seasonNow ? (() => { const st = seasonOf(this.save, seasonNow), n = claimable(st, 'normal').length + claimable(st, 'premium').length;
@@ -1633,7 +1672,7 @@ export class App {
             + tile('gear', 'boot', tr('EQUIPAMIENTO'), tr('Botas, guantes…')) + (aliusOpen(serverNow()) ? tile('alius', 'star', tr('ALTAR ALIUS'), tr('{x1} piedras · {x2}/{x3}', { x1: aliusStones(this.save), x2: unlockedCount(this.save), x3: ALIUS.length }), ALIUS.some((a) => aliusStatus(this.save, this.m.roster, a) === 'disponible') ? 1 : 0)
               : tile('alius', 'star', tr('PIEDRA ALIUS'), tr('25 de noviembre · 12:00'), 0, false, tr('PRONTO'))) + tile('coaches', 'whistle', tr('ENTRENADORES'), tr('{x1} de {COACHESLength}', { x1: this.save.coaches?.owned.length ?? 0, COACHESLength: COACHES.length }))
             + tile('kits', 'shirt', tr('EQUIPACIONES'), tr('Uniforme y escudo')) + tile('training', 'target', tr('ENTRENAMIENTO'), tr('Prueba técnicas')))}
-          ${group('g-sign', 'capsule', tr('CONSIGUE FUTBOLISTAS'), tile('gacha', 'capsule', tr('MÁQUINA'), tr('{tokens} fichas', { tokens: this.save.tokens })) + (thanksActive(serverNow()) ? tile('thanksev', 'gift', tr('AGRADECIMIENTO'), tr('{x1} fichas de evento', { x1: this.save.eventTokens ?? 0 }), 0, true) : '') + (eventActive(serverNow()) ? tile('pnevent', 'gift', tr('EVENTO'), tr('Banners de leyenda'), 0, true) : '') + (this.shopNews() ? tile('daily', 'shop', tr('TIENDA'), tr('¡Banners y marcos nuevos!'), 0, true, tr('NUEVO')) : tile('daily', 'shop', tr('TIENDA'), tr('Ofertas del día'))) + tile('gts', 'gts', tr('GTS'), tr('Intercambia online')) + tile('codes', 'key', tr('CÓDIGOS'), tr('Canjea regalos')))}
+          ${group('g-sign', 'capsule', tr('CONSIGUE FUTBOLISTAS'), tile('gacha', 'capsule', tr('MÁQUINA'), tr('{tokens} fichas', { tokens: this.save.tokens })) + (thanksActive(serverNow()) ? tile('thanksev', 'gift', tr('AGRADECIMIENTO'), tr('{x1} fichas de evento', { x1: this.save.eventTokens ?? 0 }), 0, true) : '') + (eventActive(serverNow()) ? tile('pnevent', 'gift', tr('EVENTO'), tr('Banners de leyenda'), 0, true) : '') + (this.shopNews() ? tile('daily', 'shop', tr('TIENDA'), tr('¡Banners y marcos nuevos!'), 0, true, tr('NUEVO')) : tile('daily', 'shop', tr('TIENDA'), tr('Ofertas del día'))) + tile('skins', 'shirt', tr('SKINS'), tr('Cambia su aspecto'), 0, false, this.save.skins ? '' : tr('NUEVO')) + tile('gts', 'gts', tr('GTS'), tr('Intercambia online')) + tile('codes', 'key', tr('CÓDIGOS'), tr('Canjea regalos')))}
           ${group('g-mode', 'play', tr('MODOS DE JUEGO'), tile('road', 'flag', tr('ROAD TO FF'), this.save.road?.active ? tr('Partido {x1} en juego', { x1: this.save.road.active.level + 1 }) : tr('Arenas seguidas'), 0, !!this.save.road?.active)
             + tile('clan', 'shield', tr('CLANES'), this.save.clanSeen ? esc(this.save.clanSeen.name) : tr('Juegos del Clan')) + tile('coop', 'team', tr('COOP'), tr('Con un amigo · beta')))}
           ${group('g-comp', 'crown', tr('COMUNIDAD'), tile('ranking', 'chart', tr('RANKING'), onlineConfigured() ? tr('Global') : tr('Tus marcas')) + tile('lobby', 'pitch', tr('SALA'), tr('Todos los jugadores'))
@@ -1663,7 +1702,8 @@ export class App {
       </section>
       <footer class="menu-foot legal-foot"><span>${tr('Fangame gratuito, sin ánimo de lucro y no oficial, creado por AstraStorm17. Inazuma Eleven y todos sus derechos pertenecen a LEVEL-5 y sus respectivos titulares. Este proyecto no está afiliado, patrocinado ni aprobado por LEVEL-5. ·')} <button id="credits" class="legal-link">${tr('Aviso legal')}</button> · ${esc(VERSION_LABEL)}</span></footer>
       ${musicUnlocked() ? '' : `<div class="audio-hint">${tr('Haz clic en cualquier parte para activar la música')}</div>`}</div>`, 'menu-mode');
-    if (winterOn()) dressMenu(this.root, this.save.settings); // snow and Santa hats, 1 December to 6 January
+    if (fireworksOn()) menuFireworks(this.root, this.save.settings); // 3.9: 31 December and 1 January
+    if (winterOn()) dressMenu(this.root, this.save.settings); // snow and Santa hats, 1 to 29 December
     this.on('[data-sheet]', 'click', (e, el) => { e.stopPropagation(); this.collection(Number(el.dataset.sheet)); });
     // Fix 1.31: notice when the Colección has something new to collect (once per new reward, not on every visit)
     if (claims > Math.max(0, this.claimsAnnounced)) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.claimNotice(this.teamClaimList(), tr('¡Para recoger en la Colección!')); }, 400);
@@ -1717,7 +1757,6 @@ export class App {
       if (go === 'collection') this.collection();
       if (go === 'awaken') this.awakenPicker(); // 2.8
       if (go === 'vote') this.voteModal(); // (author) the community banner
-      if (go === 'bingo') this.bingoScreen(); // Bingo Inazuma
       if (go === 'loteria') void this.lotteryScreen(); // 3.41 Inaz-Lotería
       if (go === 'gts') void this.gts(); // 1.8
       if (go === 'coop') this.coopLobby(); // pre-2.0
@@ -1727,6 +1766,7 @@ export class App {
       if (go === 'perks') this.perks();
       if (go === 'shop') this.shop();
       if (go === 'daily') this.dailyShop();
+      if (go === 'skins') this.skins();
       if (go === 'kits') this.kits();
       if (go === 'gear') this.gearScreen();
       if (go === 'options') this.options();
@@ -1784,8 +1824,6 @@ export class App {
     else if (gtaUpcoming(serverNow()) && this.save.onboardingDone && this.gtaPresentationPending()) this.afterIntros(() => this.gtaPresentation());
     // (author: «que a cada uno le salga como un anuncio al entrar»): the celebration, its coin and the banner vote, once
     else if (this.save.supportGift && !this.save.supportSeen && this.save.onboardingDone) this.afterIntros(() => this.supportNotice());
-    // Bingo Inazuma: what it is, once per bingo, when it opens
-    else if (bingoActive(serverNow()) && this.save.bingoSeen !== BINGO.id && this.save.onboardingDone) this.afterIntros(() => this.bingoIntro());
     // 2.8 (author): the Moneda de Despertar of the 200 registered players, explained once
     else if (this.save.awakenGift200 && !this.save.awakenSeen && this.save.onboardingDone) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.awakenNotice(); }, 600);
     // 1.75 (author): the thank-you notice, once, while the Banner de agradecimiento is open
@@ -1804,7 +1842,6 @@ export class App {
     if (seasonN) steps.push({ go: 'season', icon: 'star', text: tr('Reclama {n} niveles del pase de temporada', { n: seasonN }) });
     if (claims) steps.push({ go: 'collection', icon: 'cards', text: tr('Recoge las recompensas de la Colección') });
     if (awakenCoins(this.save) && this.m.roster.some((p) => canAwaken(this.save, p))) steps.push({ go: 'awaken', icon: 'star', text: tr('Usa tu Moneda de Despertar: un HÉROE pasa a Campeón') });
-    if (bingoActive(serverNow()) && stampable(bingoOf(this.save), serverNow()).length) steps.unshift({ go: 'bingo', icon: 'gift', text: tr('Bingo Inazuma: han salido números de tu cartón, ¡márcalos!') });
     if (reyesGiftOpen(serverNow()) && reyesGiftMissing(this.save, serverNow()).length) steps.unshift({ go: 'reyes', icon: 'gift', text: tr('Regalo de Reyes: hoy te espera un Rey Mago, gratis') });
     if (aliusEventActive(serverNow()) && !aliusEventDone(this.save)) { // 3.0
       steps.unshift({ go: 'play', icon: 'star', text: tr('Reto de la Piedra Alius: gana {x1} partidas en rango A o más ({wins}/{x1}) y llévate {n} Piedras Alius · quedan {x2}', { x1: ALIUS_EVENT.wins, wins: aliusEventWins(this.save), n: ALIUS_EVENT.stones, x2: this.leftText(aliusEventLeftMs(serverNow())) }) });
@@ -1992,6 +2029,9 @@ export class App {
       text: tr('Con su icono y su propia ventana, en PC y en el móvil. El mismo juego y la misma partida.'),
       cta: canInstall() ? tr('Instalar ahora') : tr('Cómo instalarlo'), color: '#3fd46a', tag: '3.5', art: `<span class="m5-full m5-full-v35"><img class="m5-full-bg" src="art/v35/banner.webp" alt=""></span>`,
       act: () => { if (canInstall()) void this.installApp(); else this.devlog('version-3.5'); } });
+    // 3.9 (author): the Tienda de skins with the author's banner; no text over the portraits, only its button
+    if (+now < Date.parse(SKINS_SLIDE_END)) slides.unshift({ kicker: '', title: tr('Tienda de skins'), text: '', cta: tr('SKINS'), color: '#ffc834', tag: tr('NUEVO'),
+      art: '<span class="m5-full m5-full-ny m5-full-sk"><img class="m5-full-bg" src="art/tienda/skins-banner.webp" alt=""></span>', act: () => this.skins() });
     // 3.42 (author): thanks for the 300 players and 400+ accounts, with the author's banner; a tap gives the gift (once), first of all
     if (thanks300Open(now) && !thanks300Claimed(this.save)) slides.unshift({ kicker: tr('REGALO PARA TODOS'), title: tr('¡Gracias por los 300 jugadores y más de 400 cuentas!'),
       text: tr('Toca y llévate 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento.'),
@@ -5209,7 +5249,7 @@ export class App {
   }
 
   /** 3.2: the newest news item marked `announce`, if this save has not been shown it yet. 3.3 (author: «solo la 3.3»):
-   *  only the newest one: older announcements (3.2, the bingo…) no longer queue up behind it for a new profile */
+   *  only the newest one: older announcements no longer queue up behind it for a new profile */
   private newsToAnnounce(): NewsItem | null {
     const seen = new Set(this.save.newsAnnounced ?? []);
     const n = allNews(onlineConfigured(), serverNow()).find((x) => x.announce);
@@ -6391,6 +6431,7 @@ export class App {
   private static readonly MENU_ART_ALIAS: Record<string, string> = { thanksev: 'gift', pnevent: 'gift', 'g-rew': 'gift', 'g-club': 'perks', 'g-sign': 'capsula', 'g-mode': 'modes', 'g-comp': 'crown' };
   private menuArt(name: string, cls = '') {
     if (name === 'loteria') return `<img class="mart lot-ic${cls ? ` ${cls}` : ''}" src="art/loteria/billete.webp" alt="" aria-hidden="true">`; // 3.41: the author's ticket
+    if (name === 'skins') return `<img class="mart sk-mart${cls ? ` ${cls}` : ''}" src="art/tienda/skins-tienda.webp" alt="" aria-hidden="true">`; // 3.9: the author's shop
     const i = App.MENU_ART.indexOf(App.MENU_ART_ALIAS[name] ?? name);
     if (i < 0) return '';
     return `<i class="mart${cls ? ` ${cls}` : ''}" style="--mi:${i};background-image:url(art/ui/menu-iconos.png)" aria-hidden="true"></i>`;
@@ -6820,81 +6861,6 @@ export class App {
     if (form) this.voteForm(form, () => void this.fillMenuVote());
   }
 
-  /** Bingo Inazuma (bingo.ts): the author's card with this save's numbers, today's balls, the Comodines and the prizes */
-  private bingoScreen(jokerMode = false) {
-    const now = serverNow();
-    if (!bingoActive(now)) { this.toast(bingoUpcoming(now) ? tr('El Bingo Inazuma empieza el {x1}.', { x1: new Date(BINGO.from).toLocaleString(locale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }) : tr('El Bingo Inazuma ha terminado.')); return; }
-    const b = bingoOf(this.save);
-    this.persist();
-    const today = todayNumbers(now), ready = new Set(stampable(b, now)), called = calledNumbers(now);
-    const d = bingoDay(now);
-    jokerMode = jokerMode && b.jokers > 0;
-    const cells = b.card.map((n, i) => {
-      if (!n) return '<span class="bg-c empty"></span>';
-      const st = b.marked.includes(i) ? 'done' : ready.has(i) ? 'ready' : jokerMode ? 'joker' : '';
-      return `<button class="bg-c ${st}" data-c="${i}"${st === 'ready' || st === 'joker' ? '' : ' disabled'}><b>${n}</b>${st === 'done' ? '<i class="bg-stamp"></i>' : ''}</button>`;
-    }).join('');
-    const prizeText = (k: BingoKind) => {
-      const pr = BINGO_PRIZES[k], parts = [tr('{n} monedas', { n: pr.coins.toLocaleString(locale()) }), tr('{n} fichas', { n: pr.tokens }), tr('{n} Fichas EG', { n: pr.eg })];
-      for (const r of pr.players ?? []) parts.push(r === 'leyenda' ? tr('un Leyenda') : tr('un Mítico'));
-      if (pr.awaken) parts.push(tr('una Moneda de Despertar'));
-      return parts.join(' · ');
-    };
-    const lines = b.lines.length;
-    const prize = (title: string, k: BingoKind, got: boolean) => `<li class="${got ? 'got' : ''}${k === 'full' ? ' big' : ''}"><b>${got ? '✓ ' : ''}${title}</b><small>${prizeText(k)}</small></li>`;
-    this.show(`<div class="screen bingo-screen">${this.titlebar(tr('Bingo Inazuma'), 'Menú')}
-      <div class="panel bg-head"><div class="bg-day"><b>${tr('Día {d} de {n}', { d, n: BINGO.days })}</b><small>${d < BINGO.days ? tr('Próximas bolas en {x1}', { x1: this.leftText(nextDrawMs(now)) }) : tr('Último día · termina en {x1}', { x1: this.leftText(nextDrawMs(now)) })}</small></div>
-        <div class="bg-today"><small>${tr('Bolas de hoy')}</small>${today.map((n, i) => `<span class="bg-ball${b.card.includes(n) ? ' mine' : ''}" style="--d:${i * 180}ms">${n}</span>`).join('')}</div>
-        <div class="bg-acts"><button class="btn small${jokerMode ? ' on' : ''}" id="bgjoker"${b.jokers ? '' : ' disabled'}>${tr('Comodín ×{n}', { n: b.jokers })}</button><button class="btn small blue" id="bgall"${ready.size ? '' : ' disabled'}>${tr('Marcar todo ({n})', { n: ready.size })}</button></div></div>
-      ${jokerMode ? `<p class="bg-hint">${tr('Toca el número que quieres marcar con el Comodín.')}</p>` : ready.size ? `<p class="bg-hint">${tr('¡Tienes {n} números para marcar! Tócalos en el cartón.', { n: ready.size })}</p>` : ''}
-      <div class="bg-wrap"><div class="bg-card"><img src="art/ui/bingo-carton.webp" alt="" draggable="false"><div class="bg-grid">${cells}</div></div></div>
-      <div class="bg-info"><div class="panel"><h3>${tr('Premios')}</h3><ul class="bg-prizes">
-        ${prize(tr('1.ª línea'), 'l1', lines >= 1)}${prize(tr('2.ª línea'), 'l2', lines >= 2)}${prize(tr('3.ª línea'), 'l3', lines >= 3)}${prize(tr('¡BINGO! (las 15)'), 'full', !!b.full)}</ul></div>
-        <div class="panel"><h3>${tr('Cómo se juega')}</h3><p class="note">${tr('Cada día a las 12:00 salen {n} bolas, las mismas para todo el mundo. Si están en tu cartón, tócalas para marcarlas. Una fila completa es línea; las 15, ¡bingo!', { n: BINGO.perDay })}</p>
-        <p class="note">${tr('Gana {w} partidas en rango {r} o más en un día y te llevas un Comodín (uno al día, {m} en todo el evento): marca el número que quieras.', { w: BINGO.winsPerJoker, r: BINGO.minRank, m: BINGO.maxJokers })}</p>
-        <p class="note">${tr('Comodines ganados: {x1}/{x2} · Hoy: {x3}/{x4} victorias', { x1: b.jokerDays ?? 0, x2: BINGO.maxJokers, x3: b.day === dayKey(new Date(+now)) ? b.dayWins ?? 0 : 0, x4: BINGO.winsPerJoker })}</p>
-        <p class="note bg-called">${tr('Bolas cantadas ({n}): {x1}', { n: called.length, x1: [...called].sort((x, y) => x - y).join(' · ') })}</p></div></div></div>`, 'bingo-mode');
-    this.on('[data-back]', 'click', () => this.mainMenu());
-    this.on('.bg-c.ready, .bg-c.joker', 'click', (_e, el) => this.bingoPaid(stamp(this.save, this.m.roster, Number(el.dataset.c), serverNow(), el.classList.contains('joker'))));
-    document.getElementById('bgall')?.addEventListener('click', () => this.bingoPaid(stampAll(this.save, this.m.roster, serverNow())));
-    document.getElementById('bgjoker')?.addEventListener('click', () => this.bingoScreen(!jokerMode));
-  }
-  /** after a stamp: the server is told about each line first (so the cloud save keeps the coins), then the save is kept */
-  private async bingoPaid(got: BingoPrize | null) {
-    if (got?.kinds.length && onlineConfigured() && signedIn()) {
-      for (const k of got.kinds) await bingoClaim(BINGO.id, k).catch(() => undefined);
-    }
-    this.persist();
-    if (got?.kinds.length) {
-      sfx('legend');
-      const title = got.full ? tr('¡BINGO!') : got.lines.length > 1 ? tr('¡{n} LÍNEAS!', { n: got.lines.length }) : tr('¡LÍNEA!');
-      const parts = [tr('+{n} monedas', { n: got.coins.toLocaleString(locale()) }), tr('+{n} fichas', { n: got.tokens }), tr('+{n} Fichas EG', { n: got.eg })];
-      if (got.awaken) parts.push(tr('+1 Moneda de Despertar'));
-      const el = document.createElement('div');
-      el.className = 'bg-shout' + (got.full ? ' full' : '');
-      el.innerHTML = `<b>${esc(title)}</b><small>${esc(parts.join(' · '))}</small>${got.players.length ? `<div class="bg-shout-pl">${got.players.map((p) => `<span>${this.mug(p.id, 64)}<em>${esc(p.name)}</em>${this.rar(p)}</span>`).join('')}</div>` : ''}<button class="btn small">${tr('¡Genial!')}</button>`;
-      el.querySelector('button')!.addEventListener('click', () => el.remove());
-      document.body.appendChild(el);
-    } else if (got) sfx('click');
-    this.bingoScreen(false);
-  }
-  /** the first time the bingo is open: what it is, once per bingo */
-  private bingoIntro() {
-    if (document.querySelector('.bg-intro')) return;
-    const box = document.createElement('div');
-    box.className = 'tut-modal bg-intro';
-    box.innerHTML = `<div class="panel"><img class="bg-intro-art" src="art/ui/bingo-carton.webp" alt=""><h2>${tr('¡Empieza el Bingo Inazuma!')}</h2>
-      <p>${tr('Un bingo para todo el mundo a la vez: cada día a las 12:00 salen {n} bolas, las mismas para todos, durante {d} días.', { n: BINGO.perDay, d: BINGO.days })}</p>
-      <p>${tr('Cada línea da monedas, fichas y Fichas EG, y la segunda, un Mítico. Quien complete el cartón se lleva {c} monedas, un Mítico, un Leyenda, {e} Fichas EG y una Moneda de Despertar.', { c: BINGO_PRIZES.full.coins.toLocaleString(locale()), e: BINGO_PRIZES.full.eg })}</p>
-      <p class="note">${tr('Gana partidas en rango {r} o más para conseguir Comodines.', { r: BINGO.minRank })}</p>
-      <div class="tut-nav"><button class="btn small blue" id="bgiclose">${tr('Cerrar')}</button><span class="spacer"></span><button class="btn" id="bgigo">${tr('Ver mi cartón')}</button></div></div>`;
-    const done = () => { box.remove(); this.save.bingoSeen = BINGO.id; this.persist(); };
-    box.querySelector('#bgiclose')!.addEventListener('click', done);
-    box.querySelector('#bgigo')!.addEventListener('click', () => { done(); this.bingoScreen(); });
-    document.body.appendChild(box);
-    sfx('legend');
-  }
-
   /** admin: every footballer voted and every ballot (author: «yo recibo la información en algún lado») */
   private async adminVotesView() {
     const box = document.getElementById('aplist')!;
@@ -7078,7 +7044,7 @@ export class App {
       return `<div class="sq-slot ccs${collabClass(p.id)}${al ? ` alius al-t${aliusTier(this.save, al.key)}` : ''}${ae ? ' has-aura' : ''} t-${isHero(this.save, p.id) ? 'heroe' : er} rs-${isHero(this.save, p.id) ? 'heroe' : er}${editing}${i === 0 ? ' cap' : ''}${isHero(this.save, p.id) ? ' hero' : ''}${this.squadLanded === i ? ' landed' : ''}" data-slot="${i}" data-drag="${p.id}" style="--rc:${RARITY_COLOR[er]};--ec:${ELEMENT_COLOR[String(p.element)] ?? '#8a9bbd'}">
         ${i === 0 ? '<span class="captain-badge">C</span>' : `<button class="sq-act" data-captain="${p.id}" title="${tr('Hacer capitán')}">★</button>`}
         <button class="sq-act x" data-remove="${p.id}" title="${tr('Quitar')}">✕</button>
-        <div class="sq-head">${this.egMedal(p.id)}<div class="sq-mug">${this.mug(p.id, 64)}${st ? `<span class="sq-ovr${ae ? ' aura' : ''}" title="${tr('Media{x1}', { x1: ae ? tr(' con su Aura') : '' })}">${statMean(split!.eff!)}</span>` : ''}</div></div>
+        <div class="sq-head">${this.egMedal(p.id)}<div class="sq-mug">${this.liveMug(p.id, 64)}${st ? `<span class="sq-ovr${ae ? ' aura' : ''}" title="${tr('Media{x1}', { x1: ae ? tr(' con su Aura') : '' })}">${statMean(split!.eff!)}</span>` : ''}</div></div>
         <b class="sq-name">${esc(p.name)}</b>
         <div class="sq-tags"><span class="pos">${POS_LABEL[p.position] ?? p.position}</span>${this.elem(p)}${this.rar(p)}</div>
         ${al ? `<span class="sq-alpass" title="${esc(passiveTextAt(ALIUS_PASSIVES[al.passive]))}">${this.stoneIcon(14)} ${esc(ALIUS_PASSIVES[al.passive].name)}</span>` : ''}
@@ -7106,7 +7072,7 @@ export class App {
           <select id="sqe"><option value="">${tr('Elemento')}</option>${['Fuego', 'Aire', 'Bosque', 'Montaña', 'Neutro'].map((e) => `<option value="${e}" ${this.squadFilter.el === e ? 'selected' : ''}>${e}</option>`).join('')}</select>
           <select id="sqs">${[['media', tr('Ordenar: media')], ['rareza', tr('Ordenar: rareza')], ['nombre', tr('Ordenar: nombre')]].map(([v, l]) => `<option value="${v}" ${this.squadFilter.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="grid" id="sqgrid" style="margin-top:10px"></div></div>
-      ${cap ? `<div class="panel detail" style="--rc:${RARITY_COLOR[cap.rarity]}"><div class="art">${this.mug(cap.id, 128)}${charCanvas(cap.id, 3, 12)}</div><div>
+      ${cap ? `<div class="panel detail" style="--rc:${RARITY_COLOR[cap.rarity]}"><div class="art">${this.liveMug(cap.id, 128)}${charCanvas(cap.id, 3, 12)}</div><div>
         <h3>${tr('Capitán: {capName} {rar} {elem}', { capName: esc(cap.name), rar: this.rar(cap), elem: this.elem(cap) })}</h3>
         <div class="note" style="margin-top:6px">${tr('★ La <b>técnica inicial</b> de cada futbolista se elige en su plaza, arriba: pulsa la técnica con la que quieres que empiece.')}</div>
         <h3 style="margin-top:10px">${tr('Formación inicial')}</h3><div class="formation-pick">${FORMATION_ORDER.map((f) => this.formationCard(f, f === cur)).join('')}</div>
@@ -7639,6 +7605,7 @@ export class App {
     });
     this.on('[data-trainreset]', 'click', (_e, el) => this.armed(el, () => { const id = Number(el.dataset.trainreset); resetTraining(this.save, id); this.persist(); sfx('click'); this.collection(id); }));
     this.on('[data-compare]', 'click', (_e, el) => { const id = Number(el.dataset.compare); this.compareWith = this.compareWith === id ? null : id; this.collection(id); });
+    this.on('[data-skinof]', 'click', (_e, el) => { const id = Number(el.dataset.skinof); this.skins(id, () => this.collection(id)); }); // 3.9
     this.on('[data-uncompare]', 'click', () => { this.compareWith = null; this.collection(detailId); });
     this.on('[data-start]', 'click', (_e, el) => { this.setStart(el.dataset.start!); this.collection(detailId); });
     this.on('[data-aura-info]', 'click', (_e, el) => this.auraInfo(Number(el.dataset.auraInfo))); // v1.5
@@ -8031,7 +7998,7 @@ export class App {
     return `<div class="panel detail r-${d.rarity}${isHero(this.save, d.id) ? ' is-hero' : ''}" style="--rc:${RARITY_COLOR[d.rarity]}"><div class="art">${this.mug(d.id, 128)}${charCanvas(d.id, 3, 12)}</div><div>
       <h3>${esc(d.name)}${d.nickname && d.nickname !== d.name ? ` “${esc(d.nickname)}”` : ""} ${this.rar(d)} ${this.elem(d)}</h3>
       <div class="note">${POS_LABEL[d.position]} · ${esc(d.teams.filter((t) => (this.m.mainTeams ?? []).includes(t)).slice(0, 5).map(teamLabel).join(', ') || (d.exclusive === 'bluelock' ? tr('Colaboración InaZurvivors x BlueLock') : d.exclusive === 'vr' ? 'Victory Road' : d.exclusive === 'sendokai' ? tr('Colaboración InaZurvivors x Desafío Sendokai') : d.exclusive === 'gta' ? tr('Colaboración InaZurvivors x GTA VI') : d.exclusive === 'evento' ? tr('Colaboración · Banner de agradecimiento') : tr('Jugador de Fichatrón / Ojeador')))}${(() => { const sg = [...new Set(d.teams.map(sagaOf).filter(Boolean))]; return sg.length ? ` · Saga: ${esc(sg.join(', '))}` : ''; })()}</div>
-      ${o ? `<p><button class="btn small blue" data-compare="${d.id}">${this.compareWith === d.id ? tr('Elige otro futbolista para comparar…') : tr('⇄ Comparar con otro')}</button></p>` : ''}
+      ${o ? `<p><button class="btn small blue" data-compare="${d.id}">${this.compareWith === d.id ? tr('Elige otro futbolista para comparar…') : tr('⇄ Comparar con otro')}</button>${skinsOf(d.id).length ? ` <button class="btn small" data-skinof="${d.id}"><img class="sk-mart" src="art/tienda/skins-percha.webp" alt="">${tr('Aspecto')}</button>` : ''}</p>` : ''}
       ${o ? this.starPanel(d) : ''}
       ${o && (nextStep(this.save, d) || isHero(this.save, d.id) || championOf(this.save, d.id)) ? `<p><button class="btn ${nextStep(this.save, d) ? 'big' : 'blue'}" data-ascend="${d.id}">${!nextStep(this.save, d) ? (championOf(this.save, d.id) ? tr('★ Ver {x1}', { x1: CHAMPION_LABEL[championOf(this.save, d.id)] }) : tr('★ Ver HÉROE')) : nextStep(this.save, d)!.step === 'campeon' ? `♛ ${CHAMPION_LABEL[championOf(this.save, d.id) + 1]} (${sparesOf(this.save, d.id)}/${nextStep(this.save, d)!.cost})` : nextStep(this.save, d)!.step === 'estrella' ? tr('★ Estrella de héroe ({sparesOf}/{x1})', { sparesOf: sparesOf(this.save, d.id), x1: nextStep(this.save, d)!.cost }) : tr('▲ Ascensión ({sparesOf}/{x1})', { sparesOf: sparesOf(this.save, d.id), x1: nextStep(this.save, d)!.cost })}</button></p>` : ''}
       ${this.keshinPanel(d)}
@@ -10245,10 +10212,6 @@ export class App {
     if (r.victory && !this.lastRunTraining && !this.clanMatch && recordAliusEventWin(this.save, (r.rank ?? 'C') as Rank, serverNow())) {
       if (onlineConfigured() && signedIn()) void aliusEventClaim(ALIUS_EVENT.id).catch(() => undefined).finally(() => this.persist());
       window.setTimeout(() => { sfx('legend'); this.toast(tr('¡Reto de la Piedra Alius completado! +{n} Piedras Alius para el Altar.', { n: ALIUS_EVENT.stones }), 6000); }, 2100);
-    }
-    // Bingo Inazuma: two arenas won on rank A+ in a day give a Comodín
-    if (r.victory && !this.lastRunTraining && !this.clanMatch && recordBingoWin(this.save, (r.rank ?? 'C') as Rank, serverNow(), dayKey(new Date(serverNow())))) {
-      window.setTimeout(() => { sfx('legend'); this.toast(tr('¡Comodín del Bingo conseguido! Úsalo para marcar el número que quieras.'), 6000); }, 2400);
     }
     // 3.0: Piedras Alius for a won arena (by rank, a daily cap; never in the Juegos del Clan or training)
     const aliusGot = this.clanMatch || this.lastRunTraining || !aliusOpen(serverNow()) ? 0 : awardAliusStones(this.save, r, dayKey(new Date(serverNow())), boostOf('alius', serverNow()));

@@ -11,7 +11,7 @@ import type { Manifest, RosterEntry } from '../data/manifest';
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 const RUN_RIGHT = 10; // rig animation 10: moving right (mirrored), Footballer.ts
-const SCALE = 3;
+const SCALE = 3, PAD = 12;
 const TIPS = [
   tr('Con la R lanzas la definitiva de tu Espíritu Guerrero.'),
   tr('Las Auras suman sus estadísticas a quien las lleva.'),
@@ -51,9 +51,9 @@ export function showRunLoader(m: Manifest, team: RosterEntry[], mapName: string,
   const fw = body.frameW, fh = body.frameH;
   players.forEach((p, i) => {
     const cv = document.createElement('canvas');
-    cv.width = fw; cv.height = fh;
+    cv.width = fw + PAD * 2; cv.height = fh + PAD * 2; // room for the wings and halos of some skins
     cv.className = 'rl-runner';
-    cv.style.width = `${fw * SCALE}px`; cv.style.height = `${fh * SCALE}px`;
+    cv.style.width = `${cv.width * SCALE}px`; cv.style.height = `${cv.height * SCALE}px`; cv.style.margin = `${-PAD * SCALE}px`;
     track.appendChild(cv);
     const r = { cv, head: null as HTMLImageElement | null, offset: i / Math.max(1, players.length), speed: 0.9 + ((i * 37) % 10) / 40, gk: p.body === 'gk' };
     runners.push(r);
@@ -78,11 +78,12 @@ export function showRunLoader(m: Manifest, team: RosterEntry[], mapName: string,
       const u = ((ms / 1000) * 0.22 * r.speed + r.offset) % 1;
       r.cv.style.transform = `translateX(${(u * (w + fw * SCALE * 2) - fw * SCALE * 1.5).toFixed(0)}px) translateY(${(Math.sin(ms / 90 + i) * 1.5).toFixed(1)}px)`;
       const c = r.cv.getContext('2d')!, sheet = r.gk && gkImg ? gkImg : bodyImg;
-      c.clearRect(0, 0, fw, fh);
+      c.clearRect(0, 0, r.cv.width, r.cv.height);
       if (!f) return;
       c.save();
+      c.translate(PAD, PAD);
       if (anim?.mirror) { c.translate(fw, 0); c.scale(-1, 1); } // the run to the right is the left one mirrored
-      if (sheet && f.b !== null) { const [sx, sy] = cell(sheet, f.b, body.columns); c.drawImage(sheet, sx, sy, fw, fh, 0, 0, fw, fh); }
+      if (sheet && f.b !== null && !players[i].fullBody) { const [sx, sy] = cell(sheet, f.b, body.columns); c.drawImage(sheet, sx, sy, fw, fh, 0, 0, fw, fh); }
       if (r.head && f.h !== null) {
         const hp = players[i].head, [hx, hy] = cell(r.head, f.h, hp.columns);
         if (f.hf) { c.translate(fw, 0); c.scale(-1, 1); }
