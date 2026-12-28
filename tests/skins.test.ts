@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { SKINS, SKIN_PRICE, TICKET_PRICE, buySkin, buyTickets, hasSkin, sanitizeSkins, skinBlock, skinTickets, wearSkin, wornSkin } from '../src/systems/skins';
 import { newSave, type SaveData } from '../src/systems/save';
 import { redeemLocal } from '../src/systems/promo';
+import { xPostOpen, xPostUrl } from '../src/systems/xPost';
 
 const save = (coins: number, ...ids: number[]) => ({ coins, owned: Object.fromEntries(ids.map((i) => [i, { stars: 0, copies: 1, obtainedAt: '' }])) }) as unknown as SaveData;
 
@@ -55,5 +56,16 @@ describe('3.9: Tienda de skins', () => {
     for (const s of SKINS) for (const k of ['mug', 'face', 'head']) expect(fs.existsSync(`public/${m.skins[s.id][k]}`), s.id).toBe(true);
     // the redesigned ones (legendario and up) bring their own body
     for (const s of SKINS) { const a = m.skins[s.id]; expect(!!a.full, s.id).toBe(['legendario', 'mitico', 'leyenda'].includes(s.rarity)); if (a.anim) expect(fs.existsSync(`public/${a.anim}`), s.id).toBe(true); }
+  });
+});
+
+describe('the post on X with a code', () => {
+  it('is shown only while open and always points at the own account', () => {
+    const now = Date.parse('2026-12-29T12:00:00Z'), p = { id: '2005000000000000000', code: true, until: '2026-12-31T00:00:00Z' };
+    expect(xPostOpen(p, now)).toBe(true);
+    expect(xPostUrl(p)).toBe('https://x.com/inazurvivors/status/2005000000000000000');
+    expect(xPostOpen(p, Date.parse(p.until))).toBe(false);
+    expect(xPostOpen({ ...p, id: '1/../evil' }, now)).toBe(false);
+    expect(xPostOpen(null, now)).toBe(false);
   });
 });

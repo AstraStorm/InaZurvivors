@@ -1322,6 +1322,13 @@ describe('ALIUS10 and the Reto de la Piedra Alius (database)', () => {
     await db.exec(`update private.promo_codes set active = true where code = 'SKIN3.9'`);
     expect(await go()).toMatchObject({ status: 'ok', reward: { skinTickets: 10 } });
     expect((await go()).status).toBe('used');
+    const post = async () => ((await api('alius_a', 'select public.x_post() as r')).rows[0] as { r: { id: string; code: boolean } | null }).r;
+    await db.exec(`insert into private.x_posts (id, until) values (11, now() - interval '1 day')`);
+    expect(await post()).toBeNull(); // closed
+    await db.exec(`insert into private.x_posts (id, code, until) values (12, 'VICTORY10', now() + interval '1 day')`);
+    expect(await post()).toMatchObject({ id: '12', code: true });
+    await db.exec(`update private.x_posts set code = 'SKIN3.9' where id = 12`);
+    expect(await post()).toBeNull(); // its code is already redeemed by this account
   });
 
   it('the code and the challenge give 10 stones each, once per account, and the Alius cap lets them through', async () => {

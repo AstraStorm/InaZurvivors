@@ -58,3 +58,16 @@
 .sk-face i { position: absolute; right: 0; bottom: 0; padding: 3px 3px 2px 4px; border-radius: 6px 0 0; font-size: 7px; font-style: normal; line-height: 1; color: #fff; background: #14040fe0; }
 .m5-slide:has(.m5-full-sk) .m5-txt { padding-left: 12px; padding-bottom: 10px; }
 .m5-slide:has(.m5-full-sk) .m5-cta { padding: 8px 12px; font-size: 9px; }
+/* 3.9: the post on X with a code inside: a black and gold bar at the top of the menu, a slide and a box in the codes window */
+.m4-xbar { background: linear-gradient(90deg, #000, #1a1420 45%, #5a3c00); border-color: #ffd23f; animation: xp-glow 1.5s ease-in-out infinite; }
+.m4-xbar .m4-dc-ic { color: #000; } .m4-xbar .m4-dc-tx b { color: #ffe27a; text-shadow: 2px 2px 0 #000; } .m4-xbar .m4-dc-tx small { color: #fff; }
+.m4-xbar .m4-dc-go { color: #2a1a04; background: linear-gradient(180deg, #fff2b0, #ffc834); box-shadow: 0 3px 0 #7a4c00; }
+@keyframes xp-glow { 50% { box-shadow: 0 4px 0 #7a4c00, 0 0 26px 4px #ffd23fcc; } 0%, 100% { box-shadow: 0 4px 0 #7a4c00, 0 0 10px #ffd23f66; } }
+.reduced-motion .m4-xbar { animation: none; box-shadow: 0 4px 0 #7a4c00, 0 0 18px #ffd23f99; }
+.m5-full-x::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #000e 30%, #0007 75%, #0003); }
+.m5-full-x > svg { position: absolute; z-index: 1; right: 7%; top: 50%; width: 74px; height: 74px; padding: 14px; box-sizing: border-box; transform: translateY(-50%) rotate(-6deg); border-radius: 16px; background: #000; fill: #fff; box-shadow: 0 0 0 3px #ffd23f, 0 0 26px #ffd23f; }
+.codes-x { display: flex; align-items: center; gap: 12px; margin: 10px 0; padding: 10px 12px; border-radius: 10px; color: #fff; text-decoration: none; background: linear-gradient(90deg, #000, #4a3200); box-shadow: 0 0 0 2px #ffd23f; }
+.codes-x svg { flex: none; width: 26px; height: 26px; fill: #fff; } .codes-x span { display: grid; gap: 5px; } .codes-x b { font-size: 11px; color: #ffe27a; } .codes-x small { font-size: 9px; }
+@media (max-width: 640px) { .m4-xbar .m4-dc-go { display: none; } .m4-xbar .m4-dc-tx small { display: block; } } /* the whole bar is the link */
+.codes-row input { min-width: 0; }
+.codes-panel { box-sizing: border-box; width: min(480px, 100%); min-width: 0; }

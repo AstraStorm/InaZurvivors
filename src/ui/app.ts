@@ -16,6 +16,7 @@ import { NEW_YEAR_GIFTS, claimNewYear, newYearClaimed, newYearDue, newYearLeftMs
 import { PASS, PASS_TOTAL, claimPass, passStatus, passStreak, streakBonus, type PassReward } from '../systems/weeklyPass';
 import { THANKS300, spendVrMulti, thanks300Claimed, thanks300Open, vrMultisLeft } from '../systems/thanks300';
 import { LOTTERY_CODE, LOTTERY_ORDER, LOTTERY_PRIZES, lotteryCodeOpen, lotteryLabel, lotteryNumber, lotteryShown, type LotteryCategory, type LotteryStatus } from '../systems/lottery';
+import { xPostOpen, xPostUrl, type XPost } from '../systems/xPost';
 import { applyReward, codePlayer, creatorGiftINA483, hasRedeemed, INA483_ODDS, normalizeCode, redeemLocal, type CodeReward } from '../systems/promo';
 import { LOSE_PRIZE, matchDecree, paySectorPrize, REBEL_ENEMY_HP, REBEL_POINTS, SECTOR_START, sectorOf, sectorOpen, sectorRun, sectorWeek, sectorWeekEnd, SIDES, weeklyDecree, WIN_PRIZE, type MatchDecree, type SectorRun, type SideId } from '../systems/sector';
 import { activeSeason, addRunXp, adoptServerSeason, buyNormalKey, payLevel, canClaim as canClaimLevel, claimable, claimLevel, daysTo, giveGoldKey, goldKeyChance, levelOf, levelProgress, rowOpen, seasonEnd, seasonOf, seasonStart, upcomingSeason,
@@ -83,7 +84,7 @@ import { awaken, awakenCoins, awakenLevel, canAwaken, giveAwakenGift, ascendAll,
 import { USERNAME_MAX, validateUsername } from '../systems/username';
 import { ALTAR_COLOR, ALTAR_ICON, ALTAR_INFO, ALTAR_LABEL, ALTAR_MODE, ALTAR_REWARD } from '../systems/altars';
 import { adaptedPassive, passiveText, talentChanges, talentText } from '../systems/talents';
-import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, discordLink, discordSync, recoverGifts, lotteryClaim, lotteryStatus, mySuggestions, redeemCode, submitSuggestion, twitchCode, twitchSync, twitchUnlink, type SuggestionRow } from '../online/client';
+import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, discordLink, discordSync, recoverGifts, lotteryClaim, lotteryStatus, mySuggestions, redeemCode, xPostNow, submitSuggestion, twitchCode, twitchSync, twitchUnlink, type SuggestionRow } from '../online/client';
 import { TWITCH_CHANNEL, TWITCH_COACH, TWITCH_PATH, TWITCH_REWARDS, TWITCH_URL } from '../systems/twitch';
 /** 3.3: the /vincular token of Discord, kept in this browser until the player is signed in */
 const DISCORD_TOKEN = 'inaz-discord-link';
@@ -437,6 +438,7 @@ export class App {
    * with is still to be chosen: the server marks a gift as used at once, and it was lost with the copy not chosen.
    */
   private async giftsSync() {
+    void this.xPostSync();
     await this.recoverLostGifts();
     await this.discordSync();
     await this.twitchSync();
@@ -834,6 +836,7 @@ export class App {
       <p class="note">${online ? tr('Cada código se canjea una sola vez por cuenta, en cualquier dispositivo.') : tr('Como invitado el código se canjea en este navegador. Al entrar con Google tu cuenta quedará marcada y no podrás canjearlo otra vez.')}</p>
       <div class="codes-row"><input id="code-in" maxlength="32" autocomplete="off" spellcheck="false" placeholder="${tr('CÓDIGO')}"><button class="btn" id="code-go">${tr('Canjear')}</button></div>
       <p id="code-msg" class="code-msg" aria-live="polite"></p>
+      ${xPostOpen(this.xPost, serverNow()) && this.xPost.code ? `<a class="codes-x" href="${xPostUrl(this.xPost)}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${X_PATH}"/></svg><span><b>${tr('¡Hay un código especial en nuestro último post!')}</b><small>${tr('Ver el post')} ›</small></span></a>` : ''}
       <div class="tut-nav"><span class="spacer"></span><button class="btn small blue" id="code-close">${tr('Cerrar')}</button></div></div>`;
     document.body.appendChild(box);
     const input = box.querySelector('#code-in') as HTMLInputElement, msg = box.querySelector('#code-msg') as HTMLElement, go = box.querySelector('#code-go') as HTMLButtonElement;
@@ -861,6 +864,7 @@ export class App {
       if (status === 'closed') { sfx('error'); return say(tr('Este código ya ha caducado.')); }
       if (status !== 'ok' || !reward) { sfx('error'); return say(tr('Error de conexión. Inténtalo de nuevo.')); }
       this.persist();
+      void this.xPostSync(); // the notice of the post goes once its code is redeemed
       if (typeof reward.lotteryTicket === 'number') { sfx('legend'); box.remove(); void this.lotteryScreen(true); return; } // 3.41: your ticket
       const gifts = (reward.pennants ?? []).map((id) => PENNANT_BY_ID.get(id)).filter((d): d is PennantDef => !!d).map((d) => `${isFrame(d) ? tr('el marco') : tr('el banner')} «${d.name}»`);
       say(tr('¡Código válido! Recibes {x1}{x2}.', { x1: [reward.tokens ? tr('{tokens} fichas', { tokens: reward.tokens }) : '', reward.eventTokens ? tr('{eventTokens} fichas de evento', { eventTokens: reward.eventTokens }) : '', reward.egTokens ? tr('{egTokens} Fichas EG', { egTokens: reward.egTokens }) : '', reward.coins ? tr('{x1} monedas', { x1: reward.coins.toLocaleString(locale()) }) : '', reward.goldKey ? tr('la Llave dorada del pase') : '', reward.aliusStones ? tr('{n} Piedras Alius', { n: reward.aliusStones }) : '', reward.skinTickets ? tr('{n} tickets de skin', { n: reward.skinTickets }) : '', reward.players?.length ? tr('{n} futbolistas', { n: reward.players.length }) : '', ...gifts].filter(Boolean).join(', '), x2: reward.player !== null ? tr(' y un futbolista {x1}', { x1: RARITY_LABEL[this.byId.get(reward.player)?.rarity ?? 'legendario'] }) : '' }), true);
@@ -1642,7 +1646,7 @@ export class App {
           <button class="m4-tool" data-go="options" title="${tr('Ajustes')}">${uiIcon('cog')}<span>${tr('Ajustes')}</span></button>
           <button class="m4-tool" id="mute" title="${tr('Sonido')}" aria-pressed="${!this.save.settings.muted}">${uiIcon(this.save.settings.muted ? 'soundOff' : 'soundOn')}</button>
           <button class="m4-tool" id="menubug" title="${tr('Reportar un bug')}">${uiIcon('bug')}</button></nav>
-      </header>${this.discordBar()}${this.twitchBar()}${this.cd30Html()}
+      </header>${this.xPostBar()}${this.discordBar()}${this.twitchBar()}${this.cd30Html()}
       <div class="m4-stage">
         <section class="m4-left">
           ${this.promoHtml(promo)}
@@ -1727,6 +1731,10 @@ export class App {
       this.persist();
       window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.achPop(fresh.map((d) => d.label), fresh[0].tokens); }, claims > 0 ? 2600 : 900);
     }
+    document.getElementById('xpclose')?.addEventListener('click', () => { // 3.9: the notice of the post on X, hidden on this browser
+      try { localStorage.setItem('iz-x-post', this.xPost?.id ?? ''); } catch { /* no storage: hidden until the menu redraws */ }
+      document.getElementById('xpbar')?.remove();
+    });
     document.getElementById('dcclose')?.addEventListener('click', () => { // 3.3: the Discord banner, hidden on this browser
       try { localStorage.setItem('iz-discord-bar', 'off'); } catch { /* no storage: hidden until the menu redraws */ }
       document.getElementById('dcbar')?.remove();
@@ -2037,6 +2045,11 @@ export class App {
       text: tr('Toca y llévate 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento.'),
       cta: tr('¡Recoger regalo!'), color: '#ffcc2a', tag: tr('GRATIS'), art: `<span class="m5-full m5-full-g300"><img class="m5-full-bg" src="art/gracias300/banner.webp" alt=""></span>`,
       act: () => void this.thanks300Claim() });
+    const xp = this.xPost; // 3.9: the post on X with a code inside, before everything else
+    if (xPostOpen(xp, now)) slides.unshift({ kicker: tr('NUEVO POST EN X'), title: xp.code ? tr('¡Código especial escondido en el post!') : tr('¡Nuevo post en X!'),
+      text: xp.code ? tr('Encuéntralo y canjéalo en «Códigos».') : tr('Míralo en la cuenta de InaZurvivors.'), cta: tr('Ver el post'), color: '#ffd23f', tag: xp.code ? tr('CÓDIGO') : tr('NUEVO'),
+      art: `<span class="m5-full m5-full-x"><img class="m5-full-bg" src="art/tienda/skins-banner.webp" alt=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${X_PATH}"/></svg></span>`,
+      act: () => { window.open(xPostUrl(xp), '_blank', 'noopener'); } });
     return slides;
   }
   private promoHtml(slides: ReturnType<App['promoSlides']>) {
@@ -3786,6 +3799,27 @@ export class App {
 
   /** 3.0 (author: «de mientras que salga un banner de contador»): the week before the 25th, a live countdown under the
    *  header that opens the teaser; from the 25th, for a week, «ya disponible» and it takes you to the author's TikTok video */
+  /** 3.9 (author): the newest post on X with a code inside (systems/xPost.ts); asked on start and every 10 minutes */
+  private xPost: XPost | null = null;
+  private async xPostSync() {
+    if (!onlineConfigured()) return;
+    try {
+      const was = this.xPost?.id, p = await xPostNow();
+      this.xPost = xPostOpen(p, serverNow()) ? p : null;
+      if (was !== this.xPost?.id && this.screenKey === 'menu-mode' && !document.querySelector('.tut-modal, .na-layer')) this.mainMenu();
+    } catch { /* offline: tried again next time */ }
+  }
+  private xPostBar() {
+    const p = this.xPost;
+    if (!xPostOpen(p, serverNow())) return '';
+    try { if (localStorage.getItem('iz-x-post') === p.id) return ''; } catch { /* no storage: always shown */ }
+    return `<div class="m4-dcbar m4-xbar" id="xpbar"><a class="m4-dc-link" href="${xPostUrl(p)}" target="_blank" rel="noopener noreferrer">
+      <span class="m4-dc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${X_PATH}"/></svg></span>
+      <span class="m4-dc-tx"><b>${p.code ? tr('¡NUEVO POST EN X CON CÓDIGO ESPECIAL!') : tr('¡Nuevo post en X!')}</b><small>${p.code ? tr('Hay un código escondido en el post: búscalo y canjéalo en «Códigos».') : tr('Míralo en la cuenta de InaZurvivors.')}</small></span>
+      <span class="m4-dc-go">${tr('Ver el post')} ›</span></a>
+      <button class="m4-dc-x" id="xpclose" title="${tr('Ocultar')}" aria-label="${tr('Ocultar el aviso del post')}">×</button></div>`;
+  }
+
   /** (author) 3.3: the invitation to the Discord server at the top of the menu; its × hides it on this browser */
   private discordBar() {
     try { if (localStorage.getItem('iz-discord-bar') === 'off') return ''; } catch { /* no storage: always shown */ }
