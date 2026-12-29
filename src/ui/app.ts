@@ -7852,6 +7852,9 @@ export class App {
       </article>`;
     };
     const top = offers.filter((o) => o.tag && o.tag !== 'diaria'), day = offers.filter((o) => !o.tag || o.tag === 'diaria');
+    // 3.92: the same renewal button on both sections, it changes both
+    const reroll = (() => { const n = this.save.daily.rerolls ?? 0, c = rerollCost(n); // Tienda: renew today's footballers
+        return `<button class="btn small blue cs-reroll" data-reroll ${n >= REROLL_MAX || this.save.coins < c ? 'disabled' : ''} title="${tr('Cambia los futbolistas de Destacados y Del día que no has comprado. Hasta {x1} veces al día.', { x1: REROLL_MAX })}">${n >= REROLL_MAX ? tr('Sin renovaciones hoy') : `${tr('↻ Renovar')} · ${c.toLocaleString(locale())} ◉ <small>${n}/${REROLL_MAX}</small>`}</button>`; })();
     const rars = ['todas', ...RARITY_ORDER.filter((r) => offers.some((o) => this.byId.get(o.playerId)?.rarity === r))];
     this.show(`<div class="screen shop-screen">${this.titlebar(tr('Tienda'), tr('Menú'))}
       <header class="cl-sign shop-sign"><img class="cl-sign-logo" src="art/tienda/logo-tienda.webp" alt=""><span><h3>${tr('Tienda')}</h3><small>${tr('Banners, marcos, futbolistas y más')}</small></span></header>
@@ -7867,9 +7870,8 @@ export class App {
           <div class="shop-meta"><span class="rar ${d.rarity}">${RARITY_LABEL[d.rarity].toUpperCase()}</span></div><small class="shop-left">${esc(d.tagline)}</small>
           <button class="btn small" data-pnbuy="${d.id}" ${own || this.save.coins < (d.price ?? 0) ? 'disabled' : ''}>${own ? '✔ Tuyo' : `${d.price?.toLocaleString(locale())} ◉`}</button></article>`; }).join('')}</div>`).join('')}
       ${this.coinCounterHtml(+now, weekLeft)}
-      <h3 class="shop-sec">${tr('Destacados')}</h3><div class="shop-grid shop-top">${top.map(card).join('')}</div>
-      <h3 class="shop-sec">${tr('Del día')} ${(() => { const n = this.save.daily.rerolls ?? 0, c = rerollCost(n); // Tienda: renew today's footballers
-        return `<button class="btn small blue cs-reroll" id="shopreroll" ${n >= REROLL_MAX || this.save.coins < c ? 'disabled' : ''} title="${tr('Cambia los futbolistas del día que no has comprado. Hasta {x1} veces al día.', { x1: REROLL_MAX })}">${n >= REROLL_MAX ? tr('Sin renovaciones hoy') : `${tr('↻ Renovar')} · ${c.toLocaleString(locale())} ◉ <small>${n}/${REROLL_MAX}</small>`}</button>`; })()} <span class="shop-filters">${rars.map((r) => `<button class="chip${this.shopFilter === r ? ' on' : ''}" data-sf="${r}">${r === 'todas' ? 'Todas' : RARITY_LABEL[r as Rarity]}</button>`).join('')}</span></h3>
+      <h3 class="shop-sec">${tr('Destacados')} ${reroll}</h3><div class="shop-grid shop-top">${top.map(card).join('')}</div>
+      <h3 class="shop-sec">${tr('Del día')} ${reroll} <span class="shop-filters">${rars.map((r) => `<button class="chip${this.shopFilter === r ? ' on' : ''}" data-sf="${r}">${r === 'todas' ? 'Todas' : RARITY_LABEL[r as Rarity]}</button>`).join('')}</span></h3>
       <div class="shop-grid shop-day">${day.filter((o) => this.shopFilter === 'todas' || this.byId.get(o.playerId)?.rarity === this.shopFilter).map(card).join('') || `<p class="note">${tr('Nada de esta rareza hoy.')}</p>`}</div></div>`);
     this.on('[data-back]', 'click', () => this.mainMenu());
     this.on('[data-sf]', 'click', (_e, el) => { this.shopFilter = el.dataset.sf ?? 'todas'; this.dailyShop(); });
@@ -7883,9 +7885,8 @@ export class App {
       if (d && buyPennant(this.save, d.id)) { this.persist(); sfx('buy'); this.toast(tr('¡{dName} es tuyo! Póntelo en tu Perfil.', { dName: d.name }), 3500); } else sfx('error');
       this.dailyShop();
     }));
-    const rr = document.getElementById('shopreroll');
-    if (rr) rr.addEventListener('click', () => this.armed(rr, () => {
-      if (rerollDaily(this.save, this.m.roster, serverNow())) { this.persist(); sfx('buy'); this.toast(tr('¡Ofertas del día renovadas!')); } else sfx('error');
+    this.on('[data-reroll]', 'click', (_e, el) => this.armed(el, () => {
+      if (rerollDaily(this.save, this.m.roster, serverNow())) { this.persist(); sfx('buy'); this.toast(tr('¡Destacados y ofertas del día renovados!')); } else sfx('error');
       this.dailyShop();
     }));
     this.on('[data-csx]', 'click', (_e, el) => this.armed(el, () => {

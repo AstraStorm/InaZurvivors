@@ -3898,7 +3898,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     const sp = e.sprite, sx = sp.scaleX, sy = sp.scaleY;
     this.tweens.add({ targets: sp, scaleX: sx * 1.25, scaleY: sy * 1.25, duration: 160, yoyo: true, repeat: 1, onComplete: () => sp.active && sp.setScale(sx, sy) });
-    const cam = this.cameras.main, z = cam.zoom;
+    const cam = this.cameras.main, z = this.zoomFor(); // 3.92: not cam.zoom, which mid-cinematic would leave it zoomed in
     if (!this.cfg.settings.reducedMotion) this.tweens.add({ targets: cam, zoom: z * 1.07, duration: 170, yoyo: true, ease: 'Sine.easeOut', onComplete: () => cam.setZoom(z) });
     if (this.cfg.settings.flashes) cam.flash(200, 255, 80, 60, true);
     sfx('boom'); sfx('bossdrop');

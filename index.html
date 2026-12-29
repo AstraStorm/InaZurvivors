@@ -20,7 +20,7 @@
   <style>
     /* boot screen: plain CSS in the page itself, so something is on screen before any script or font arrives */
     html, body { margin: 0; height: 100%; background: #050c22; }
-    #boot { position: fixed; inset: 0; z-index: 50; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    #boot { position: fixed; inset: 0; z-index: 50; touch-action: none; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #e8f2ff; font: 12px/1.5 'Press Start 2P', ui-monospace, monospace; transition: opacity .45s, transform .45s;
       background: radial-gradient(ellipse at 50% 38%, #1a4aa8 0%, #0c2463 38%, #050c22 78%); }
     /* speed lines sweeping across, like an Inazuma special move */
@@ -51,6 +51,10 @@
     #boot-tip { max-width: min(420px, 86vw); min-height: 3em; margin: 8px 0 0; font-size: 9px; line-height: 1.7; color: #a9bde6; text-align: center; transition: opacity .3s; }
     #boot footer { position: absolute; z-index: 1; bottom: 14px; left: 16px; right: 16px; text-align: center; font: 11px/1.5 system-ui, sans-serif; color: #6f86b8; }
     #boot footer a { color: #8fb4f0; margin: 0 6px; }
+    /* 3.92: short windows (a phone on its side, the browser zoomed in): the whole screen shrinks instead of being cut */
+    @media (max-height: 540px) { #boot .core { zoom: .75; } }
+    @media (max-height: 420px) { #boot .core { zoom: .58; } }
+    @media (max-height: 340px) { #boot .core { zoom: .45; } }
     #boot.gone { opacity: 0; transform: scale(1.04); pointer-events: none; }
     @keyframes bootRush { to { transform: translateX(170px); } }
     @keyframes bootGlow { 50% { opacity: .5; transform: scale(.9); } }

@@ -55,6 +55,18 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.92: fixes from the Discord reports (shop renewal, zoom)
+  {
+    version: '3.92', date: '2026-12-29',
+    title: tr("InaZurvivors 3.92 — Arreglos en la Tienda y la cámara"),
+    tagline: tr("Renovar la Tienda ya no pierde ofertas"),
+    intro: tr("Pequeños arreglos a partir de vuestros reportes."),
+    features: [
+      { icon: '🛒', title: tr("Destacados se renueva bien"), text: tr("Al renovar después de comprar podían desaparecer la oferta de tu equipo o un destacado. Ahora cada oferta conserva su hueco, y el botón «Renovar» sale también en Destacados: cambia las dos secciones por el mismo precio.") },
+      { icon: '🔍', title: tr("Zoom bajo control"), text: tr("En el móvil, las pantallas de carga ya no se amplían con los dedos. Y la cámara no se queda demasiado cerca si un jefe cambia de fase durante una definitiva.") },
+    ],
+    start: [],
+  },
   // 3.91 (author): «Trae a un amigo» (systems/referral.ts), invitations in one tap, skins by rotation, touch stick
   {
     version: '3.91', date: '2026-12-29',

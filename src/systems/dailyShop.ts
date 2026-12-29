@@ -99,9 +99,16 @@ export function rerollDaily(save: SaveData, pool: RosterEntry[], now = new Date(
   if (n >= REROLL_MAX || save.coins < cost) return false;
   save.coins -= cost;
   const weekly = save.weeklyShop?.offer as Offer | null | undefined;
-  const keep = (save.daily.offers as Offer[]).filter((o) => save.daily.bought.includes(o.playerId));
+  const bought = (o?: Offer) => !!o && save.daily.bought.includes(o.playerId), tagOf = (o?: Offer) => o && (o.tag ?? 'diaria');
   const fresh = dailyOffers(pool, `${dayKey(now)}:r${n + 1}`, save.shopSeed, save.favoriteTeam, [...save.daily.bought, ...(weekly ? [weekly.playerId] : [])]);
-  save.daily.offers = [...keep, ...fresh.slice(0, Math.max(0, fresh.length - keep.length))];
+  // 3.92: what was bought keeps its own slot; before, it went to the front and the last slots (favourite team, featured) were lost
+  (save.daily.offers as Offer[]).forEach((o, at) => {
+    if (!bought(o)) return;
+    const free = (tag?: OfferTag) => fresh.findIndex((f) => !bought(f) && tagOf(f) === tag);
+    const i = tagOf(fresh[at]) === tagOf(o) && !bought(fresh[at]) ? at : free(tagOf(o)) >= 0 ? free(tagOf(o)) : free('diaria');
+    if (i >= 0) fresh[i] = o; else fresh.push(o);
+  });
+  save.daily.offers = fresh;
   save.daily.rerolls = n + 1;
   return true;
 }

@@ -74,4 +74,21 @@ describe('coin shop: renewing today\'s offers', () => {
     rollDaily(s, roster, nextMon);
     expect(s.daily.rerolls ?? 0).toBe(0);
   });
+
+  it('every section keeps its slots whatever was bought (featured and favourite team are never lost)', () => {
+    const team = roster.find((p) => p.teams.length)!.teams[0];
+    for (let at = 0; at < 9; at++) {
+      const s = newSave([], null);
+      s.coins = 1_000_000; s.favoriteTeam = team;
+      const before = rollDaily(s, roster, mon).slice(0, -1);
+      s.daily.bought.push(before[at].playerId);
+      for (let i = 0; i < REROLL_MAX; i++) {
+        expect(rerollDaily(s, roster, mon)).toBe(true);
+        const after = rollDaily(s, roster, mon).slice(0, -1);
+        expect(after.map((o) => o.tag)).toEqual(before.map((o) => o.tag));
+        expect(after[at]).toEqual(before[at]);
+        expect(new Set(after.map((o) => o.playerId)).size).toBe(after.length);
+      }
+    }
+  });
 });

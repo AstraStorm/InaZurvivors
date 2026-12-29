@@ -407,7 +407,7 @@ body.touch .eg-zoom { opacity: .85; transform: translate(-50%, 0); }
 }
 
 /* author: the run's loading screen — the team running is the spinner (ui/runLoader.ts) */
-.rl { position: fixed; inset: 0; z-index: 950; display: grid; place-items: center; padding: 16px; opacity: 0; pointer-events: none; transition: opacity .25s;
+.rl { position: fixed; inset: 0; z-index: 950; touch-action: none; display: grid; place-items: center; padding: 16px; opacity: 0; pointer-events: none; transition: opacity .25s;
   background: radial-gradient(ellipse at 50% 60%, #12306a 0%, #060b22 70%); }
 .rl.on { opacity: 1; pointer-events: auto; }
 .rl.out { opacity: 0; }

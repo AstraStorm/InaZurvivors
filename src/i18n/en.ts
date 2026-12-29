@@ -3,6 +3,13 @@
  * tests/i18n.test.ts fails when a tr() in the code has no entry here.
  */
 export const EN: Record<string, string> = {
+  "InaZurvivors 3.92 — Arreglos en la Tienda y la cámara": "InaZurvivors 3.92 — Shop and camera fixes",
+  "Renovar la Tienda ya no pierde ofertas": "Renewing the Shop no longer loses offers",
+  "Pequeños arreglos a partir de vuestros reportes.": "Small fixes based on your reports.",
+  "Destacados se renueva bien": "Featured renews properly",
+  "Al renovar después de comprar podían desaparecer la oferta de tu equipo o un destacado. Ahora cada oferta conserva su hueco, y el botón «Renovar» sale también en Destacados: cambia las dos secciones por el mismo precio.": "Renewing after a purchase could make your team's offer or a featured footballer disappear. Now every offer keeps its slot, and the “Renew” button also appears in Featured: it changes both sections for the same price.",
+  "Zoom bajo control": "Zoom under control",
+  "En el móvil, las pantallas de carga ya no se amplían con los dedos. Y la cámara no se queda demasiado cerca si un jefe cambia de fase durante una definitiva.": "On phones, the loading screens can no longer be zoomed with your fingers. And the camera no longer stays too close if a boss changes phase during an ultimate.",
   "InaZurvivors 3.91 — Trae a un amigo": "InaZurvivors 3.91 — Bring a friend",
   "Invita a alguien y ganáis los dos": "Invite someone and you both win",
   "Tu enlace tiene premio, y jugar con un amigo ya no necesita códigos.": "Your link comes with a prize, and playing with a friend no longer needs codes.",
@@ -5519,7 +5526,7 @@ export const EN: Record<string, string> = {
   "Una elección de mejora gratis nada más empezar.": "A free upgrade choice right at the start.",
   "Una tirada en la máquina de cápsulas.": "One pull on the capsule machine.",
   "Amuleto de la fortuna (+{x1} %)": "Lucky charm (+{x1}%)",
-  "Cambia los futbolistas del día que no has comprado. Hasta {x1} veces al día.": "Changes the daily footballers you haven't bought. Up to {x1} times a day.",
+  "Cambia los futbolistas de Destacados y Del día que no has comprado. Hasta {x1} veces al día.": "Changes the Featured and daily footballers you haven't bought. Up to {x1} times a day.",
   "En pausa": "Paused",
   "En reserva: {x1}/{x2}": "In stock: {x1}/{x2}",
   "Intercambio de monedas": "Coin exchange",
@@ -5530,7 +5537,7 @@ export const EN: Record<string, string> = {
   "Sin renovaciones hoy": "No renewals left today",
   "se renueva en {weekLeft}": "renews in {weekLeft}",
   "una de cada al empezar una partida normal (no en entrenamiento, cooperativo, Road, clan ni Año Nuevo)": "one of each when a normal match starts (not in training, co-op, Road, clan or New Year)",
-  "¡Ofertas del día renovadas!": "Daily offers renewed!",
+  "¡Destacados y ofertas del día renovados!": "Featured and daily offers renewed!",
   "¡{x1}! Se usará en tu próxima partida.": "{x1}! It will be used in your next match.",
   "↻ Renovar": "↻ Renew",
   "◆ SEMANAL": "◆ WEEKLY",

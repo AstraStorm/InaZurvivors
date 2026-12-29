@@ -4,6 +4,13 @@
  * tests/i18n.test.ts fails when a tr() in the code has no entry here.
  */
 export const CA: Record<string, string> = {
+  "InaZurvivors 3.92 — Arreglos en la Tienda y la cámara": "InaZurvivors 3.92 — Arranjaments a la Botiga i la càmera",
+  "Renovar la Tienda ya no pierde ofertas": "Renovar la Botiga ja no perd ofertes",
+  "Pequeños arreglos a partir de vuestros reportes.": "Petits arranjaments a partir dels vostres informes.",
+  "Destacados se renueva bien": "Destacats es renova bé",
+  "Al renovar después de comprar podían desaparecer la oferta de tu equipo o un destacado. Ahora cada oferta conserva su hueco, y el botón «Renovar» sale también en Destacados: cambia las dos secciones por el mismo precio.": "En renovar després de comprar podien desaparèixer l'oferta del teu equip o un destacat. Ara cada oferta conserva el seu lloc, i el botó de renovar surt també a Destacats: canvia les dues seccions pel mateix preu.",
+  "Zoom bajo control": "Zoom sota control",
+  "En el móvil, las pantallas de carga ya no se amplían con los dedos. Y la cámara no se queda demasiado cerca si un jefe cambia de fase durante una definitiva.": "Al mòbil, les pantalles de càrrega ja no s'amplien amb els dits. I la càmera no es queda massa a prop si un cap canvia de fase durant una definitiva.",
   "InaZurvivors 3.91 — Trae a un amigo": "InaZurvivors 3.91 — Porta un amic",
   "Invita a alguien y ganáis los dos": "Convida algú i guanyeu tots dos",
   "Tu enlace tiene premio, y jugar con un amigo ya no necesita códigos.": "El teu enllaç té premi, i jugar amb un amic ja no necessita codis.",
@@ -5504,7 +5511,7 @@ export const CA: Record<string, string> = {
   "Una elección de mejora gratis nada más empezar.": "Una elecció de millora gratis només començar.",
   "Una tirada en la máquina de cápsulas.": "Una tirada a la màquina de càpsules.",
   "Amuleto de la fortuna (+{x1} %)": "Amulet de la fortuna (+{x1} %)",
-  "Cambia los futbolistas del día que no has comprado. Hasta {x1} veces al día.": "Canvia els futbolistes del dia que no has comprat. Fins a {x1} vegades al dia.",
+  "Cambia los futbolistas de Destacados y Del día que no has comprado. Hasta {x1} veces al día.": "Canvia els futbolistes destacats i del dia que no has comprat. Fins a {x1} vegades al dia.",
   "En pausa": "En pausa",
   "En reserva: {x1}/{x2}": "En reserva: {x1}/{x2}",
   "Intercambio de monedas": "Intercanvi de monedes",
@@ -5515,7 +5522,7 @@ export const CA: Record<string, string> = {
   "Sin renovaciones hoy": "Sense renovacions avui",
   "se renueva en {weekLeft}": "es renova en {weekLeft}",
   "una de cada al empezar una partida normal (no en entrenamiento, cooperativo, Road, clan ni Año Nuevo)": "una de cada en començar una partida normal (no en entrenament, cooperatiu, Road, clan ni Any Nou)",
-  "¡Ofertas del día renovadas!": "Ofertes del dia renovades!",
+  "¡Destacados y ofertas del día renovados!": "Destacats i ofertes del dia renovats!",
   "¡{x1}! Se usará en tu próxima partida.": "{x1}! Es farà servir a la teva propera partida.",
   "↻ Renovar": "↻ Renovar",
   "◆ SEMANAL": "◆ SETMANAL",

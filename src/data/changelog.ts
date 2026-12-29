@@ -15,6 +15,14 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.32', date: '2026-12-29', title: '3.92: renovación de la Tienda y zoom',
+    features: ['Botón «Renovar» también en Destacados: el mismo que el de Del día, cambia las dos secciones.'],
+    fixes: ['Renovar tras comprar perdía el hueco de tu equipo o un destacado (rerollDaily: lo comprado conserva su hueco).',
+      'Las pantallas de carga (#boot y .rl) se podían ampliar con los dedos en el móvil (touch-action).',
+      'La pantalla de carga salía cortada y como ampliada en ventanas bajas: móvil en horizontal o navegador con zoom (#boot .core).',
+      'La cámara se quedaba ampliada si un jefe cambiaba de fase durante la escena de una definitiva (ArenaScene).'], visuals: [], balance: [],
+  },
+  {
     version: '17.31', date: '2026-12-29', title: '3.91: trae a un amigo e invitaciones desde el launcher',
     features: ['(autor) «Trae a un amigo»: enlace ?amigo=nombre; premio para los dos cuando el nuevo gana 2 arenas, con extras al 3.º, 5.º y 10.º (systems/referral.ts, migración 20261229000000_referrals).',
       '(autor) «Invitar» en Amigos crea la sala e invita a la vez; el AstralGames Launcher hace lo mismo con ?invitar= y entra en una sala con ?sala= (openLink).', '(autor) Tienda de skins por rotaciones: las 79 primeras, hasta el 28-01-2027 a las 12:00; las compradas no se pierden (SKIN_ROTATIONS).', 'Quien tiene abierto el launcher sale en línea para sus amigos (migración 20261229000100_launcher_social).'],

@@ -4,6 +4,13 @@
  * tests/i18n.test.ts fails when a tr() in the code has no entry here.
  */
 export const IT: Record<string, string> = {
+  "InaZurvivors 3.92 — Arreglos en la Tienda y la cámara": "InaZurvivors 3.92 — Correzioni a Negozio e telecamera",
+  "Renovar la Tienda ya no pierde ofertas": "Rinnovare il Negozio non fa più perdere offerte",
+  "Pequeños arreglos a partir de vuestros reportes.": "Piccole correzioni nate dalle vostre segnalazioni.",
+  "Destacados se renueva bien": "In evidenza si rinnova bene",
+  "Al renovar después de comprar podían desaparecer la oferta de tu equipo o un destacado. Ahora cada oferta conserva su hueco, y el botón «Renovar» sale también en Destacados: cambia las dos secciones por el mismo precio.": "Rinnovando dopo un acquisto potevano sparire l'offerta della tua squadra o un calciatore in evidenza. Ora ogni offerta mantiene il suo posto, e il pulsante per rinnovare appare anche in evidenza: cambia entrambe le sezioni allo stesso prezzo.",
+  "Zoom bajo control": "Zoom sotto controllo",
+  "En el móvil, las pantallas de carga ya no se amplían con los dedos. Y la cámara no se queda demasiado cerca si un jefe cambia de fase durante una definitiva.": "Su mobile le schermate di caricamento non si ingrandiscono più con le dita. E la telecamera non resta troppo vicina se un boss cambia fase durante una definitiva.",
   "InaZurvivors 3.91 — Trae a un amigo": "InaZurvivors 3.91 — Porta un amico",
   "Invita a alguien y ganáis los dos": "Invita qualcuno e vincete entrambi",
   "Tu enlace tiene premio, y jugar con un amigo ya no necesita códigos.": "Il tuo link ha un premio, e per giocare con un amico non servono più codici.",
@@ -5504,7 +5511,7 @@ export const IT: Record<string, string> = {
   "Una elección de mejora gratis nada más empezar.": "Una scelta di potenziamento gratis appena inizi.",
   "Una tirada en la máquina de cápsulas.": "Un tiro alla macchina delle capsule.",
   "Amuleto de la fortuna (+{x1} %)": "Amuleto della fortuna (+{x1}%)",
-  "Cambia los futbolistas del día que no has comprado. Hasta {x1} veces al día.": "Cambia i calciatori del giorno che non hai comprato. Fino a {x1} volte al giorno.",
+  "Cambia los futbolistas de Destacados y Del día que no has comprado. Hasta {x1} veces al día.": "Cambia i calciatori in evidenza e del giorno che non hai comprato. Fino a {x1} volte al giorno.",
   "En pausa": "In pausa",
   "En reserva: {x1}/{x2}": "In riserva: {x1}/{x2}",
   "Intercambio de monedas": "Scambio di monete",
@@ -5515,7 +5522,7 @@ export const IT: Record<string, string> = {
   "Sin renovaciones hoy": "Nessun rinnovo oggi",
   "se renueva en {weekLeft}": "si rinnova tra {weekLeft}",
   "una de cada al empezar una partida normal (no en entrenamiento, cooperativo, Road, clan ni Año Nuevo)": "uno per tipo all'inizio di una partita normale (non in allenamento, cooperativa, Road, clan o Capodanno)",
-  "¡Ofertas del día renovadas!": "Offerte del giorno rinnovate!",
+  "¡Destacados y ofertas del día renovados!": "In evidenza e offerte del giorno rinnovati!",
   "¡{x1}! Se usará en tu próxima partida.": "{x1}! Verrà usato nella tua prossima partita.",
   "↻ Renovar": "↻ Rinnova",
   "◆ SEMANAL": "◆ SETTIMANALE",
