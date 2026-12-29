@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-import { SKINS, SKIN_PRICE, TICKET_PRICE, buySkin, buyTickets, hasSkin, sanitizeSkins, skinBlock, skinTickets, wearSkin, wornSkin } from '../src/systems/skins';
+import { SKINS, SKIN_PRICE, TICKET_PRICE, buySkin, buyTickets, hasSkin, sanitizeSkins, skinBlock, skinSaleEnd, skinTickets, wearSkin, wornSkin } from '../src/systems/skins';
 import { newSave, type SaveData } from '../src/systems/save';
 import { redeemLocal } from '../src/systems/promo';
 import { xPostOpen, xPostUrl } from '../src/systems/xPost';
 
 const save = (coins: number, ...ids: number[]) => ({ coins, owned: Object.fromEntries(ids.map((i) => [i, { stars: 0, copies: 1, obtainedAt: '' }])) }) as unknown as SaveData;
+
+/** a day of the first rotation */
+const OPEN = Date.parse('2027-01-05T12:00:00Z');
 
 describe('3.9: Tienda de skins', () => {
   it('SKIN3.9 gives a guest 10 tickets, once', () => {
@@ -27,25 +30,35 @@ describe('3.9: Tienda de skins', () => {
     expect(buyTickets(s, 0)).toBe(false);
     expect(buyTickets(s, 1.5)).toBe(false);
     expect(buyTickets(s, 2)).toBe(true);
-    expect(skinBlock(s, '157-angel-caido')).toBe('tickets');
-    expect(buySkin(s, '157-angel-caido')).toBe(false);
+    expect(skinBlock(s, '157-angel-caido', OPEN)).toBe('tickets');
+    expect(buySkin(s, '157-angel-caido', OPEN)).toBe(false);
     expect(buyTickets(s, 1)).toBe(true);
     expect(s.coins).toBe(10);
-    expect(buySkin(s, '157-angel-caido')).toBe(true);
+    expect(buySkin(s, '157-angel-caido', OPEN)).toBe(true);
     expect(skinTickets(s)).toBe(3 - SKIN_PRICE.epico);
     expect(wornSkin(s, 157)?.id).toBe('157-angel-caido');
-    expect(buySkin(s, '157-angel-caido')).toBe(false);
+    expect(buySkin(s, '157-angel-caido', OPEN)).toBe(false);
   });
   it('needs the footballer; can be taken off and put back', () => {
     const s = save(TICKET_PRICE, 2);
     buyTickets(s, 1);
-    expect(skinBlock(s, '1548-oceano')).toBe('futbolista');
-    expect(buySkin(s, '2-rubi')).toBe(true);
+    expect(skinBlock(s, '1548-oceano', OPEN)).toBe('futbolista');
+    expect(buySkin(s, '2-rubi', OPEN)).toBe(true);
     wearSkin(s, 2, null);
     expect(wornSkin(s, 2)).toBe(null);
     expect(hasSkin(s, '2-rubi')).toBe(true);
     expect(wearSkin(s, 157, '2-rubi')).toBe(false);
     expect(wearSkin(s, 2, '2-rubi')).toBe(true);
+  });
+  it('the first rotation lasts a month; what was bought stays', () => {
+    const s = save(TICKET_PRICE * 2, 2, 1548), end = Date.parse('2027-01-28T12:00:00+01:00');
+    buyTickets(s, 2);
+    for (const d of SKINS) expect(skinSaleEnd(d, OPEN), d.id).toBe(end);
+    expect(buySkin(s, '2-rubi', end - 1)).toBe(true);
+    expect(skinBlock(s, '1548-oceano', end)).toBe('fuera');
+    expect(buySkin(s, '1548-oceano', end)).toBe(false);
+    expect(wearSkin(s, 2, null) && wearSkin(s, 2, '2-rubi')).toBe(true);
+    expect(wornSkin(s, 2)?.id).toBe('2-rubi');
   });
   it('cleans the save and keeps skins of newer versions', () => {
     expect(sanitizeSkins('x')).toBeUndefined();

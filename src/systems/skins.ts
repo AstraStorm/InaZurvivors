@@ -14,7 +14,17 @@ export const SKINS_SLIDE_END = '2027-01-15T00:00:00+01:00';
 export const TICKET_PRICE = 100000;
 export const SKIN_PRICE: Record<SkinRarity, number> = { comun: 1, raro: 2, epico: 3, legendario: 5, mitico: 8, leyenda: 12 };
 
-export interface SkinDef { id: string; player: number; name: string; rarity: SkinRarity }
+/**
+ * (author: «que duren 1 mes, te pasaré otras, irán en rotación»): what the shop sells changes. Every skin belongs to a set and is on
+ * sale only while a rotation with that set is open; whoever bought it keeps it for good. For new skins: add them to SKINS
+ * with the next `set` and a line here. For old ones to come back: a line with their set again.
+ */
+export interface SkinRotation { sets: number[]; from: string; to: string }
+export const SKIN_ROTATIONS: SkinRotation[] = [
+  { sets: [1], from: '2026-12-28T00:00:00+01:00', to: '2027-01-28T12:00:00+01:00' },
+];
+
+export interface SkinDef { id: string; player: number; name: string; rarity: SkinRarity; /** its set in SKIN_ROTATIONS; the first one if absent */ set?: number }
 export const SKINS: SkinDef[] = [
   // the author's 63 redesigns (portraits in Sprites Inazuma/Skins)
   { id: '100234-rey', player: 100234, name: tr('Rey'), rarity: 'leyenda' },
@@ -100,6 +110,11 @@ export const SKINS: SkinDef[] = [
 ];
 export const SKIN_BY_ID = new Map(SKINS.map((s) => [s.id, s]));
 export const skinsOf = (player: number) => SKINS.filter((s) => s.player === player);
+/** when this skin leaves the shop (ms), or 0 if it is not on sale now */
+export function skinSaleEnd(d: SkinDef, now: number | Date = Date.now()): number {
+  const open = SKIN_ROTATIONS.filter((r) => r.sets.includes(d.set ?? 1) && +now >= Date.parse(r.from) && +now < Date.parse(r.to));
+  return Math.max(0, ...open.map((r) => Date.parse(r.to)));
+}
 
 /** tickets kept, skins bought and the one each footballer wears (by footballer id) */
 export interface SkinSave { tickets: number; owned: string[]; on: Record<string, string> }
@@ -119,18 +134,19 @@ export function buyTickets(s: SaveData, n: number): boolean {
   return true;
 }
 
-export type SkinBlock = 'tuya' | 'futbolista' | 'tickets' | null;
+export type SkinBlock = 'tuya' | 'fuera' | 'futbolista' | 'tickets' | null;
 /** why a skin can't be bought now, or null */
-export function skinBlock(s: SaveData, id: string): SkinBlock {
+export function skinBlock(s: SaveData, id: string, now: number | Date = Date.now()): SkinBlock {
   const d = SKIN_BY_ID.get(id);
   if (!d || hasSkin(s, id)) return 'tuya';
+  if (!skinSaleEnd(d, now)) return 'fuera';
   if (!s.owned[String(d.player)]) return 'futbolista';
   return skinTickets(s) < SKIN_PRICE[d.rarity] ? 'tickets' : null;
 }
 
 /** buys it and puts it on */
-export function buySkin(s: SaveData, id: string): boolean {
-  if (skinBlock(s, id)) return false;
+export function buySkin(s: SaveData, id: string, now: number | Date = Date.now()): boolean {
+  if (skinBlock(s, id, now)) return false;
   const d = SKIN_BY_ID.get(id)!, st = state(s);
   st.tickets -= SKIN_PRICE[d.rarity];
   st.owned.push(id);

@@ -45,6 +45,7 @@ const ERRORS: Record<string, string> = {
   friend_full: tr('Tienes 100 amigos: quita alguno para añadir otro.'),
   not_friends: tr('Solo puedes invitar a tus amigos.'),
   invite_limit: tr('Has enviado muchas invitaciones esta hora.'),
+  no_username: tr('Primero elige tu nombre global en Perfil.'),
 };
 
 /** Fix 1.32: no call may hang the game: after this many ms it fails with a clear message (the server was saturated) */
@@ -459,6 +460,9 @@ export const friendList = () => rpc<FriendRow[]>('friend_list', {});
 export const friendRequest = (username: string) => rpc<'enviada' | 'aceptada' | 'ya_amigos'>('friend_request', { p_username: username });
 export const friendRespond = (username: string, accept: boolean) => rpc<null>('friend_respond', { p_username: username, p_accept: accept });
 export const friendRemove = (username: string) => rpc<null>('friend_remove', { p_username: username });
+/** «Trae a un amigo» (systems/referral.ts) */
+export const referralUse = (username: string) => rpc<'ok' | 'late'>('referral_use', { p_username: username });
+export const referralStatus = () => rpc<import('../systems/referral').ReferralStatus>('referral_status', {});
 export const friendHeartbeat = () => rpc<null>('friend_heartbeat', {});
 export const coopInvite = (username: string, code: string) => rpc<null>('coop_invite', { p_username: username, p_code: code });
 export const coopInvitesClaim = () => rpc<{ from_name: string; code: string; created_at: string }[]>('coop_invites_claim', {});

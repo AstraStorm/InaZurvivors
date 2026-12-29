@@ -10,6 +10,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { citext } from '@electric-sql/pglite/contrib/citext';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { validateUsername } from '../src/systems/username';
+import { REFERRAL_EACH, REFERRAL_EXTRA, REFERRAL_WELCOME, type ReferralStatus } from '../src/systems/referral';
 
 const migrations = path.resolve(__dirname, '..', 'supabase', 'migrations');
 const schema = fs.readdirSync(migrations).filter((f) => f.endsWith('.sql')).sort().map((f) => fs.readFileSync(path.join(migrations, f), 'utf-8')).join('\n');
@@ -1430,5 +1431,69 @@ describe('3.62 gifts lost when choosing a copy of the progress', () => {
     await db.query(`insert into private.progress_backups (user_id, username, save_data, save_version, scores, reason, created_at) values ($1, 'Recup', '{}', 1, '[]', 'reset', now() + interval '1 second')`, [ids.rec]);
     expect((await recover([])).r).toEqual([]);
     await expect(api('', `select public.recover_gifts('[]')`)).rejects.toThrow();
+  });
+});
+
+describe('Trae a un amigo (20261229000000_referrals.sql) and the launcher (20261229000100_launcher_social.sql)', () => {
+  const status = async (u: string) => ((await api(u, 'select public.referral_status() as r')).rows[0] as { r: ReferralStatus }).r;
+  const use = async (u: string, name: string) => ((await api(u, 'select public.referral_use($1) as r', [name])).rows[0] as { r: string }).r;
+  const win = (u: string) => db.query('insert into public.submitted_runs (run_id, user_id) values (gen_random_uuid(), $1)', [ids[u]]);
+  const redeem = async (u: string, code: string) => ((await api(u, 'select public.redeem_code($1, false) as r', [code])).rows[0] as { r: { status: string; reward: Record<string, number> } }).r;
+  const account = async (u: string, name: string, days: number) => {
+    ids[u] = crypto.randomUUID();
+    await db.query('insert into auth.users (id, email) values ($1, $2)', [ids[u], `${u}@example.test`]);
+    await db.query(`insert into public.profiles (id, username, created_at) values ($1, $2, now() - $3 * interval '1 day')`, [ids[u], name, days]);
+  };
+  it('pays both once the new player wins two arenas, ten times at most, with the amounts of the screen', async () => {
+    await account('ref', 'Ref_Main', 30);
+    await account('vet', 'Ref_Vet', 20);
+    expect(await use('vet', 'Ref_Main')).toBe('late'); // not a new account
+    await expect(api('', 'select public.referral_status()')).rejects.toThrow();
+    for (let n = 1; n <= 11; n++) {
+      const u = `ref${n}`;
+      await account(u, `Ref_${n}`, 1);
+      if (n === 1) {
+        await expect(use(u, 'Ref_1')).rejects.toThrow(/friend_self/);
+        await expect(use(u, 'Nadie_X')).rejects.toThrow(/friend_not_found/);
+      }
+      expect(await use(u, 'ref_main')).toBe('ok'); // upper and lower case are the same name
+      expect(await use(u, 'Ref_Vet')).toBe('late'); // only one
+      await win(u);
+      expect(await status(u)).toMatchObject({ gifts: [], can: false, from: { name: 'Ref_Main', wins: 1, done: false } });
+      expect((await status('ref')).pending).toEqual([{ name: `Ref_${n}`, wins: 1 }]);
+      await win(u);
+      const mine = await status(u);
+      expect(mine.gifts).toHaveLength(1);
+      expect((await redeem(u, mine.gifts[0].code)).reward).toMatchObject(REFERRAL_WELCOME);
+      const st = await status('ref');
+      expect(st.done).toBe(Math.min(n, 10));
+      expect(st.gifts).toHaveLength(n > 10 ? 0 : 1);
+      if (n > 10) continue;
+      expect((await redeem('ref', st.gifts[0].code)).reward).toMatchObject({ ...REFERRAL_EACH, ...REFERRAL_EXTRA[n] });
+      expect((await redeem('ref', st.gifts[0].code)).status).toBe('used');
+    }
+    expect((await api('ref', `select username from public.friend_list() where status = 'amigo'`)).rows).toHaveLength(11);
+  });
+  it('launcher: online with its game, hidden, gone, and the room of an invitation', async () => {
+    type Sync = { yo: string; traidos: number; amigos: { nombre: string; enlinea: boolean; juego: string }[]; invitaciones: { de: string; codigo: string }[] };
+    const sync = async (u: string, game = '', hidden = false) => ((await api(u, 'select public.launcher_sync($1, $2) as r', [game, hidden])).rows[0] as { r: Sync }).r;
+    const seen = async () => (await sync('ref')).amigos.find((a) => a.nombre === 'Ref_1')!;
+    const inGame = async () => (await api('ref', `select online from public.friend_list() where username = 'Ref_1'`)).rows[0];
+    expect(await sync('ref')).toMatchObject({ yo: 'Ref_Main', traidos: 10 });
+    expect(await seen()).toMatchObject({ enlinea: false, juego: '' });
+    await sync('ref1', 'world-sim');
+    expect(await seen()).toMatchObject({ enlinea: true, juego: 'world-sim' });
+    expect(await inGame()).toEqual({ online: true });
+    await api('ref1', 'select public.friend_heartbeat()');
+    await sync('ref1', '', true);
+    expect(await seen()).toMatchObject({ enlinea: false, juego: '' });
+    expect(await inGame()).toEqual({ online: false });
+    await api('ref1', 'select public.launcher_bye()');
+    expect(await seen()).toMatchObject({ enlinea: true, juego: 'inazurvivors' }); // the game itself is still open
+    await db.query(`insert into public.coop_rooms (code, host) values ('REFXYZ', $1)`, [ids.ref1]);
+    await api('ref1', `select public.coop_invite('Ref_Main', 'REFXYZ')`);
+    for (let i = 0; i < 2; i++) expect((await sync('ref')).invitaciones).toMatchObject([{ de: 'Ref_1', codigo: 'REFXYZ' }]); // looking does not use it up
+    await expect(sync('ref', '<b>')).rejects.toThrow(/invalid_game/);
+    await expect(api('', `select public.launcher_sync('', false)`)).rejects.toThrow();
   });
 });

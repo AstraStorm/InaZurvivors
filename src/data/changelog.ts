@@ -15,6 +15,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.31', date: '2026-12-29', title: '3.91: trae a un amigo e invitaciones desde el launcher',
+    features: ['(autor) «Trae a un amigo»: enlace ?amigo=nombre; premio para los dos cuando el nuevo gana 2 arenas, con extras al 3.º, 5.º y 10.º (systems/referral.ts, migración 20261229000000_referrals).',
+      '(autor) «Invitar» en Amigos crea la sala e invita a la vez; el AstralGames Launcher hace lo mismo con ?invitar= y entra en una sala con ?sala= (openLink).', '(autor) Tienda de skins por rotaciones: las 79 primeras, hasta el 28-01-2027 a las 12:00; las compradas no se pierden (SKIN_ROTATIONS).', 'Quien tiene abierto el launcher sale en línea para sus amigos (migración 20261229000100_launcher_social).'],
+    fixes: ['Añadir amigos distinguía mayúsculas de minúsculas (friend_uid).',
+      '(autor) Joystick táctil: un segundo dedo ya no le quita el control al pulgar ni para al capitán al levantarse, y la dirección no se queda puesta al acabar la partida o cambiar de app (bindStick).'], visuals: [], balance: [],
+  },
+  {
     version: '17.30', date: '2026-12-28', title: '3.9: Tienda de skins',
     features: ['Aviso del último post en X con código (autor): barra del menú, carrusel y ventana de códigos; sale de private.x_posts, sin publicar otra versión.',
       'Código SKIN3.9 (autor): 10 Tickets de skin una vez por cuenta (LOCAL_CODES y migración 20261228000000_skin39_code; se activa en el servidor al publicar).',

@@ -17,6 +17,7 @@ import { PASS, PASS_TOTAL, claimPass, passStatus, passStreak, streakBonus, type 
 import { THANKS300, spendVrMulti, thanks300Claimed, thanks300Open, vrMultisLeft } from '../systems/thanks300';
 import { LOTTERY_CODE, LOTTERY_ORDER, LOTTERY_PRIZES, lotteryCodeOpen, lotteryLabel, lotteryNumber, lotteryShown, type LotteryCategory, type LotteryStatus } from '../systems/lottery';
 import { xPostOpen, xPostUrl, type XPost } from '../systems/xPost';
+import { readGameLink, REFERRAL_EACH, REFERRAL_EXTRA, REFERRAL_MAX, REFERRAL_WELCOME, REFERRAL_WINS, referralLink, type GameLink, type ReferralPrize, type ReferralStatus } from '../systems/referral';
 import { applyReward, codePlayer, creatorGiftINA483, hasRedeemed, INA483_ODDS, normalizeCode, redeemLocal, type CodeReward } from '../systems/promo';
 import { LOSE_PRIZE, matchDecree, paySectorPrize, REBEL_ENEMY_HP, REBEL_POINTS, SECTOR_START, sectorOf, sectorOpen, sectorRun, sectorWeek, sectorWeekEnd, SIDES, weeklyDecree, WIN_PRIZE, type MatchDecree, type SectorRun, type SideId } from '../systems/sector';
 import { activeSeason, addRunXp, adoptServerSeason, buyNormalKey, payLevel, canClaim as canClaimLevel, claimable, claimLevel, daysTo, giveGoldKey, goldKeyChance, levelOf, levelProgress, rowOpen, seasonEnd, seasonOf, seasonStart, upcomingSeason,
@@ -88,6 +89,8 @@ import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewar
 import { TWITCH_CHANNEL, TWITCH_COACH, TWITCH_PATH, TWITCH_REWARDS, TWITCH_URL } from '../systems/twitch';
 /** 3.3: the /vincular token of Discord, kept in this browser until the player is signed in */
 const DISCORD_TOKEN = 'inaz-discord-link';
+/** who brought this player (?amigo=), kept until the account can say it */
+const REFERRAL_KEY = 'inaz-amigo';
 import { boostLabel, boostOf } from '../systems/xmasBoost';
 import { THANKS_EVENT, addThanksTokens, thanksActive, thanksLeftMs, thanksTokens } from '../systems/thanksEvent';
 import { GTA_EVENT, GTA_HEIST, GTA_WINS_FOR_BANNER, gtaActive, gtaDaysToStart, gtaDuo, gtaLeftMs, gtaOwned, gtaUpcoming, recordGtaWin } from '../systems/collabEvent';
@@ -98,7 +101,7 @@ import { championOfRows, clanInfo, clanOf, clanAnswer, clanCancelRequest, clanCl
 import { addBag, buyClanUpg, CLAN_UPGRADES, clanUpg, type ClanUpgId, boughtThisWeek, canPay, CLAN_COST, CLAN_ERRORS, CLAN_ITEMS, CLAN_MAX, CLAN_MISSION_TEXT, CLAN_PRIZES, CLAN_REWARD_MULT, CLAN_ROLE_LABEL, CLAN_RUNS_PER_DAY, clanDrops, clanError, clanNameProblem, clanPlayer, clanShop, clanWeekKey, clanWeekLeftMs, payBag, recordBuy, tierOfPos, type ClanBag, type ClanOffer, type ClanTier } from '../systems/clans';
 import { cleanTiers, placeIn, tierCount, topicLabel, TIER_COLOR, TIER_MAX, TIER_MIN, TIER_TOPICS, TIERS, type Tier, type Tiers } from '../systems/tierlist';
 import { CoopLink, type CoopMsg } from '../online/coop';
-import { coopInvite, coopInvitesClaim, coopStatus, type CoopStatus, friendHeartbeat, friendList, friendRemove, friendRequest, friendRespond, lobbyInfo, type FriendRow, type LobbyInfo } from '../online/client';
+import { coopInvite, coopInvitesClaim, coopStatus, type CoopStatus, referralStatus, referralUse, friendHeartbeat, friendList, friendRemove, friendRequest, friendRespond, lobbyInfo, type FriendRow, type LobbyInfo } from '../online/client';
 import type { CoopRun } from '../game/coopArena';
 import { ALIUS, ALIUS_BY_ID, ALIUS_BY_KEY, ALIUS_CONFIG, ALIUS_EXCLUSIVE, ALIUS_PASSIVES, ALIUS_OPEN_AT, ALIUS_TEAM, TIER_LABEL, aliusLeftMs, aliusOpen, TIER_SHORT, isAliusId, passiveTextAt, recolourTorsoSkin, type AliusDef, type AliusPassiveId, type AliusTier } from '../data/alius';
 import { aliusRun, aliusStatus, originalOk, resonanceState, unlockedCount, type AliusStatus } from '../systems/alius';
@@ -403,6 +406,11 @@ export class App {
     this.startSocial(); // pre-2.0: friends online, co-op invitations
     void syncServerTime().then(() => rollPeriods(this.save)); // daily shop, pass and missions rotate on the server's clock
     let after: (() => void | Promise<void>) | null = null;
+    // «Trae a un amigo» and the launcher's invitations: an address that opens a room or remembers who brought the player
+    let link = readGameLink(location.search);
+    if (link.friend || link.room || link.invite) history.replaceState(null, '', location.pathname);
+    if (link.friend) try { localStorage.setItem(REFERRAL_KEY, link.friend); } catch { /* blocked: the name can be typed in Amigos */ }
+    window.addEventListener('iz-enlace', (e) => this.openLink(readGameLink(String((e as CustomEvent).detail)))); // the game was already open
     if (onlineConfigured()) {
       // 3.3: the button of /vincular in Discord; kept until the player is signed in (a guest signs in with Google first)
       const dq = new URLSearchParams(location.search).get('discord');
@@ -426,7 +434,7 @@ export class App {
     void this.intro(this.save.introSeen).then(() => {
       if (!returning) { this.afterIntro(); after?.(); return; }
       this.titleScreen(() => {
-        this.mainMenu(); void Promise.resolve(after?.()).then(() => this.giftsSync());
+        this.mainMenu(); void Promise.resolve(after?.()).then(() => { void this.giftsSync(); this.openLink(link); link = {}; });
         // 3.3: the rewards of a Twitch stream watched with the game open, out of a match
         window.setInterval(() => { if (!document.hidden && !document.getElementById('hud')) void this.giftsSync(); }, 10 * 60_000);
       });
@@ -442,6 +450,81 @@ export class App {
     await this.recoverLostGifts();
     await this.discordSync();
     await this.twitchSync();
+    await this.referralSync();
+  }
+
+  /** the launcher's «Invitar» (makes the room and invites that friend) and «Jugar» of an invitation (joins it) */
+  private openLink(l: GameLink) {
+    if (!l.room && !l.invite) return;
+    if (this.arena()?.scene.isActive() || document.getElementById('hud') || this.coop?.open || this.coopAbort) { this.toast(tr('Termina lo que estás jugando y vuelve a intentarlo.'), 4000); return; }
+    if (l.room) { void coopInvitesClaim().catch(() => undefined); this.coopLobby({ join: l.room }); } // claimed: it is not announced again
+    else this.coopLobby({ invite: l.invite });
+  }
+
+  /** «Trae a un amigo»: says who brought this player, asks how the friends brought are doing and collects the prizes */
+  private referral: ReferralStatus | null = null;
+  private referralBusy: Promise<void> | null = null;
+  private referralAsked = false;
+  private referralSync() { return (this.referralBusy ??= this.referralRun().catch(() => undefined).finally(() => { this.referralBusy = null; })); } // offline: tried again next time
+  private async referralRun() {
+    let from: string | null = null;
+    try { from = localStorage.getItem(REFERRAL_KEY); } catch { /* blocked */ }
+    if (!onlineConfigured()) return;
+    if (!signedIn() || !this.save.onlineName) {
+      if (from && !this.referralAsked && this.save.onboardingDone) { this.referralAsked = true; this.toast(tr('Vienes de parte de {name}: entra con Google (en Perfil) y tendréis premio los dos.', { name: from }), 6000); }
+      return;
+    }
+    if (from) {
+      const done = () => { try { localStorage.removeItem(REFERRAL_KEY); } catch { /* blocked */ } };
+      try {
+        const r = await referralUse(from);
+        done();
+        if (r === 'ok') this.toast(tr('¡{name} y tú ya sois amigos! Gana {n} arenas y tendréis premio los dos.', { name: from, n: REFERRAL_WINS }), 6000);
+      } catch (e) { if ([tr('No hay ningún jugador con ese nombre global.'), tr('Ese eres tú.')].includes((e as Error).message)) done(); else throw e; }
+    }
+    const st = this.referral = await referralStatus();
+    if (!this.cloudLinked) return; // 3.62: see giftsSync
+    for (const g of st.gifts) {
+      if (hasRedeemed(this.save, g.code)) continue;
+      const r = await redeemCode(g.code);
+      if (r.status !== 'ok' || !r.reward) continue;
+      applyReward(this.save, g.code, r.reward, this.byId, serverNow());
+      this.persist();
+      sfx('legend');
+      this.toast(`${g.step ? tr('🎁 ¡Has traído a {n} de {max} amigos!', { n: g.step, max: REFERRAL_MAX }) : tr('🎁 ¡Premio de bienvenida por venir de un amigo!')} ${this.referralPrize(r.reward)}`, 6000);
+      if (this.screenKey === 'menu-mode') this.mainMenu();
+    }
+  }
+  private referralPrize(p: Partial<ReferralPrize>) {
+    return [p.coins ? tr('{x1} monedas', { x1: p.coins.toLocaleString(locale()) }) : '', p.tokens ? tr('{tokens} fichas', { tokens: p.tokens }) : '', p.egTokens ? tr('{egTokens} Fichas EG', { egTokens: p.egTokens }) : '',
+      p.aliusStones ? tr('{n} Piedras Alius', { n: p.aliusStones }) : '', p.skinTickets ? tr('{n} tickets de skin', { n: p.skinTickets }) : ''].filter(Boolean).join(', ');
+  }
+  /** the panel at the top of Amigos: the link, how many are in and what each step gives */
+  private referralHtml(st: ReferralStatus) {
+    const name = this.save.onlineName!, text = encodeURIComponent(`${tr('Juega conmigo a InaZurvivors: gratis y en el navegador. Entra con mi enlace y tenemos premio los dos.')} ${referralLink(name)}`);
+    const step = (n: number) => `<li class="${st.done >= n ? 'got' : st.done === n - 1 ? 'next' : ''}${REFERRAL_EXTRA[n] ? ' big' : ''}"><b>${st.done >= n ? '✔' : n}</b>${REFERRAL_EXTRA[n] ? `<small>+${this.referralPrize(REFERRAL_EXTRA[n])}</small>` : ''}</li>`;
+    return `<div class="panel cp-panel rf"><h3>${uiIcon('gift')}${tr('Trae a un amigo')} <small>${st.done}/${REFERRAL_MAX}</small></h3>
+      <p>${tr('Pásale tu enlace a alguien que no juegue todavía. Cuando gane {n} arenas, tendréis premio los dos.', { n: REFERRAL_WINS })}</p>
+      <div class="rf-two"><span><small>${tr('PARA TI, POR CADA UNO')}</small><b>${this.referralPrize(REFERRAL_EACH)}</b></span><span><small>${tr('PARA TU AMIGO')}</small><b>${this.referralPrize(REFERRAL_WELCOME)}</b></span></div>
+      <ol class="rf-steps">${Array.from({ length: REFERRAL_MAX }, (_, i) => step(i + 1)).join('')}</ol>
+      <div class="rf-share"><code>${esc(referralLink(name).replace('https://', ''))}</code><button class="btn" id="rfcopy">${tr('Copiar enlace')}</button>
+        <a class="btn small blue" href="https://wa.me/?text=${text}" target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="btn small blue" href="https://x.com/intent/post?text=${text}" target="_blank" rel="noopener noreferrer">X</a></div>
+      ${st.pending.length ? `<p class="note">${tr('En camino:')} ${st.pending.map((p) => `<b>${esc(p.name)}</b> ${p.wins}/${REFERRAL_WINS}`).join(' · ')}</p>` : ''}
+      ${st.from && !st.from.done ? `<p class="note">${tr('Vienes de parte de {name}: llevas {x1} de {n} arenas ganadas.', { name: esc(st.from.name), x1: st.from.wins, n: REFERRAL_WINS })}</p>` : ''}
+      ${st.can ? `<div class="cp-join"><input id="rfwho" maxlength="20" placeholder="${tr('¿Quién te ha traído?')}" autocomplete="off" spellcheck="false"><button class="btn small blue" id="rfwhogo">${tr('Guardar')}</button></div>` : ''}</div>`;
+  }
+  private async referralPanel() {
+    await this.referralSync();
+    const box = document.getElementById('frref'), st = this.referral;
+    if (!box || !st || !this.save.onlineName) return;
+    box.innerHTML = this.referralHtml(st);
+    box.querySelector('#rfcopy')!.addEventListener('click', () => { void navigator.clipboard?.writeText(referralLink(this.save.onlineName!)).then(() => this.toast(tr('Enlace copiado'))).catch(() => undefined); });
+    box.querySelector('#rfwhogo')?.addEventListener('click', () => {
+      const name = (box.querySelector('#rfwho') as HTMLInputElement).value.trim();
+      if (!name) return;
+      referralUse(name).then((r) => { this.toast(r === 'ok' ? tr('¡{name} y tú ya sois amigos! Gana {n} arenas y tendréis premio los dos.', { name, n: REFERRAL_WINS }) : tr('Solo vale para cuentas de menos de 7 días y con alguien que ya jugaba antes.'), 5000); if (r === 'ok') void this.friendsScreen(); })
+        .catch((e: Error) => this.toast(e.message, 4000));
+    });
   }
 
   private async recoverLostGifts() {
@@ -1595,11 +1678,12 @@ export class App {
     setMusicContext('menu');
     if (player) pickSkinOf(player);
     skinShop({ save: this.save, m: this.m, byId: this.byId, show: (h) => this.show(h), on: (s, e, f) => this.on(s, e, f), armed: (el, f) => this.armed(el, f), toast: (t, ms) => this.toast(t, ms),
-      titlebar: (t, b) => this.titlebar(t, b), plainMug: (id, size) => this.sheetMug(id, size), persist: () => this.persist(), backLabel: back ? tr('Volver') : tr('Menú'), back: back ?? (() => this.mainMenu()) });
+      titlebar: (t, b) => this.titlebar(t, b), plainMug: (id, size) => this.sheetMug(id, size), persist: () => this.persist(), leftText: (ms) => this.leftText(ms), backLabel: back ? tr('Volver') : tr('Menú'), back: back ?? (() => this.mainMenu()) });
   }
   mainMenu() {
     this.applySkins();
     if (this.recoverRun()) return;
+    if (!this.referral && this.save.onlineName) void this.referralSync(); // a new player who came with a link has just taken a name
     const owned = this.unlockedRoster();
     // restarted when the kit changed, so the players jogging on the menu pitch wear the equipped one
     if (!this.game.scene.isActive('Menu') || this.menuKit !== this.save.kit) {
@@ -1680,7 +1764,7 @@ export class App {
           ${group('g-mode', 'play', tr('MODOS DE JUEGO'), tile('road', 'flag', tr('ROAD TO FF'), this.save.road?.active ? tr('Partido {x1} en juego', { x1: this.save.road.active.level + 1 }) : tr('Arenas seguidas'), 0, !!this.save.road?.active)
             + tile('clan', 'shield', tr('CLANES'), this.save.clanSeen ? esc(this.save.clanSeen.name) : tr('Juegos del Clan')) + tile('coop', 'team', tr('COOP'), tr('Con un amigo · beta')))}
           ${group('g-comp', 'crown', tr('COMUNIDAD'), tile('ranking', 'chart', tr('RANKING'), onlineConfigured() ? tr('Global') : tr('Tus marcas')) + tile('lobby', 'pitch', tr('SALA'), tr('Todos los jugadores'))
-            + tile('tierlist', 'list', tr('TIERLISTS'), tr('Crea y comparte')) + tile('friends', 'heart', tr('AMIGOS'), tr('Invita al coop')) + tile('hall', 'trophy', tr('SALÓN'), tr('{x1} victorias', { x1: (this.save.hall ?? []).length })))}
+            + tile('tierlist', 'list', tr('TIERLISTS'), tr('Crea y comparte')) + tile('friends', 'heart', tr('AMIGOS'), tr('Invita y gana')) + tile('hall', 'trophy', tr('SALÓN'), tr('{x1} victorias', { x1: (this.save.hall ?? []).length })))}
         </section>
         ${feat ? `<section class="m4-hero" data-go="squad" style="--rc:${RARITY_COLOR[featR]}"><div class="m4-aura"></div><div class="m4-ring"></div>
           <div class="m4-hero-art">${this.mug(feat.id, 256)}<span class="m4-hero-sprite">${charCanvas(feat.id, 3, 12)}</span></div>
@@ -2045,6 +2129,8 @@ export class App {
       text: tr('Toca y llévate 5 ×10 gratis de Victory Road, 5 Piedras Alius, 5 Fichas EG y 10.000 fichas de evento.'),
       cta: tr('¡Recoger regalo!'), color: '#ffcc2a', tag: tr('GRATIS'), art: `<span class="m5-full m5-full-g300"><img class="m5-full-bg" src="art/gracias300/banner.webp" alt=""></span>`,
       act: () => void this.thanks300Claim() });
+    if (onlineConfigured() && this.save.onlineName && (this.referral?.done ?? 0) < REFERRAL_MAX) slides.push({ kicker: tr('PREMIO PARA LOS DOS'), title: tr('Trae a un amigo'),
+      text: tr('{x1} por cada amigo que empiece a jugar con tu enlace.', { x1: this.referralPrize(REFERRAL_EACH) }), cta: tr('Mi enlace'), color: '#1fae6a', art: art(squadOf(this.save, this.byId).slice(0, 3).map((p) => p.id)), act: () => void this.friendsScreen() });
     const xp = this.xPost; // 3.9: the post on X with a code inside, before everything else
     if (xPostOpen(xp, now)) slides.unshift({ kicker: tr('NUEVO POST EN X'), title: xp.code ? tr('¡Código especial escondido en el post!') : tr('¡Nuevo post en X!'),
       text: xp.code ? tr('Encuéntralo y canjéalo en «Códigos».') : tr('Míralo en la cuenta de InaZurvivors.'), cta: tr('Ver el post'), color: '#ffd23f', tag: xp.code ? tr('CÓDIGO') : tr('NUEVO'),
@@ -4220,7 +4306,7 @@ export class App {
    * pre-2.0 (author): co-op for two, by room code or a friend's invitation. Linked, the room shows both players' cards
    * (banner, frame, crest and squad); the host picks the arena and starts. Only for signed-in players.
    */
-  coopLobby(state: { busy?: string; code?: string; error?: string; join?: string } = {}) {
+  coopLobby(state: { busy?: string; code?: string; error?: string; join?: string; /** a friend to invite as soon as the room is made */ invite?: string } = {}) {
     setMusicContext('menu');
     const link = this.coop?.open ? this.coop : null;
     const ok = onlineConfigured() && signedIn();
@@ -4260,10 +4346,13 @@ export class App {
     this.on('[data-back]', 'click', () => { this.coopAbort?.abort(); this.mainMenu(); });
     const fail = (e: unknown) => { this.coopAbort = null; if ((e as Error).message !== 'cancelado') this.coopLobby({ error: (e as Error).message }); };
     const adopt = (l: CoopLink) => { this.coopAbort = null; this.coop = l; this.coopPartner = null; this.coopLobby(); };
-    const host = () => {
+    const host = (friend?: string) => {
       this.coopAbort = new AbortController();
       this.coopLobby({ busy: tr('Creando la sala…') });
-      CoopLink.host((code) => this.coopLobby({ code }), this.coopAbort.signal).then(adopt, fail);
+      CoopLink.host((code) => {
+        this.coopLobby({ code });
+        if (friend) coopInvite(friend, code).then(() => this.toast(tr('Invitación enviada a {name}', { name: friend }), 4000)).catch((e: Error) => this.toast(e.message, 4000));
+      }, this.coopAbort.signal).then(adopt, fail);
     };
     const join = (raw?: string) => {
       const code = (raw ?? (document.getElementById('cpcode') as HTMLInputElement | null)?.value ?? '').trim().toUpperCase();
@@ -4272,7 +4361,7 @@ export class App {
       this.coopLobby({ busy: tr('Entrando en la sala {code}…', { code }) });
       CoopLink.join(code, this.coopAbort.signal).then(adopt, fail);
     };
-    document.getElementById('cpcreate')?.addEventListener('click', host);
+    document.getElementById('cpcreate')?.addEventListener('click', () => host());
     document.getElementById('cpjoin')?.addEventListener('click', () => join());
     document.getElementById('cpcode')?.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') join(); });
     document.getElementById('cpcancel')?.addEventListener('click', () => { this.coopAbort?.abort(); this.coopAbort = null; this.coopLobby(); });
@@ -4289,6 +4378,7 @@ export class App {
     if (ok && !link) void this.coopFriendsPanel(state.code ?? null);
     if (ok && !link && !state.code && !state.busy) void this.coopCapacity();
     if (state.join && !state.error && !state.busy) join(state.join); // from a friend's invitation
+    else if (state.invite && ok && !link) { host(state.invite); return; } // «Invitar» in Amigos or in the launcher
     clearInterval(this.coopTick);
     if (link) {
       if (link.onEvent !== this.coopOnEvent) this.coopListen(link); // a new link, or back from a run (it cleared them)
@@ -4360,9 +4450,10 @@ export class App {
     this.show(`<div class="screen friends-screen">${this.titlebar(tr('Amigos'), tr('Cooperativo'))}
       <div class="panel cp-panel"><h3>${tr('{x1}Añadir amigo', { x1: uiIcon('team') })}</h3>${ok ? `<div class="cp-join"><input id="fradd" maxlength="20" placeholder="${tr('Nombre global')}" autocomplete="off" spellcheck="false"><button class="btn blue" id="fraddgo">${tr('Enviar solicitud')}</button></div>
         <p class="note">${tr('También puedes añadir a alguien desde su perfil en el ranking.')}</p>` : `<p class="note">${tr('Necesitas una cuenta: entra con Google en Ajustes.')}</p>`}</div>
-      <div id="frlist"><p class="note">${tr('Cargando…')}</p></div></div>`);
+      <div id="frref"></div><div id="frlist"><p class="note">${tr('Cargando…')}</p></div></div>`);
     this.on('[data-back]', 'click', () => this.coopLobby());
     if (!ok) return;
+    void this.referralPanel();
     const send = () => {
       const name = (document.getElementById('fradd') as HTMLInputElement).value.trim();
       if (!name) return;
@@ -4379,11 +4470,12 @@ export class App {
       ${f.status === 'amigo' ? `<span class="cp-dot">${f.online ? tr('En línea') : 'Desconectado'}</span>` : ''}<span class="spacer"></span>${actions}</div>`;
     const got = rows.filter((f) => f.status === 'recibida'), mine = rows.filter((f) => f.status === 'amigo'), sent = rows.filter((f) => f.status === 'enviada');
     list.innerHTML = `${got.length ? `<div class="panel cp-panel"><h3>${tr('{x1}Solicitudes', { x1: uiIcon('gift') })} <small>${got.length}</small></h3>${got.map((f) => row(f, `<button class="btn small" data-fra="${esc(f.username)}">${tr('Aceptar')}</button><button class="btn small blue" data-frx="${esc(f.username)}">${tr('Rechazar')}</button>`)).join('')}</div>` : ''}
-      <div class="panel cp-panel"><h3>${tr('{x1}Tus amigos', { x1: uiIcon('team') })} <small>${mine.length}/100</small></h3>${mine.length ? mine.map((f) => row(f, `<button class="btn small blue" data-frrm="${esc(f.username)}">${tr('Quitar')}</button>`)).join('') : `<p class="note">${tr('Todavía ninguno.')}</p>`}</div>
+      <div class="panel cp-panel"><h3>${tr('{x1}Tus amigos', { x1: uiIcon('team') })} <small>${mine.length}/100</small></h3>${mine.length ? mine.map((f) => row(f, `${f.online ? `<button class="btn small" data-frinv="${esc(f.username)}">${tr('Invitar')}</button>` : ''}<button class="btn small blue" data-frrm="${esc(f.username)}">${tr('Quitar')}</button>`)).join('') : `<p class="note">${tr('Todavía ninguno.')}</p>`}</div>
       ${sent.length ? `<div class="panel cp-panel"><h3>${tr('{x1}Enviadas', { x1: uiIcon('clock') })}</h3>${sent.map((f) => row(f, `<button class="btn small blue" data-frrm="${esc(f.username)}">${tr('Cancelar')}</button>`)).join('')}</div>` : ''}`;
     const act = (p: Promise<unknown>, msg: string) => p.then(() => { this.toast(msg); void this.friendsScreen(); }).catch((e: Error) => this.toast(e.message, 4000));
     this.on('[data-fra]', 'click', (_e, el) => act(friendRespond(el.dataset.fra!, true), tr('¡Ahora eres amigo de {fra}!', { fra: el.dataset.fra })), list);
     this.on('[data-frx]', 'click', (_e, el) => act(friendRespond(el.dataset.frx!, false), tr('Solicitud rechazada')), list);
+    this.on('[data-frinv]', 'click', (_e, el) => this.coopLobby({ invite: el.dataset.frinv }), list);
     this.on('[data-frrm]', 'click', (_e, el) => this.armed(el, () => act(friendRemove(el.dataset.frrm!), 'Hecho')), list);
     this.bindUsers(list);
   }
@@ -10268,6 +10360,7 @@ export class App {
       submitScore(runId, r.mapId, r.rank ?? 'C', r.timeSec, r.damage ?? 0, r.captainId ?? 0)
         .then((res) => {
           this.toast(res === 'duplicate' ? tr('Esta partida ya estaba en el ranking') : tr('Marca enviada al ranking global'));
+          if (res === 'ok' && this.referral?.from && !this.referral.from.done) window.setTimeout(() => void this.referralSync(), 3000);
           // 2.2: the run's server points go to the player's side (×1.5 after rebelling)
           if (res === 'ok' && credit) void sectorCredit(runId, credit.rebel).then((pts) => {
             const sd = this.save.sector?.side;

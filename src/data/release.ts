@@ -55,6 +55,20 @@ export interface PublicRelease {
 
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const ALL_RELEASES: PublicRelease[] = [
+  // 3.91 (author): «Trae a un amigo» (systems/referral.ts), invitations in one tap, skins by rotation, touch stick
+  {
+    version: '3.91', date: '2026-12-29',
+    title: tr("InaZurvivors 3.91 — Trae a un amigo"),
+    tagline: tr("Invita a alguien y ganáis los dos"),
+    intro: tr("Tu enlace tiene premio, y jugar con un amigo ya no necesita códigos."),
+    features: [
+      { icon: '🎁', title: tr("Premio para los dos"), text: tr("Pasa tu enlace desde «Amigos». Cuando tu amigo gane 2 arenas, los dos recibís 50.000 monedas y 3 Fichas EG, y él, además, 500 fichas. Puedes traer hasta a 10, con premios extra al 3.º, al 5.º y al 10.º.") },
+      { icon: '🤝', title: tr("Invita de un toque"), text: tr("El botón «Invitar» de tu lista de amigos crea la sala del cooperativo y le avisa.") },
+      { icon: '👕', title: tr("Las skins van por rotación"), text: tr("Las 79 de la tienda se pueden comprar hasta el 28 de enero a las 12:00. Las que compres son tuyas para siempre.") },
+      { icon: '🕹️', title: tr("Joystick táctil arreglado"), text: tr("Un segundo dedo ya no le quita el control al pulgar, y el capitán no sigue andando solo. Añadir amigos tampoco distingue ya mayúsculas de minúsculas.") },
+    ],
+    start: [],
+  },
   // 3.9 (author): the Tienda de skins (systems/skins.ts, ui/skinShop.ts)
   {
     version: '3.9', date: '2026-12-28',

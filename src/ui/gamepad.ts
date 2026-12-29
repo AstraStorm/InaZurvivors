@@ -88,8 +88,16 @@ export function initGamepad(onPause: () => void) {
   requestAnimationFrame(loop);
 }
 
-/** Touch stick: appears wherever the thumb lands in its zone. */
+/** lets go of the stick being held: its zone is gone, or the page lost the finger (another app, a call) without a pointerup */
+let release = () => { touchStick.x = touchStick.y = 0; };
+if (typeof window !== 'undefined') {
+  window.addEventListener('blur', () => release());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
+}
+
+/** Touch stick: appears wherever the thumb lands in its zone, and follows only that thumb until it lifts. */
 export function bindStick(zone: HTMLElement) {
+  release(); // a run that ended with the thumb down left its direction on, and the next captain walked alone
   const knob = zone.querySelector<HTMLElement>('i')!;
   const base = zone.querySelector<HTMLElement>('b')!;
   const R = 46;
@@ -101,7 +109,12 @@ export function bindStick(zone: HTMLElement) {
     knob.style.transform = `translate(${(x / d) * Math.min(d, R)}px, ${(y / d) * Math.min(d, R)}px)`;
   };
   const end = () => { id = null; touchStick.x = touchStick.y = 0; zone.classList.remove('on'); knob.style.transform = ''; };
+  release = end;
+  const lift = (e: PointerEvent) => { if (e.pointerId === id) end(); };
   zone.addEventListener('pointerdown', (e) => {
+    // another finger in the zone never takes the stick from the thumb; a primary one means no finger was left on the screen
+    if (id !== null && !e.isPrimary) return;
+    end();
     id = e.pointerId; cx = e.clientX; cy = e.clientY;
     try { zone.setPointerCapture(id); } catch { /* moves still arrive while the finger stays in the zone */ }
     const r = zone.getBoundingClientRect();
@@ -111,6 +124,7 @@ export function bindStick(zone: HTMLElement) {
     e.preventDefault();
   });
   zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) set(e.clientX - cx, e.clientY - cy); });
-  zone.addEventListener('pointerup', end);
-  zone.addEventListener('pointercancel', end);
+  zone.addEventListener('pointerup', lift);
+  zone.addEventListener('pointercancel', lift);
+  zone.addEventListener('lostpointercapture', lift);
 }

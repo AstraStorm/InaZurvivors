@@ -6,10 +6,11 @@
 import { locale, tr } from '../i18n/i18n';
 import { RARITY_LABEL, type Manifest, type RosterEntry } from '../data/manifest';
 import type { SaveData } from '../systems/save';
-import { SKINS, SKIN_BY_ID, SKIN_PRICE, TICKET_PRICE, buySkin, buyTickets, hasSkin, skinBlock, skinsOf, skinTickets, wearSkin, wornSkin, type SkinDef, type SkinRarity } from '../systems/skins';
+import { SKINS, SKIN_BY_ID, SKIN_PRICE, TICKET_PRICE, buySkin, buyTickets, hasSkin, skinBlock, skinSaleEnd, skinsOf, skinTickets, wearSkin, wornSkin, type SkinDef, type SkinRarity } from '../systems/skins';
 import { charCanvas, mountPreviews } from './sprites';
 import { confetti } from './rewardFx';
 import { sfx } from '../game/sfx';
+import { serverNow } from '../online/serverTime';
 
 export interface SkinShopHost {
   save: SaveData; m: Manifest; byId: Map<number, RosterEntry>;
@@ -20,6 +21,7 @@ export interface SkinShopHost {
   titlebar(title: string, back: string): string;
   plainMug(id: number, size: number): string;
   persist(): void; back(): void; backLabel: string;
+  /** «29 d 4 h» */ leftText(ms: number): string;
 }
 
 const RARITY_COLOR: Record<SkinRarity, string> = { comun: '#9fb0c8', raro: '#4fb3ff', epico: '#b36bff', legendario: '#ffb020', mitico: '#ff4f8b', leyenda: '#fff6c8' };
@@ -39,16 +41,18 @@ export const pickSkinOf = (player: number) => { const d = SKINS.find((s) => s.pl
 
 export function skinShop(h: SkinShopHost): void {
   const { save, byId } = h;
-  const list = SKINS.filter((s) => byId.has(s.player) && h.m.skins?.[s.id]);
+  // on sale in the rotation open now, plus the ones already bought (to put them on)
+  const now = +serverNow(), list = SKINS.filter((s) => byId.has(s.player) && h.m.skins?.[s.id] && (skinSaleEnd(s, now) || hasSkin(h.save, s.id)));
   const cur = list.find((s) => s.id === picked) ?? list[0];
-  if (!cur) { h.back(); return; }
+  if (!cur) { h.toast(tr('La tienda está cambiando de skins: vuelve pronto.'), 4000); h.back(); return; }
   picked = cur.id;
   const nf = (n: number) => n.toLocaleString(locale());
   const art = (s: SkinDef) => h.m.skins![s.id];
   const face = (s: SkinDef, size: number, usual = false) => usual ? h.plainMug(s.player, size)
     : `<span class="mug" style="width:${size}px;height:${size}px;background-image:url(${art(s).mug});background-size:100% 100%"></span>`;
   const p = byId.get(cur.player)!, own = hasSkin(save, cur.id), worn = wornSkin(save, cur.player)?.id === cur.id;
-  const block = skinBlock(save, cur.id), price = SKIN_PRICE[cur.rarity], have = skinTickets(save);
+  const ends = list.map((s) => skinSaleEnd(s, now)).filter(Boolean), leaves = ends.length ? Math.min(...ends) - now : 0;
+  const block = skinBlock(save, cur.id, now), price = SKIN_PRICE[cur.rarity], have = skinTickets(save);
   const max = Math.floor(save.coins / TICKET_PRICE);
   qty = Math.max(1, Math.min(qty, Math.max(1, max)));
   const faces = [...new Set(list.map((s) => s.player))].sort((a, b) => Number(!!save.owned[String(b)]) - Number(!!save.owned[String(a)]) || skinsOf(b).length - skinsOf(a).length);
@@ -66,7 +70,7 @@ export function skinShop(h: SkinShopHost): void {
   const chips: (typeof filter)[] = ['todas', 'mias', ...RARITY_ORDER.filter((r) => list.some((s) => s.rarity === r))];
   const scroll = document.querySelector('.sk-screen')?.scrollTop ?? 0, again = !!document.querySelector('.sk-screen');
   h.show(`<div class="screen sk-screen${again ? ' again' : ''}">${h.titlebar(tr('Tienda de skins'), h.backLabel)}
-    <header class="sk-top"><img class="sk-logo" src="art/tienda/skins-tienda.webp" alt=""><span class="sk-title"><h3>${tr('Dale otro aspecto a tus futbolistas')}</h3><small>${tr('Solo cambian el aspecto: ni estadísticas ni técnicas.')}</small></span>
+    <header class="sk-top"><img class="sk-logo" src="art/tienda/skins-tienda.webp" alt=""><span class="sk-title"><h3>${tr('Dale otro aspecto a tus futbolistas')}</h3><small>${tr('Solo cambian el aspecto: ni estadísticas ni técnicas.')}</small>${leaves ? `<em class="sk-left">${tr('Cambian en {x1}. Las que compres son tuyas para siempre.', { x1: h.leftText(leaves) })}</em>` : ''}</span>
       <div class="sk-bank"><span class="sk-have">${TICKET}<span><small>${tr('Tus tickets')}</small><b>${nf(have)}</b></span></span>
         <span class="sk-step"><button class="btn small blue" data-q="-1" ${qty <= 1 ? 'disabled' : ''} aria-label="${tr('Menos')}">−</button><b>${qty}</b><button class="btn small blue" data-q="1" ${qty >= max ? 'disabled' : ''} aria-label="${tr('Más')}">+</button></span>
         <button class="btn small" id="sktk" ${max < 1 ? 'disabled' : ''}>${tr('Cambiar')} · ${nf(qty * TICKET_PRICE)} ◉</button></div></header>
@@ -96,7 +100,7 @@ export function skinShop(h: SkinShopHost): void {
     redo();
   }));
   btn('skbuy', (el) => h.armed(el, () => {
-    if (buySkin(save, picked)) { plain = false; h.persist(); sfx('legend'); confetti(50); h.toast(tr('¡{x1} estrena la skin {x2}!', { x1: p.name, x2: SKIN_BY_ID.get(picked)!.name }), 3500); } else sfx('error');
+    if (buySkin(save, picked, serverNow())) { plain = false; h.persist(); sfx('legend'); confetti(50); h.toast(tr('¡{x1} estrena la skin {x2}!', { x1: p.name, x2: SKIN_BY_ID.get(picked)!.name }), 3500); } else sfx('error');
     redo();
   }));
   btn('skon', () => { if (wearSkin(save, cur.player, cur.id)) { h.persist(); sfx('evolve'); } redo(); });

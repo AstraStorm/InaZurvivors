@@ -71,3 +71,4 @@
 @media (max-width: 640px) { .m4-xbar .m4-dc-go { display: none; } .m4-xbar .m4-dc-tx small { display: block; } } /* the whole bar is the link */
 .codes-row input { min-width: 0; }
 .codes-panel { box-sizing: border-box; width: min(480px, 100%); min-width: 0; }
+.sk-left { display: block; margin-top: 8px; font-style: normal; font-size: 9px; line-height: 1.6; color: #8fffa0; }
