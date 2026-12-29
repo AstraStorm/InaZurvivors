@@ -9,6 +9,7 @@ import { tEl } from '../i18n/data';
 import { XMAS_TALENTS } from './navidad';
 import { REYES_TALENTS } from './reyes';
 import { NOAH_TALENTS } from './noah';
+import { ROGUE_TALENTS } from '../data/rogue';
 
 export interface TalentFx {
   speed: number; regen: number; crit: number; luck: number; xp: number; cooldown: number; shield: number; elemental: number;
@@ -34,6 +35,22 @@ export const emptyFx = (): TalentFx => ({ speed: 0, regen: 0, crit: 0, luck: 0, 
 const XMAS_FX: Record<number, (f: TalentFx, k: number) => void> = {
   990121: (f, k) => addType(f, 'tiro', 0.04 * k), 990122: (f, k) => addElem(f, 'Aire', 0.04 * k), 990123: (f, k) => { f.regen += 0.001 * k; },
   990124: (f, k) => { f.curse += 0.04 * k; }, 990125: (f, k) => { f.stun += 0.04 * k; }, 990126: (f, k) => addElem(f, 'Fuego', 0.04 * k),
+};
+/** evento Inazuma Rogue: los efectos de sus diez talentos */
+const ROGUE_FX: Record<number, (f: TalentFx, k: number) => void> = {
+  990301: (f, k) => { f.speed += 0.04 * k; f.shield += 0.015 * k; },
+  990302: (f, k) => { f.shield += 0.02 * k; f.lastStand += 0.1 * k; },
+  990303: (f, k) => { f.cooldown += 0.04 * k; f.xp += 0.05 * k; },
+  990304: (f, k) => { f.luck += 0.07 * k; f.crit += 0.015 * k; },
+  990305: (f, k) => { f.keeper += 0.1 * k; f.stun += 0.03 * k; },
+  990306: (f, k) => { f.curse += 0.06 * k; f.regen += 0.001 * k; }, // el mordisco también le cura un poco
+  990307: (f, k) => { f.crit += 0.03 * k; f.critDamage += 0.15 * k; },
+  990308: (f, k) => { f.speed += 0.06 * k; f.cooldown += 0.02 * k; },
+  990309: (f, k) => { f.shield += 0.03 * k; addType(f, 'defensa', 0.08 * k); },
+  990310: (f, k) => { f.curse += 0.05 * k; f.team += 0.03 * k; f.regen += 0.001 * k; },
+  // Igno y Volt: la transformación va en la arena (game/rogueForm.ts); como pasiva, un poco de su elemento
+  990311: (f, k) => { addElem(f, 'Fuego', 0.04 * k); f.crit += 0.01 * k; },
+  990312: (f, k) => { f.speed += 0.03 * k; f.cooldown += 0.015 * k; },
 };
 /** Navidad y Reyes: the same small passive for each talent: Tom regeneration, Xavier Fire, Nathan less damage taken, Caleb
  *  curses (his crooked crown), Robingo shots */
@@ -97,6 +114,8 @@ export const TALENTS: Record<number, Effect> = {
   // 3.2: Noah Froste's Pupilas de Escarcha: the charges and the wave live in game/noahEngine.ts; like the Christmas talents,
   // a small passive of its own besides (his shots)
   ...Object.fromEntries(Object.entries(NOAH_TALENTS).map(([id, t]) => [id, { name: t.name, text: t.text(1), apply: (f: TalentFx, k: number) => { addType(f, 'tiro', 0.04 * k); addElem(f, 'Aire', 0.02 * k); }, custom: t.text }])),
+  // evento Inazuma Rogue: el talento nuevo de cada uno de los diez (data/rogue.ts), hecho de efectos que el motor ya aplica
+  ...Object.fromEntries(Object.entries(ROGUE_TALENTS).map(([id, t]) => [id, { name: t.name, text: t.text, apply: ROGUE_FX[Number(id)] }])),
 };
 
 /** Technique level adds a quarter of the base effect per level. */

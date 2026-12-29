@@ -7,7 +7,7 @@
 import { tr } from '../i18n/i18n';
 import { sfx } from '../game/sfx';
 import { COACH_BY_ID } from '../data/coaches';
-import { DUEL_BY_ID, DUEL_COACHES, DUEL_PLAYERS, DUEL_REWARD_ONLY, familyOf, sameFamily, type CoachId } from '../systems/duel/cards';
+import { DUEL_BY_ID, DUEL_COACHES, DUEL_GIFT_ONLY, DUEL_PLAYERS, DUEL_REWARD_ONLY, familyOf, sameFamily, type CoachId } from '../systems/duel/cards';
 import { DUEL_STATS_CSS, duelCardFace, duelPower } from './duelTeam';
 import { backToMenu, fit, go, leaveMenu } from './duelNav';
 import { setMusicContext } from '../game/music';
@@ -83,7 +83,7 @@ export function myDuelTeam(h: Pick<DuelHubHost, 'owned' | 'coaches' | 'benchCoac
 }
 /** a rival for a match against the CPU: four footballers of the mode (none of yours) and a coach, at random */
 function rivalTeam(h: DuelHubHost, not: number[]): { pids: number[]; coach: CoachId } {
-  const pool = DUEL_PLAYERS.map((p) => p.id).filter((id) => !not.includes(id) && h.byId.has(id));
+  const pool = DUEL_PLAYERS.map((p) => p.id).filter((id) => !not.includes(id) && h.byId.has(id) && !DUEL_GIFT_ONLY.has(id));
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const pids: number[] = [];
   for (const id of pool) if (pids.length < 4 && !pids.some((p) => familyOf(p) === familyOf(id))) pids.push(id);

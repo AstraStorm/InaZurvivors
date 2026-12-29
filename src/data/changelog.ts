@@ -15,6 +15,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.33', date: '2027-01-01', title: '4.0: evento InaZurvivors x Inazuma Rogue',
+    features: ['(autor) El evento se abre solo el 1 de enero de 2027 a las 10:00 (data/rogue.ts ROGUE_EVENT.opensAt).', 'Vínculo de cuentas con Inazuma Rogue y sus premios: Shaxel allí, Rugares aquí (función inazuma-rogue).', 'Rugares (900950), Mixi Max de Ryugel y Gandares.'],
+    fixes: [], visuals: [], balance: [],
+  },
+  {
     version: '17.32', date: '2026-12-29', title: '3.92: renovación de la Tienda y zoom',
     features: ['Botón «Renovar» también en Destacados: el mismo que el de Del día, cambia las dos secciones.'],
     fixes: ['Renovar tras comprar perdía el hueco de tu equipo o un destacado (rerollDaily: lo comprado conserva su hueco).',

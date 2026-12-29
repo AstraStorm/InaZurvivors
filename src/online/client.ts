@@ -298,6 +298,12 @@ export const twitchSync = () => rpc<{ twitch_name: string | null; ticks: number;
 /** 3.62: rewards of codes this account redeemed that neither this copy nor the cloud save have (lost choosing a copy) */
 export const recoverGifts = (codes: string[]) => rpc<{ code: string; reward: import('../systems/promo').CodeReward }[]>('recover_gifts', { p_codes: codes });
 export const twitchUnlink = () => rpc<void>('twitch_unlink', {});
+/** Link with Inazuma Rogue (migration 20261228000000_inazuma_rogue_link.sql): the code to type there, the event beaten here and the gifts */
+export interface IrState { linked: boolean; name: string | null; wins: string[]; /** prizes waiting in Inazuma Rogue */ there: { event: string; claimed: boolean }[]; gifts: { code: string; event: string }[] }
+export const irLinkCode = () => rpc<{ code: string; expires_at: string }>('ir_link_code', {});
+export const irSync = () => rpc<IrState>('ir_sync', {});
+export const irWin = (event: string) => rpc<'ok' | 'closed'>('ir_win', { p_event: event });
+export const irUnlink = () => rpc<null>('ir_unlink', {});
 /** 1.85: bug bounty — rewards for the player's reports the admin marked «corregido», taken once (server marks them claimed) */
 /** 1.88: replies to the player's reports, and reports fixed or discarded, not yet shown (taken once) */
 /** 1.88: recommendations (migration 20261106000600_suggestions.sql) */

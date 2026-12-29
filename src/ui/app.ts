@@ -62,8 +62,6 @@ import { BUILD, CREATOR_GAMES_URL, CURRENT_PUBLIC, DISCORD_PATH, DISCORD_URL, KO
 import { vrIsNew, vrLeftMs, vrOpen } from '../systems/vrEvent';
 /** the My Hero Academia «Próximamente» banner, until its own release */
 const BNH_SOON_END = '2027-01-07T12:00:00+01:00';
-/** the InaZurvivors x Inazuma Rogue announcement (author: 1 January, provisional) */
-const ROGUE_SOON_END = '2027-01-01T12:00:00+01:00';
 /** the New Year event (author's header banner): announced until it starts */
 const NY_SOON_END = '2026-12-31T12:00:00+01:00';
 import { allNews, latestNewsId, NEWS_KIND_LABEL, type NewsItem, type NewsKind } from '../data/news';
@@ -85,6 +83,7 @@ import { awaken, awakenCoins, awakenLevel, canAwaken, giveAwakenGift, ascendAll,
 import { USERNAME_MAX, validateUsername } from '../systems/username';
 import { ALTAR_COLOR, ALTAR_ICON, ALTAR_INFO, ALTAR_LABEL, ALTAR_MODE, ALTAR_REWARD } from '../systems/altars';
 import { adaptedPassive, passiveText, talentChanges, talentText } from '../systems/talents';
+import { irLinkCode, irSync, irUnlink, irWin, type IrState } from '../online/client';
 import { adminSuggestions, adminUpdateSuggestion, claimBugNotices, claimBugRewards, claimSuggestionNotices, discordLink, discordSync, recoverGifts, lotteryClaim, lotteryStatus, mySuggestions, redeemCode, xPostNow, submitSuggestion, twitchCode, twitchSync, twitchUnlink, type SuggestionRow } from '../online/client';
 import { TWITCH_CHANNEL, TWITCH_COACH, TWITCH_PATH, TWITCH_REWARDS, TWITCH_URL } from '../systems/twitch';
 /** 3.3: the /vincular token of Discord, kept in this browser until the player is signed in */
@@ -151,6 +150,10 @@ import { firstPad, moveKey } from '../game/controls';
 import { setEgArt } from '../game/fxKeshin';
 import { currentTrack, initMusic, setMusicContext, setMusicSource, setMusicVolume, musicUnlocked } from '../game/music';
 import { LOW_FX } from '../systems/perf';
+import { openRogue, type RogueMatchEnd } from './rogue/screens';
+import { rogueArena, rogueMap } from './rogue/setup';
+import { IZ_LOGO_HTML, ROGUE_BY_ID, ROGUE_EVENT, ROGUE_INFECTED, ROGUE_SURVIVORS, rogueVisible } from '../data/rogue';
+import { canAfford, nextMatch, rogueOf, rogueRecovered } from '../systems/rogue';
 import { winterOn } from '../systems/winter';
 import { fireworksOn, menuFireworks } from './fireworks';
 import { dressMenu } from './winterMenu';
@@ -169,7 +172,7 @@ const INSTALL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h
 const GAMEPAD_SVG = '<svg class="dg-pad" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 4.8 6.4l-1.2 4A2.8 2.8 0 0 1 15.9 18l-1.6-2H9.7l-1.6 2a2.8 2.8 0 0 1-4.7-.6l-1.2-4A5 5 0 0 1 7 7Zm0 3v1.5H5.5v1.5H7v1.5h1.5V13H10v-1.5H8.5V10H7Zm9.3.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm-2 2.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z"/></svg>';
 const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const RARITY_COLOR: Record<Rarity, string> = { comun: '#9fb0c8', raro: '#4fb3ff', epico: '#b36bff', legendario: '#ffb020', mitico: '#ff4f8b', leyenda: '#fff6c8', alius: '#9a4dff' };
+const RARITY_COLOR: Record<Rarity, string> = { comun: '#9fb0c8', raro: '#4fb3ff', epico: '#b36bff', legendario: '#ffb020', mitico: '#ff4f8b', leyenda: '#fff6c8', alius: '#9a4dff', superviviente: '#c8b040', zombi: '#7fd040' };
 const ELEMENT_COLOR: Record<string, string> = { Fuego: '#ff6a2a', Aire: '#6ad8ff', Bosque: '#5ee05a', 'Montaña': '#d9a440', Neutro: '#c45aff' };
 // 2.3: not tr(): «DEF» is also the Guard stat (GRD)
 // 2.5 (author: «pon las banderitas en lo de 2.4 que da vueltas»): the languages' flags for the launch intro (drawn, so they look
@@ -313,6 +316,10 @@ export class App {
     if (navidadHidden(serverNow())) m.roster = m.roster.filter((p) => p.exclusive !== NAVIDAD_EXCLUSIVE || !!save.owned[String(p.id)]);
     // Navidad y Reyes: the Kings appear with their gift (6-1); Tom and Xavier until the author gives them a source (systems/reyesGift.ts)
     m.roster = m.roster.filter((p) => p.exclusive !== REYES_EXCLUSIVE || !!save.owned[String(p.id)] || !reyesHidden(p.id, serverNow()));
+    // evento Inazuma Rogue: its footballers and Rugares don't exist until it opens (unless already owned). Decided once, on
+    // loading: whoever has the game open at midnight sees the event on the next load
+    this.rogueShown = rogueVisible(import.meta.env.DEV, new URLSearchParams(location.search).get('qa'), serverNow());
+    if (!this.rogueShown) m.roster = m.roster.filter((p) => (p.exclusive !== 'vinculo' && p.exclusive !== ROGUE_EVENT.exclusive) || !!save.owned[String(p.id)]);
     this.byId = new Map(m.roster.map((p) => [p.id, p]));
     setElementArt(m.elements); // author: the original element icons, in every menu from the start
     // the loading screen's runners: their sprites in the cache before the first run (ui/runLoader.ts)
@@ -1086,6 +1093,17 @@ export class App {
     if (!this.kitWaiting.has(key)) { this.kitWaiting.add(key); void this.drawKitPortrait(key, id, kit.group, torso); }
     return null;
   }
+  /** evento Inazuma Rogue: el retrato de un futbolista con la equipación `kitKey` (la de una escena), o null */
+  private async kitMugOf(id: number, kitKey: string): Promise<string | null> {
+    const key = `${kitKey}:${id}`;
+    const hit = this.kitShots.get(key);
+    if (hit !== undefined) return hit || null;
+    const kit = this.m.kits?.[kitKey], p = this.byId.get(id);
+    if (!kit?.group || !p?.torso || !this.m.atlases.portraits) return null;
+    const torso = kit.bustKinds ? { ...p.torso, kind: kit.bustKinds[p.torso.kind === 2 ? 1 : 0] } : p.torso;
+    await this.drawKitPortrait(key, id, kit.group, torso);
+    return this.kitShots.get(key) || null;
+  }
   /** 3.9: with a skin on, the bodyshot is another one */
   private kitShotKey(kit: string, id: number) { const on = wornSkin(this.save, id); return `${kit}:${id}${on ? `~${on.id}` : ''}`; }
   private async drawKitPortrait(key: string, id: number, group: number, t: { kind: number; build: number; variant: number }) {
@@ -1108,7 +1126,7 @@ export class App {
       if (al) g.drawImage(sheet, al.offset?.[0] ?? 0, al.offset?.[1] ?? 0, 64, 64); else if (sk) g.drawImage(sheet, 0, 0, 64, 64); else g.drawImage(sheet, fr!.frame.x, fr!.frame.y, 64, 64, 0, 0, 64, 64);
       const url = c.toDataURL();
       this.kitShots.set(key, url);
-      if (this.save.kit && key.startsWith(`${this.save.kit}:`)) {
+      if (this.save.kit && key === this.kitShotKey(this.save.kit, id)) {
         document.querySelectorAll<HTMLElement>(`[data-kitmug="${id}"]`).forEach((el) => {
           el.style.backgroundImage = `url(${url})`;
           el.style.backgroundPosition = '0 0';
@@ -1157,6 +1175,9 @@ export class App {
   /** 3.0: the art of an Alius footballer (tools/alius_assets.py) or of the Alius coach by key; null for anyone else */
   private aliusArt(id: number) { const a = ALIUS_BY_ID.get(id); return a ? this.m.alius?.[a.key] ?? null : null; }
   mug(id: number, size = 64) {
+    // evento Inazuma Rogue: los mugshots del autor (64 px)
+    const rgc = ROGUE_BY_ID.get(id);
+    if (rgc) return `<span class="mug rg-m" style="width:${size}px;height:${size}px;background-image:url(${rgc.art.mug});background-size:100% 100%;image-rendering:pixelated"></span>`;
     // 3.3: a footballer of the Modo Duelo only (Discord) has his own 64 px portrait, drawn pixelated like every .mug
     const only = DUEL_ONLY_ENTRIES.find((p) => p.id === id);
     if (only) return `<span class="mug" data-kitmug="${id}" style="width:${size}px;height:${size}px;background-image:url(${DISCORD_ART});background-size:100% 100%"></span>`;
@@ -1747,6 +1768,7 @@ export class App {
             <span class="m4-duel-cards"><span class="m4-dc"><span class="m4-dcf">${this.mug(1, 40)}</span><img src="${duelArt('carta-r2')}" alt=""></span><span class="m4-dc"><span class="m4-dcf">${this.mug(10, 40)}</span><img src="${duelArt('carta-ulti')}" alt=""></span><span class="m4-dc"><img src="${duelArt('carta-reverso')}" alt=""></span></span>
             <span class="m4-duel-tx"><em>${tr('NUEVO')}</em><b>${tr('MODO DUELO')}</b><small>${this.save.duel?.tutorial ? tr('Contra la CPU · {n} victorias', { n: this.save.duel.wins ?? 0 }) : tr('Cartas al estilo Grand Cross con tus futbolistas')}</small></span>
             <span class="m4-duel-go">${this.save.duel?.tutorial ? tr('¡Jugar!') : tr('Tutorial')} ›</span></button>` : ''}
+          ${this.rogueCard()}
           ${group('g-rew', 'gift', tr('PREMIOS DE HOY'), tile('missions', 'missions', tr('MISIONES'), pending ? tr('¡{n} por recoger!', { n: pending }) : tr('Objetivos con premio'), pending, !!pending)
             + tile('pass', 'ticket', tr('PASE SEMANAL'), pass.available ? tr('¡Recompensa lista!') : tr('Un premio cada día'), pass.available ? 1 : 0, pass.available)
             + (newYearOpen(serverNow()) ? (() => { const n = newYearDue(this.save, serverNow()).length; return tile('newyear', 'gift', tr('AÑO NUEVO'), n === 1 ? tr('¡Tienes un regalo por abrir!') : n ? tr('¡{n} regalos por abrir!', { n }) : tr('Regalos hasta el 1 de enero'), n, !!n, tr('EVENTO')); })() : '')
@@ -1841,6 +1863,8 @@ export class App {
       if (go === 'alius') { if (aliusOpen(serverNow())) this.aliusAltar(); else this.launch30(true); } // 3.0: before the 25th, its teaser
       if (go === 'keshin') this.keshinScreen(); // 2.0
       if (go === 'duel') this.duelScreen(); // Modo Duelo
+      if (go === 'rogue' && !(_e.target as HTMLElement).closest('.inf-b')) this.rogueEvent('hub'); // evento Inazuma Rogue (la «i» abre su información)
+      if (go === 'rogueinfo') this.rogueEvent('info');
       if (go === 'road') this.roadScreen();
       if (go === 'tierlist') this.tierlistScreen(); // 1.9
       if (go === 'clan') void this.clanScreen(); // 1.93
@@ -1897,6 +1921,7 @@ export class App {
     void this.seasonPrizes(); // 2.1: the final ranking of a season that ended
     void this.sectorSync(); // 2.2: the side, the weeks to collect and the week's decree
     void this.fillMenuClan(); // 1.93: the clan chip and the weekly clan prizes
+    void this.rogueLinkSync(); // vínculo con Inazuma Rogue
     void this.claimBugBounty(); // 1.85: rewards for fixed bug reports
     this.notiBar(); // 1.88
     document.getElementById('m4awk')?.addEventListener('click', () => this.awakenPicker());
@@ -1974,6 +1999,9 @@ export class App {
     // 2.9 (author: «el principal es Zak»): the Sendokai five with Zak in the middle, bigger and in front
     const sdArt = () => sendokaiLineup().map((id, i) => `<span class="m5-who${id === SENDOKAI_EVENT.star ? ' sd-main' : ''}" style="--i:${i};--aura:${SENDOKAI_EVENT.aura[id] ?? '#ffb02e'}">${this.mug(id, 128 as 64)}</span>`).join('');
     const slides: { kicker: string; title: string; text: string; cta: string; color: string; art: string; tag?: string; act: () => void }[] = [];
+    // evento Inazuma Rogue (solo si está visible): banner con los dos logos, aviso de evento especial e información
+    if (this.rogueOn()) slides.push({ kicker: tr('EVENTO ESPECIAL'), title: 'InaZurvivors × Inazuma Rogue', text: ROGUE_EVENT.description, cta: rogueOf(this.save).started ? tr('Continuar') : tr('¡Jugar evento!'), color: '#4a5a3a', tag: tr('NUEVO'),
+      art: `<span class="m5-rogue">${IZ_LOGO_HTML}<b>×</b><img src="${ROGUE_EVENT.art.logoRogue}" alt=""></span>`, act: () => this.rogueEvent('hub') });
     const news = allNews(true, serverNow())[0];
     // Navidad y Reyes: the Kings' gift, first while it can be collected
     if (reyesGiftOpen(now) && reyesGiftMissing(this.save, now).length) slides.push({ kicker: tr('REGALO DE REYES'), title: tr('Los Reyes Magos'), text: tr('Melchor el 5, Gaspar el 6 y Baltasar el 7: un Rey Mago gratis cada día. Quedan {x1}.', { x1: this.leftText(Date.parse(REYES_GIFT.to) - +now) }),
@@ -2094,7 +2122,7 @@ export class App {
     if (+now < Date.parse(NY_SOON_END)) slides.unshift({ kicker: '', title: tr('Evento de Año Nuevo'), text: '',
       cta: tr('Evento de Año Nuevo'), color: '#ffd23f', art: `<span class="m5-full m5-full-ny"><img class="m5-full-bg" src="art/anonuevo/banner-top.webp" alt=""></span>`,
       act: () => (newYearOpen(serverNow()) ? this.newYearLogin() : this.toast(tr('El evento de Año Nuevo llega muy pronto.'))) });
-    if (+now < Date.parse(ROGUE_SOON_END)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 1 DE ENERO'), title: tr('InaZurvivors x Inazuma Rogue'), text: tr('Colaboración con Inazuma Rogue el 1 de enero (fecha provisional).'),
+    if (!this.rogueOn()) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 1 DE ENERO'), title: tr('InaZurvivors x Inazuma Rogue'), text: tr("Colaboración con Inazuma Rogue: se abre el 1 de enero a las 10:00 (hora de España)."),
       cta: tr('Ver el teaser'), color: '#7ad83a', tag: tr('MUY PRONTO'), art: `<span class="m5-full m5-full-rogue"><img class="m5-full-bg" src="art/rogue/banner.webp" alt=""><span class="m5-full-logos"><img src="art/logo/logo.png" alt="InaZurvivors"><i>×</i><img src="art/rogue/logo.webp" alt="Inazuma Rogue"></span></span>`,
       act: () => this.devlog('teaser-inazuma-rogue') });
     if (vrIsNew(now)) slides.unshift({ kicker: tr('NUEVO · VICTORY ROAD'), title: tr('InaZurvivors 3.4 · Victory Road'), text: tr('Los diez futbolistas de Victory Road ya están en su máquina, con Niké y el Animador como Espíritus Guerreros y Destin de entrenador.'),
@@ -2177,6 +2205,8 @@ export class App {
   // Juegos del Clan (3 a day on the clan arena, in the clan's kit), weekly prizes and missions, the clan shop
   private clanMap: MapInfo | null = null;
   private clanMatch = false;
+  /** evento Inazuma Rogue: la partida en juego y a quién devolverle el resultado */
+  private rogueMatch: { n: number; end: (r: RogueMatchEnd) => void } | null = null;
   private clanData: MyClan | null | undefined;
   private clanTab: 'clan' | 'juegos' | 'ranking' | 'tienda' | 'mejoras' | 'admin' = 'clan';
   private clanQuery = '';
@@ -3199,6 +3229,80 @@ export class App {
     return id && this.save.coaches?.owned.includes(id) ? COACH_BY_ID.get(id) : undefined;
   }
   /** Modo Duelo: its screen (ui/duelHub.ts), with your collection; winning the tutorial and the matches is saved */
+  /** evento Inazuma Rogue: visible desde ROGUE_EVENT.opensAt; en desarrollo siempre */
+  private rogueShown = false;
+  private rogueOn() { return this.rogueShown; }
+  /** la tarjeta del evento, justo debajo de Modo Duelo: progreso, infectados recuperados y aviso si hay algo pendiente */
+  private rogueCard() {
+    if (!this.rogueOn()) return '';
+    const r = rogueOf(this.save), rec = rogueRecovered(r), n = nextMatch(r);
+    const pending = !r.started || !!r.resume || [...ROGUE_BY_ID.values()].some((c) => canAfford(r, c.key) && !r.bought[c.key]);
+    return `<button class="m4-rogue" data-go="rogue">${pending ? '<i class="dot"></i>' : ''}<span class="lgs">${IZ_LOGO_HTML}<b>×</b><img class="lg" src="${ROGUE_EVENT.art.logoRogue}" alt="Inazuma Rogue"></span>
+      <span class="tx"><em>EVENTO ESPECIAL · COLABORACIÓN</em><b>InaZurvivors × Inazuma Rogue</b><small>${r.wins.length}/25 partidas · Infectados recuperados: ${rec}/5${n && r.started ? ` · Partida ${n}` : ''}</small></span>
+      <span class="mugs">${[...ROGUE_SURVIVORS, ...ROGUE_INFECTED].slice(0, 6).map((c) => `<img src="${c.art.mug}" alt="">`).join('')}</span>
+      <span class="go">${r.started ? 'CONTINUAR' : 'JUGAR EVENTO'} ›</span><span class="inf-b" data-go="rogueinfo" title="Información">i</span></button>`;
+  }
+  private irAt = 0;
+  /**
+   * El vínculo con Inazuma Rogue: dice al servidor que el evento está terminado (aunque aún no haya vínculo) y canjea lo que
+   * haya llegado de allí como cualquier código (redeem_code: una vez por cuenta). null = sin conexión. Desde el menú, como
+   * mucho una vez por minuto.
+   */
+  private async rogueLinkSync(force = false): Promise<IrState | null> {
+    if (!this.rogueOn() || !onlineConfigured() || !signedIn() || (!force && Date.now() - this.irAt < 60000)) return null;
+    this.irAt = Date.now();
+    try {
+      if (rogueOf(this.save).done) await irWin(ROGUE_EVENT.link.id);
+      const st = await irSync();
+      const got: CodeReward[] = [];
+      for (const g of this.cloudLinked ? st.gifts : []) { // nunca antes de elegir con qué copia se juega: el regalo se perdería
+        if (hasRedeemed(this.save, g.code)) continue;
+        const r = await redeemCode(g.code);
+        if (r.status === 'ok' && r.reward) { applyReward(this.save, g.code, r.reward, this.byId, serverNow()); got.push(r.reward); }
+      }
+      if (got.length) {
+        this.persist();
+        const names = got.flatMap((r) => [r.player, ...(r.players ?? [])]).map((id) => (id !== null ? this.byId.get(id)?.name : undefined)).filter(Boolean);
+        sfx('legend');
+        this.toast(`🎁 Premio por pasarte el evento de Inazuma Rogue${names.length ? `: ${names.join(', ')}` : ''}`, 5000);
+      }
+      return st;
+    } catch { return null; }
+  }
+  /** abre el evento; sus partidas usan el motor normal (startRun) y devuelven el resultado al evento */
+  private rogueEvent(go: 'hub' | 'story' | 'shop' | 'info') {
+    this.stopScenes(); this.screenKey = 'rogue'; // the menu's notices (New Year gifts, La Gaceta...) wait until the player is back in the menu
+    openRogue({
+      m: this.m, save: this.save, dev: import.meta.env.DEV || this.save.profile.name === 'QA_EG',
+      persist: () => this.persist(),
+      diskRogue: () => { try { return (JSON.parse(localStorage.getItem('ie-survivors-save') ?? 'null') as { rogue?: ReturnType<typeof rogueOf> } | null)?.rogue; } catch { return undefined; } },
+      mug: (id, size) => this.mug(id, size as 64),
+      kitMug: (id, kit) => this.kitMugOf(id, kit),
+      rosterName: (id) => this.byId.get(id)?.name ?? '',
+      itemIcon: (code, scale) => this.icon(code, scale),
+      toast: (msg) => this.toast(msg),
+      give: (id) => { const p = this.byId.get(id); if (p) addCopy(this.save, { id, rarity: p.rarity }); },
+      startMatch: (n, team, end) => {
+        const map = rogueMap(this.m, n);
+        if (!map) { this.toast('Escenario no disponible'); return; }
+        this.rogueMatch = { n, end };
+        this.startRun(map.id, [team[0]], team);
+        if (import.meta.env.DEV) { // herramientas de pruebas del evento dentro de la partida
+          const bar = document.createElement('div');
+          bar.className = 'rg-dev rg-devrun';
+          bar.innerHTML = '<b>DEV Rogue</b><button data-d="boss">Saltar a 03:00</button><button data-d="phase2">Fase 2 (66%)</button><button data-d="phase3">Fase 3 (33%)</button><button data-d="win">Victoria</button><button data-d="form">Transformar</button>';
+          bar.querySelectorAll<HTMLElement>('[data-d]').forEach((b) => b.addEventListener('click', () => (this.arena() as unknown as { rogueDebug(w: string): void } | null)?.rogueDebug(b.dataset.d!)));
+          document.getElementById('hud')?.appendChild(bar);
+        }
+      },
+      exit: () => this.mainMenu(),
+      link: {
+        available: () => (!onlineConfigured() ? 'sin-servidor' : signedIn() ? 'ok' : 'invitado'),
+        state: () => this.rogueLinkSync(true), code: irLinkCode, unlink: irUnlink,
+      },
+    }, go);
+  }
+
   private duelScreen() {
     this.sleepUnderDuel();
     // 3.3: plus the footballers that only the duel has (Discord), yours when save.duelPlayers has them
@@ -8124,7 +8228,7 @@ export class App {
     const reps = Array.from({ length: Math.max(4, d.techniques.length) }, (_, i) => d.techniques[i]); // GO players can know more than 4
     return `<div class="panel detail r-${d.rarity}${isHero(this.save, d.id) ? ' is-hero' : ''}" style="--rc:${RARITY_COLOR[d.rarity]}"><div class="art">${this.mug(d.id, 128)}${charCanvas(d.id, 3, 12)}</div><div>
       <h3>${esc(d.name)}${d.nickname && d.nickname !== d.name ? ` “${esc(d.nickname)}”` : ""} ${this.rar(d)} ${this.elem(d)}</h3>
-      <div class="note">${POS_LABEL[d.position]} · ${esc(d.teams.filter((t) => (this.m.mainTeams ?? []).includes(t)).slice(0, 5).map(teamLabel).join(', ') || (d.exclusive === 'bluelock' ? tr('Colaboración InaZurvivors x BlueLock') : d.exclusive === 'vr' ? 'Victory Road' : d.exclusive === 'sendokai' ? tr('Colaboración InaZurvivors x Desafío Sendokai') : d.exclusive === 'gta' ? tr('Colaboración InaZurvivors x GTA VI') : d.exclusive === 'evento' ? tr('Colaboración · Banner de agradecimiento') : tr('Jugador de Fichatrón / Ojeador')))}${(() => { const sg = [...new Set(d.teams.map(sagaOf).filter(Boolean))]; return sg.length ? ` · Saga: ${esc(sg.join(', '))}` : ''; })()}</div>
+      <div class="note">${POS_LABEL[d.position]} · ${esc(d.teams.filter((t) => (this.m.mainTeams ?? []).includes(t)).slice(0, 5).map(teamLabel).join(', ') || (d.exclusive === 'bluelock' ? tr('Colaboración InaZurvivors x BlueLock') : d.exclusive === 'vr' ? 'Victory Road' : d.exclusive === 'sendokai' ? tr('Colaboración InaZurvivors x Desafío Sendokai') : d.exclusive === 'gta' ? tr('Colaboración InaZurvivors x GTA VI') : d.exclusive === 'vinculo' ? 'Premio de la Cadena de InaZurvivors en Inazuma Rogue' : d.exclusive === 'evento' ? tr('Colaboración · Banner de agradecimiento') : tr('Jugador de Fichatrón / Ojeador')))}${(() => { const sg = [...new Set(d.teams.map(sagaOf).filter(Boolean))]; return sg.length ? ` · Saga: ${esc(sg.join(', '))}` : ''; })()}</div>
       ${o ? `<p><button class="btn small blue" data-compare="${d.id}">${this.compareWith === d.id ? tr('Elige otro futbolista para comparar…') : tr('⇄ Comparar con otro')}</button>${skinsOf(d.id).length ? ` <button class="btn small" data-skinof="${d.id}"><img class="sk-mart" src="art/tienda/skins-percha.webp" alt="">${tr('Aspecto')}</button>` : ''}</p>` : ''}
       ${o ? this.starPanel(d) : ''}
       ${o && (nextStep(this.save, d) || isHero(this.save, d.id) || championOf(this.save, d.id)) ? `<p><button class="btn ${nextStep(this.save, d) ? 'big' : 'blue'}" data-ascend="${d.id}">${!nextStep(this.save, d) ? (championOf(this.save, d.id) ? tr('★ Ver {x1}', { x1: CHAMPION_LABEL[championOf(this.save, d.id)] }) : tr('★ Ver HÉROE')) : nextStep(this.save, d)!.step === 'campeon' ? `♛ ${CHAMPION_LABEL[championOf(this.save, d.id) + 1]} (${sparesOf(this.save, d.id)}/${nextStep(this.save, d)!.cost})` : nextStep(this.save, d)!.step === 'estrella' ? tr('★ Estrella de héroe ({sparesOf}/{x1})', { sparesOf: sparesOf(this.save, d.id), x1: nextStep(this.save, d)!.cost }) : tr('▲ Ascensión ({sparesOf}/{x1})', { sparesOf: sparesOf(this.save, d.id), x1: nextStep(this.save, d)!.cost })}</button></p>` : ''}
@@ -9424,7 +9528,7 @@ export class App {
   startRun(mapId: string, team: RosterEntry[], candidates: RosterEntry[] = team, training?: TrainingSetup, coop?: CoopRun & { rank: Rank }) {
     // 2.2 Sector Quinto: in a plain solo match of the event, a member of a side meets Zabel's decree first (accept or
     // rebel); every plain match of the event gets the weekly decree and SEED rivals
-    const plain = !training && !coop && !this.roadMatch && !this.clanMatch;
+    const plain = !training && !coop && !this.roadMatch && !this.clanMatch && !this.rogueMatch;
     const side = this.save.sector?.side;
     if (plain && side && sectorOpen(serverNow()) && !this.sectorChoice) {
       const decree = matchDecree(Date.now());
@@ -9437,13 +9541,15 @@ export class App {
     this.runSector = plain ? sectorRun(serverNow(), choice?.decree ?? null, choice?.rebel ?? false) : null;
     this.runSectorCredit = plain && !!side && !!this.runSector ? { rebel: choice?.rebel ?? false } : null;
     this.lastRunTraining = !!training;
-    const found = this.m.maps.find((x) => x.id === mapId) ?? (this.clanMap?.id === mapId ? this.clanMap : undefined)!;
+    // evento Inazuma Rogue: su versión de la arena (3 minutos, su jefe, su dificultad), sin tocar la original
+    const found = (this.rogueMatch && rogueMap(this.m, this.rogueMatch.n)) || (this.m.maps.find((x) => x.id === mapId) ?? (this.clanMap?.id === mapId ? this.clanMap : undefined)!);
     const kitKey = this.clanMatch ? (this.clanData?.kit ?? '') : this.save.kit; // 1.93: the Juegos del Clan are played in the clan's kit
     const map = this.roadMatch ? { ...found, durationSec: roadMatchSec(this.roadMatch.level) } : found; // 1.91: road matches of 1 to 5 minutes
     this.coopRunActive = !!coop; // pre-2.0: co-op runs never go to the ranking
     const heroed = (p: RosterEntry) => this.runEntry(p);
     this.inTraining = !!training;
-    const runTeam = team.map(heroed), runUnlocked = candidates.filter((p) => this.owned(p.id)).map(heroed);
+    // evento Inazuma Rogue: sus supervivientes se prestan aunque no estén en la colección
+    const runTeam = team.map(heroed), runUnlocked = candidates.filter((p) => this.owned(p.id) || !!this.rogueMatch).map(heroed);
     this.runById = new Map([...runUnlocked, ...runTeam].map((p) => [p.id, p]));
     setEgArt(this.m.eg?.spirits ?? {}); // 2.0: the ultimates' banners show the spirits' portraits
     const runAuras = [...new Set([...runTeam, ...runUnlocked].map((p) => p.aura?.id).filter((x): x is number => x !== undefined))].map((id) => this.byId.get(id)!).filter(Boolean);
@@ -9501,7 +9607,8 @@ export class App {
       goldKey: training ? undefined : { chance: goldKeyChance(this.save, serverNow(), !!coop), texture: this.m.pase?.dorada ?? null },
       sector: this.runSector, // 2.2
       // 2.02: recorded for the author (Ajustes > «Compartir mis partidas»); the upload happens in results()
-      record: !training && !coop && this.save.settings.shareReplays !== false && onlineConfigured() && signedIn() ? { kit: kitKey || null, version: PUBLIC_VERSION } : undefined,
+      rogue: this.rogueMatch ? rogueArena(this.rogueMatch.n) : undefined,
+      record: !training && !coop && !this.rogueMatch && this.save.settings.shareReplays !== false && onlineConfigured() && signedIn() ? { kit: kitKey || null, version: PUBLIC_VERSION } : undefined,
       kitTeam: kitKey || 'Raimon', shop: this.save.shop, mastery: this.save.mastery, loadout: this.validLoadout(), training, kit: this.m.kits?.[kitKey] ?? null, formation: (this.save.formation as FormationId) in FORMATIONS ? this.save.formation as FormationId : 'equilibrada',
       hooks: {
         hud: (s) => this.renderHud(s),
@@ -9514,9 +9621,14 @@ export class App {
         bossIntro: (b) => this.bossIntroFx(b),
         bossDefeated: () => this.bossDefeatedFx(),
         levelUp: (cards, rerolls, reroll, level) => this.levelUpModal(cards, rerolls, reroll, level),
-        end: (r) => { clearRunCheckpoint(); this.seasonRunXp(r); if (this.roadMatch) this.roadEnd(r); else if (this.clanMatch) this.clanEnd(r); else this.results(r); },
+        end: (r) => {
+          clearRunCheckpoint();
+          // evento Inazuma Rogue: el resultado vuelve al evento (sin pase, ranking ni premios del juego normal)
+          if (this.rogueMatch) { const rm = this.rogueMatch; this.rogueMatch = null; const out = { victory: r.victory, timeSec: r.timeSec, kills: r.kills, runId: r.runId ?? `rogue-${rm.n}-${Date.now()}`, bossDefeated: r.bossDefeated }; window.setTimeout(() => { this.game.scene.stop('Arena'); setMusicContext('menu'); this.mainMenu(); rm.end(out); }, 0); return; }
+          this.seasonRunXp(r); if (this.roadMatch) this.roadEnd(r); else if (this.clanMatch) this.clanEnd(r); else this.results(r);
+        },
         // BUG-1BDD9F9B: the rewards so far, paid by recoverRun() if the page dies before the run ends (not road/clan/co-op)
-        checkpoint: (r) => { if (!training && !coop && !this.roadMatch && !this.clanMatch) saveRunCheckpoint(r); },
+        checkpoint: (r) => { if (!training && !coop && !this.roadMatch && !this.clanMatch && !this.rogueMatch) saveRunCheckpoint(r); },
         goldKey: () => this.goldKeyDropped(), // 2.1
         pause: () => this.pauseModal(),
         bossDown: () => this.bossDownModal(),
@@ -9634,6 +9746,23 @@ export class App {
    * catches up after each hit, the phase thresholds marked, the bar shaking on hits, «¡FASE n!» when it changes and
    * hazard stripes once it is close to falling.
    */
+  /** evento Inazuma Rogue: el objetivo de la partida bajo el reloj (proteger, mantener, escapar, despejar) */
+  private renderRogueObj(s: HudState) {
+    const o = s.rogueObj;
+    let el = document.getElementById('rgobj');
+    if (!o) { el?.remove(); return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'rgobj'; el.className = 'rg-obj';
+      el.innerHTML = '<small></small><b></b><i><i></i></i>';
+      document.querySelector('#hud .top-right')?.appendChild(el);
+    }
+    el.dataset.k = o.kind;
+    el.classList.toggle('danger', o.danger);
+    el.querySelector('small')!.textContent = o.label;
+    el.querySelector('b')!.textContent = o.text;
+    (el.querySelector('i > i') as HTMLElement).style.width = `${Math.max(0, Math.min(1, o.frac)) * 100}%`;
+  }
+
   private bossBarState: { key: string; hp: number; phase: number; hitAt: number } | null = null;
   private renderBossBar(s: HudState) {
     const box = document.getElementById('boss');
@@ -9662,6 +9791,13 @@ export class App {
     const ph = box.querySelector('.bb-phase') as HTMLElement;
     if (ph.dataset.v !== String(b.phase)) { ph.dataset.v = String(b.phase); ph.innerHTML = pipHtml; }
     box.classList.toggle('low', pctv <= 25);
+    // evento Inazuma Rogue: la armadura de Bobby, una capa de acero sobre la vida
+    let arm = box.querySelector('.bb-armor') as HTMLElement | null;
+    if (b.armor != null) {
+      if (!arm) { arm = document.createElement('i'); arm.className = 'bb-armor'; box.querySelector('.bb-bar')!.appendChild(arm); }
+      arm.style.width = `${Math.max(0, b.armor) * pctv}%`;
+      box.classList.toggle('armored', b.armor > 0);
+    } else if (arm) { arm.remove(); box.classList.remove('armored'); }
     const now = performance.now();
     if (b.hp < st.hp && now - st.hitAt > 120) { st.hitAt = now; box.classList.remove('hit'); void box.offsetWidth; box.classList.add('hit'); }
     if (b.phase > st.phase && !fresh) {
@@ -9679,6 +9815,9 @@ export class App {
    */
   private async bossMug(el: HTMLElement, name: string) {
     el.innerHTML = ''; el.classList.remove('on');
+    // evento Inazuma Rogue: el mugshot infectado del autor junto a la barra
+    const rg = this.rogueMatch ? [...ROGUE_BY_ID.values()].find((c) => c.side === 'infectado' && c.name === name) : undefined;
+    if (rg?.art.mugInfected) { el.innerHTML = `<img class="rg-bossmug" src="${rg.art.mugInfected}" alt="" style="image-rendering:pixelated">`; el.classList.add('on'); return; }
     const p = this.m.roster.find((x) => x.name === name);
     if (!p) return;
     const team = p.teams.find((t) => this.m.kits?.[t]?.group);
@@ -9893,6 +10032,7 @@ export class App {
     const dmg = Math.round((F.damageMult - 1) * 100), taken = Math.round((F.damageTakenMult - 1) * 100);
     document.getElementById('fdesc')!.textContent = dmg || taken ? tr('Daño {x1}{dmg}% · recibido {x2}{taken}%', { x1: dmg >= 0 ? '+' : '', dmg, x2: taken >= 0 ? '+' : '', taken }) : tr('Sin modificadores');
     this.renderBossBar(s);
+    this.renderRogueObj(s); // evento Inazuma Rogue
     const want = s.boss ? 'boss' : s.timeSec > s.durationSec * 0.5 ? 'run2' : 'run';
     if (want !== this.lastMusicCtx) { this.lastMusicCtx = want; setMusicContext(want); }
     const alt = document.getElementById('altar')!;

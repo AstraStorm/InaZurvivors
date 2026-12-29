@@ -1,0 +1,85 @@
+/**
+ * Evento Inazuma Rogue: lo que se prepara al cargar el juego (las diez variantes en el roster, las unidades que hacen de
+ * jefe y sus kits de ataques) y la configuración de cada partida para el motor (ArenaScene).
+ */
+import type { Manifest, MapInfo, UnitInfo } from '../../data/manifest';
+import { ROGUE_BOSSES, ROGUE_BY_KEY, ROGUE_GOALS, ROGUE_MATCH_SEC, ROGUE_VIPS, ROGUE_MOODS, ROGUE_STAGES, ROGUE_TRACKS, ROGUE_WAVES, ROGUE_ZOMBIES } from '../../data/rogue';
+import { matchOf } from '../../systems/rogue';
+import { addRogueRoster } from '../../systems/rogue';
+import { registerBossKit, type AttackId } from '../../systems/bossKit';
+import type { RogueArena } from '../../game/ArenaScene';
+import type { RogueObjectiveCfg } from '../../game/rogueObjective';
+
+/** unidad (hoja de sprites de rival) que hace de cada jefe mientras el autor no dé sus minisprites infectados.
+ *  Hatch tiene la suya original; los demás, provisionales. */
+export const ROGUE_BOSS_UNIT: Record<string, { from: number; id: number }> = {
+  hatch: { from: 28, id: 971005 },
+  blasi: { from: 44, id: 971006 },
+  reef: { from: 46, id: 971007 },
+  bobby: { from: 48, id: 971008 },
+  erik: { from: 50, id: 971009 },
+};
+
+export function rogueSetup(m: Manifest): string[] {
+  const problems = addRogueRoster(m);
+  // la música de escena del evento como contextos más del reproductor (rogue-calma, rogue-tension...)
+  const mu = m.music as unknown as { tracks: unknown[]; contexts: Record<string, string[]> } | undefined;
+  if (mu) {
+    for (const t of ROGUE_TRACKS) if (!(mu.tracks as { id: string }[]).some((x) => x.id === t.id)) mu.tracks.push(t);
+    for (const [k, ids] of Object.entries(ROGUE_MOODS)) (mu.contexts ??= {})[`rogue-${k}`] = ids;
+  }
+  for (const [key, b] of Object.entries(ROGUE_BOSS_UNIT)) {
+    const c = ROGUE_BY_KEY.get(key)!, cfg = ROGUE_BOSSES[key];
+    if (!m.units.some((u) => u.id === b.id)) {
+      const src = m.units.find((u) => u.id === b.from);
+      if (!src) { problems.push(`${key}: falta la unidad ${b.from}`); continue; }
+      m.units.push({ ...src, id: b.id, name: c.name, kind: 'boss' } as UnitInfo);
+    }
+    registerBossKit(c.name, {
+      title: cfg.title, color: cfg.color, tempo: cfg.tempo,
+      phases: cfg.phases as [AttackId[], AttackId[], AttackId[]],
+      names: cfg.names as Partial<Record<AttackId, string>>,
+    });
+  }
+  return problems;
+}
+
+/** el mapa de la partida n: la arena de su escenario, 3 minutos, el jefe infectado si lo hay y la dificultad del capítulo */
+export function rogueMap(m: Manifest, n: number): MapInfo | null {
+  const match = matchOf(n);
+  if (!match) return null;
+  const st = ROGUE_STAGES[match.stage];
+  const base = m.maps.find((x) => x.id === st.arena);
+  if (!base) return null;
+  const boss = match.boss ? ROGUE_BOSS_UNIT[match.boss]?.id ?? null : null;
+  return {
+    ...base, name: st.name, durationSec: ROGUE_MATCH_SEC, boss,
+    minibosses: base.minibosses.slice(0, 2 + match.chapter),
+    tier: Math.min(18, 1 + (match.chapter - 1) * 3 + Math.floor(((n - 1) % 5) / 2)),
+  };
+}
+
+/** la parte del evento de ArenaInit: zombis por tipo y capítulo, oleadas y vida del jefe */
+export function rogueArena(n: number): RogueArena {
+  const match = matchOf(n)!;
+  return {
+    zombies: Object.entries(ROGUE_ZOMBIES).filter(([, z]) => !z.chapters.length || z.chapters.includes(match.chapter))
+      .map(([kind, z]) => ({ kind, hp: z.hp, speed: z.speed, scale: z.scale, tint: z.tint, weight: z.weight, from: z.from })),
+    density: ROGUE_WAVES.density,
+    bossHp: match.boss ? ROGUE_BOSSES[match.boss].hp : 32,
+    bossTint: 0x9fdf7a,
+    objective: rogueObjective(n),
+  };
+}
+
+/** el objetivo de la partida n para el motor (game/rogueObjective.ts) */
+export function rogueObjective(n: number): RogueObjectiveCfg {
+  const match = matchOf(n)!, ch = match.chapter, k = match.objective;
+  const boss = match.boss ? { armor: ROGUE_BOSSES[match.boss].armor, stealth: ROGUE_BOSSES[match.boss].stealth } : undefined;
+  const vip = ROGUE_VIPS[n];
+  if (k === 'proteger' && vip) return { kind: k, goal: ROGUE_GOALS.proteger.hp, label: `Protege: ${vip.name}`, vip: { ...vip, bite: ROGUE_GOALS.proteger.bite(ch) } };
+  if (k === 'despejar') return { kind: k, goal: ROGUE_GOALS.despejar(ch), label: 'Infectados abatidos' };
+  if (k === 'mantener') return { kind: k, goal: ROGUE_GOALS.mantener(ch), label: 'Mantén la zona' };
+  if (k === 'escapar') return { kind: k, goal: ROGUE_GOALS.escapar(ch), label: 'Escapa' };
+  return { kind: k === 'proteger' ? 'sobrevivir' : k, goal: 0, label: '', boss };
+}

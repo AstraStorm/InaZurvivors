@@ -34,9 +34,14 @@ const FUSION_PART: Record<string, string> = {
   Xavier: 'Xavier Foster', Zanark: 'Zanark Avalonic', Zhuge: 'Zhuge Liang',
 };
 
+/** fusions with a name of their own instead of «A + B» */
+const NAMED_FUSION: Record<string, string[]> = { 'Rugares MM': ['Ryugel Baran', 'Gandares Baran'] };
+
 const canon = (name: string) => { const base = name.trim().replace(VERSION_SUFFIX, ''); return ALIASES[base] ?? base; };
 /** The characters a footballer is: one, or two for a Miximax fusion. */
 export function charactersOf(p: Pick<RosterEntry, 'name'>): string[] {
+  const named = NAMED_FUSION[p.name.trim()];
+  if (named) return named;
   if (p.name.includes(' + ')) return [...new Set(p.name.split(' + ').map((x) => canon(FUSION_PART[x.trim()] ?? x.trim())))];
   return [canon(p.name)];
 }

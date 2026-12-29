@@ -3,7 +3,7 @@
  * using the same rig (cells, anchors, durations, mirroring) as the combat sprites. Never stretches mugshots.
  */
 import type { Manifest, RosterEntry, SheetInfo } from '../data/manifest';
-import { frameAt } from '../game/rig';
+import { frameAt, ownRunAnim } from '../game/rig';
 import { recolor, skinDiffers, type Skin } from '../game/skin';
 import { crownCell } from '../game/winterArena';
 
@@ -72,7 +72,8 @@ function render(c: HTMLCanvasElement, t: number) {
   const fromSkin = (kit ? (keeper ? kit.gkSkin : kit.fieldSkin) : rig.skin) as Skin | null | undefined;
   const body = { ...rig, texture };
   const scale = Number(c.dataset.scale) || 3;
-  const anim = body.rig.animations.find((a) => a.index === Number(c.dataset.anim)) ?? body.rig.animations[0];
+  const anim0 = body.rig.animations.find((a) => a.index === Number(c.dataset.anim)) ?? body.rig.animations[0];
+  const anim = p.ownRun ? ownRunAnim(anim0) : anim0;
   const { frame } = frameAt(anim.frames, t + (Number(c.dataset.char) % 7) * 90);
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;

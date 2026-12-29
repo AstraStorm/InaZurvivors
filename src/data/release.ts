@@ -53,8 +53,29 @@ export interface PublicRelease {
   image?: string;
 }
 
+/**
+ * Versions announced for a day and hour (author, 4.0: «que se desbloquee todo a su fecha»). Apart from ALL_RELEASES, and with
+ * `from` first, on purpose: Destin_Bot reads the big list straight from the published code without looking at `from`, and
+ * would announce them on Discord at once. Once out, the next version moves the entry to the top of PAST_RELEASES.
+ */
+const SCHEDULED: PublicRelease[] = [
+  // 4.0 (author: «publicala el 30 pero que se abra el 1 de enero a las 10»): the Inazuma Rogue event (ROGUE_EVENT.opensAt)
+  {
+    from: '2027-01-01T10:00:00+01:00', version: '4.0', date: '2027-01-01',
+    title: tr("InaZurvivors 4.0 — InaZurvivors x Inazuma Rogue"),
+    tagline: tr("Se abre el 1 de enero a las 10:00 (hora de España)"),
+    image: 'art/rogue/banner.webp',
+    intro: tr("La colaboración con Inazuma Rogue llega con su propia historia, y podrás vincular tus cuentas de los dos juegos. El evento dura hasta el 15 de enero y sus textos están en español."),
+    features: [
+      { icon: '🧟', title: tr("Una historia de 25 partidas"), text: tr("Han pasado cinco meses desde el incidente del Mundial. Reúne a los supervivientes y recupera a tus cinco compañeros infectados.") },
+      { icon: '🔗', title: tr("Vincula los dos juegos"), text: tr("Une una sola vez tu cuenta de InaZurvivors y la de Inazuma Rogue desde el evento. Al terminar la historia, Shaxel te esperará en Inazuma Rogue.") },
+      { icon: '🐉', title: tr("Rugares, Mixi Max nuevo"), text: tr("Ryugel y Gandares en un solo delantero Mítico. Solo se consigue ganando la Cadena de InaZurvivors en Inazuma Rogue con las cuentas vinculadas.") },
+    ],
+    start: [],
+  },
+];
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
-const ALL_RELEASES: PublicRelease[] = [
+const PAST_RELEASES: PublicRelease[] = [
   // 3.92: fixes from the Discord reports (shop renewal, zoom)
   {
     version: '3.92', date: '2026-12-29',
@@ -1163,6 +1184,7 @@ const ALL_RELEASES: PublicRelease[] = [
     start: [tr('Entra con Google o juega como invitado'), tr('Crea tu perfil'), tr('Elige tu club favorito'), tr('Consigue tus 5 primeros futbolistas'), tr('Prepara tu plantilla'), tr('Sobrevive, recluta y mejora tus técnicas')],
   },
 ];
+const ALL_RELEASES = SCHEDULED.concat(PAST_RELEASES);
 /** the versions already out (read once when the game loads: whoever is in at 12:00 sees the 3.0 when they reload) */
 export const PUBLIC_RELEASES = ALL_RELEASES.filter((r) => !r.from || Date.now() >= Date.parse(r.from));
 /** a version announced but not out yet (the 3.0 presentation, in its «Próximamente» form) */

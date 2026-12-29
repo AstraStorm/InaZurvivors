@@ -8,7 +8,7 @@ import { tr } from '../i18n/i18n';
 import type { Rarity } from '../data/manifest';
 import type { SaveData } from './save';
 
-export type SkinRarity = Exclude<Rarity, 'alius'>;
+export type SkinRarity = Exclude<Rarity, 'alius' | 'superviviente' | 'zombi'>;
 /** the shop's slide in the menu's carousel stays until then */
 export const SKINS_SLIDE_END = '2027-01-15T00:00:00+01:00';
 export const TICKET_PRICE = 100000;

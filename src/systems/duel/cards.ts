@@ -40,7 +40,7 @@ export type Fx = { min?: 1 | 2 | 3 } & (
 export interface CardSpec { tech: string; kind: CardKind; fx: Fx[]; mult?: [number, number, number] }
 export interface UltiSpec { tech: string; area?: boolean; mult: number; fx: Fx[] }
 export type DuelGroup = 'Inazuma Japan' | 'Royal Academy' | 'Alius y Zeus' | 'Selecciones' | 'Raimon GO' | 'Protocolo Omega'
-  | 'Héroes de la historia' | 'Zero y Zan' | 'Ares y Orion' | 'Comunidad';
+  | 'Héroes de la historia' | 'Zero y Zan' | 'Ares y Orion' | 'Inazuma Rogue' | 'Comunidad';
 export interface DuelPlayer { id: number; group: DuelGroup; cards: [CardSpec, CardSpec]; ulti: UltiSpec; mixiMax?: boolean; family?: number }
 
 /**
@@ -66,7 +66,11 @@ export type Passive =
   | { do: 'ultiStatus'; s: StatusId } // his ulti also leaves this status on what it hits
   | { do: 'statusImmune'; s: StatusId } | { do: 'cleanseTurn' } | { do: 'doubleStatus' } // a status he never takes / shaken off every turn / his last a turn more
   | { do: 'critSteal'; n: number } | { do: 'everyThird' } // his criticals steal orbs / every third card of his is a sure critical
-  | { do: 'lastStand' } | { do: 'rankStart' }; // once a match a blow leaves him at 1 PV / every turn one of his cards climbs a rank
+  | { do: 'lastStand' } | { do: 'rankStart' } // once a match a blow leaves him at 1 PV / every turn one of his cards climbs a rank
+  // evento Inazuma Rogue: la transformación de Igno y Volt (game/rogueForm.ts en las partidas): cada `cards` cartas suyas se
+  // transforma `turns` turnos de su equipo. Igno (El Albor): ATQ +30 % y sus cartas de daño queman. Volt (Corriente
+  // Esmeralda): +1 orbe cada turno y sus golpes a un rival saltan en rayo a otro (40 % del daño, electrizado)
+  | { do: 'awaken'; form: 'igno' | 'volt'; cards: number; turns: number };
 export const DUEL_PASSIVE: Record<number, Passive[]> = {
   1: [{ do: 'lastStand' }, { do: 'teamDef', pct: 5 }], // Mark: the captain never gives up, and covers them all
   10: [{ do: 'firstCard', pct: 25 }, { do: 'ultiStatus', s: 'quemadura' }], // Axel: opens the scoring; Tormenta de fuego burns
@@ -140,6 +144,9 @@ export const DUEL_PASSIVE: Record<number, Passive[]> = {
   1406: [{ do: 'firstCard', pct: 20 }, { do: 'critDmg', pct: 20 }], // Xene: the captain of Génesis
   1405: [{ do: 'execute', pct: 20, below: 40 }, { do: 'crit', pct: 8 }], // Bellatrix
   1396: [{ do: 'thorns', pct: 10 }, { do: 'teamDef', pct: 5 }], // Nero: the dimensional wall
+  // colaboración Inazuma Rogue: su transformación (cada 4 cartas suyas, 2 turnos)
+  970010: [{ do: 'awaken', form: 'igno', cards: 4, turns: 2 }], // Igno: El Albor
+  970011: [{ do: 'awaken', form: 'volt', cards: 4, turns: 2 }], // Volt: Corriente Esmeralda
   990900: [{ do: 'turnGauge', n: 1 }, { do: 'teamDef', pct: 4 }], // Discord: keeps the whole team connected, every turn
 };
 /** a footballer's passive parts (empty: none) */
@@ -315,7 +322,17 @@ export const DUEL_PLAYERS: DuelPlayer[] = [
   P(1384, 'Alius y Zeus', c('Agujero de gusano', 'postura', { do: 'block', who: 'ally', n: [1, 1, 2], gaugeSelf: 1 }),
     c('Gravitación', 'debilitar', { do: 'debuff', stat: 'atk', pct: 15 }, { do: 'status', s: 'aturdido', min: 2 }),
     u('Destrozataladros', 0, { do: 'shield', who: 'all', pct: [30, 30, 30] }, { do: 'block', who: 'team', n: [2, 2, 2], rankDownAttacker: true })),
+  // colaboración Inazuma Rogue (autor): Igno y Volt con sus técnicas de su juego; se transforman como en las partidas
+  // (pasiva awaken). Solo los juega quien los tenga: la CPU no los saca de rivales (DUEL_GIFT_ONLY)
+  P(970010, 'Inazuma Rogue', c('Disparo Brasas', 'ataque', { do: 'status', s: 'quemadura', min: 2 }, { do: 'bonusIf', cond: 'targetBurned', pct: 30, min: 3 }),
+    c('Tornado Carmesí', 'postura', { do: 'dodge', n: [1, 1, 2] }, { do: 'reflect', pct: 20, burn: true, min: 3 }),
+    u('Disparo del Amanecer', 5, { do: 'alwaysAdvantage' })), // la luz ignora los elementos: siempre con ventaja
+  P(970011, 'Inazuma Rogue', c('Rayo Óptico', 'ataque', { do: 'status', s: 'electrizado', min: 2 }, { do: 'pierce', pct: 20, min: 3 }),
+    c('Ala Crepuscular', 'postura', { do: 'dodge', n: [1, 1, 2], gaugeSelf: 1 }),
+    ua('Tormenta eléctrica', 3, { do: 'status', s: 'electrizado', sure: true })),
 ];
+/** Igno y Volt: se regalan con un código; la CPU no los pone de rivales (solo juegan si son tuyos) */
+export const DUEL_GIFT_ONLY = new Set([970010, 970011]);
 /** rivals of the story only (not in your teams, the tier list or the balance): Génesis as it was (author: «en la
  *  temporada 2, en el Génesis han de estar Xene, Bellatrix y Nero»), with kits of their own techniques in the game */
 export const DUEL_STORY_ONLY: DuelPlayer[] = [
@@ -385,6 +402,10 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
  *  the passives remade (each his own, none tied to team mates); 2026-12-17 with the 15 new ones (3 rounds of 1500, the
  *  last outliers by hand) */
 export const DUEL_TUNE: Record<number, number> = {1: 1.541, 2: 1.221, 3: 2.117, 10: 0.609, 20: 2.2, 29: 1.723, 30: 1.582, 157: 0.748, 1024: 1.948, 1370: 0.82, 1371: 0.517, 1382: 1.021, 1384: 1.108, 1513: 1.135, 1532: 0.899, 1541: 0.95, 1542: 0.727, 1548: 2.2, 1567: 0.902, 100234: 0.883, 100242: 0.554, 100303: 0.95, 100382: 0.769, 100405: 2.2, 100427: 1.232, 100475: 0.63, 100487: 1.192, 100519: 1.05, 100538: 1.826, 100562: 0.816, 100580: 0.905, 100728: 1.206, 100739: 0.788, 100773: 0.517, 100797: 1.823, 100905: 1.195, 100907: 0.672, 100944: 0.747, 100952: 0.451, 100979: 0.662, 101004: 0.501, 101308: 1.462, 101488: 0.991, 101504: 0.93, 101505: 0.882, 101520: 0.603, 101572: 1.168, 101719: 0.964, 101722: 0.643, 101775: 0.898, 101791: 0.721, 101838: 1.114, 101855: 0.946, 101871: 1.067, 101894: 1.144, 102014: 0.75, 102015: 1.182, 102025: 0.846, 102185: 2.2, 102307: 0.776, 900700: 0.974, 900701: 0.839, 900703: 0.62, 900705: 0.833, 900710: 1.0, 900711: 0.835, 900713: 1.216, 990900: 0.55}; // 3.3 Discord: by hand from quick CPU «difícil» runs (69 % → 56 %)
+// Igno y Volt (colaboración Inazuma Rogue): no los mueve tools/duel_balance.ts (no están en el manifest); ajustados a mano con
+// una simulación CPU contra CPU (equipos al azar, nivel difícil) hacia el 50 % de victorias
+DUEL_TUNE[970010] = 0.72;
+DUEL_TUNE[970011] = 1.21;
 export function duelStats(p: { id?: number; rarity: Rarity; position: string; stats: Record<string, number>; techniques: { type: string; power?: number }[] }): DuelStats {
   // the balance multiplier works in full on ATQ and DEF and half on PV: weak kits were made up for with huge PV bars
   // (author: «no sé por qué King tiene tanta vida»: 3697 PV, after a ×1.58)

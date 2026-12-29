@@ -156,6 +156,9 @@ function passivePart(p: Passive): string {
     case 'everyThird': return tr('Cada tercera carta que usa es un crítico seguro.');
     case 'lastStand': return tr('Una vez por partido, aguanta con 1 PV un golpe que lo dejaría K.O.');
     case 'rankStart': return tr('Al empezar cada turno tuyo, sube de rango una de sus cartas.');
+    case 'awaken': return p.form === 'igno'
+      ? tr('El Albor: cada {c} cartas suyas se transforma {t} turnos: ATQ +30 % y sus cartas de daño queman.', { c: p.cards, t: p.turns })
+      : tr('Corriente Esmeralda: cada {c} cartas suyas se transforma {t} turnos: +1 orbe por turno y sus golpes saltan en rayo a otro rival (40 % del daño, electrizado).', { c: p.cards, t: p.turns });
   }
 }
 /** a footballer's passive, in words (empty: none) */

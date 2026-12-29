@@ -3,7 +3,9 @@
  * score: mode, harmony, tempo and motif differ per track, so it is the same piece every time it plays.
  */
 import { tr } from '../i18n/i18n';
-export type MusicContext = 'menu' | 'map' | 'gacha' | 'collection' | 'run' | 'run2' | 'boss' | 'duel' | 'duelmenu';
+export type MusicContext = 'menu' | 'map' | 'gacha' | 'collection' | 'run' | 'run2' | 'boss' | 'duel' | 'duelmenu'
+  // evento Inazuma Rogue: música de escena por ambiente (data/rogue.ts ROGUE_MOODS)
+  | 'rogue-calma' | 'rogue-triste' | 'rogue-misterio' | 'rogue-tension' | 'rogue-accion' | 'rogue-esperanza' | 'rogue-fiesta';
 export type Part = 'lead' | 'harmony' | 'bass' | 'kick' | 'snare' | 'hat';
 export interface NoteEvent { step: number; len: number; part: Part; freq: number }
 
@@ -37,7 +39,7 @@ export const COMPOSITIONS: Composition[] = [
   C('mesa', 'Mesa de duelo', 112, 60, DORIAN, [0, 3, 5, 4], 151, 'square', 1),
 ];
 
-export const PLAYLISTS: Record<MusicContext, string[]> = {
+export const PLAYLISTS: Partial<Record<MusicContext, string[]>> = {
   menu: ['saque', 'vestuario'], map: ['pizarra'], gacha: ['capsulas'], collection: ['album'],
   run: ['banda', 'contra', 'tiki'], run2: ['remontada', 'prorroga'], boss: ['rival', 'penaltis'], duel: ['duelo'], duelmenu: ['mesa'],
 };

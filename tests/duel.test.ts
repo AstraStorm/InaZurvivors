@@ -3,22 +3,25 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DUEL_BY_ID, DUEL_COMBOS, DUEL_PLAYERS, DUEL_STORY_ONLY, duelStats } from '../src/systems/duel/cards';
 import { KESHINS } from '../src/systems/keshin';
+import { addRogueRoster } from '../src/systems/rogue';
 
 const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'public', 'generated', 'manifest.json'), 'utf-8')) as {
   roster: { id: number; name: string; rarity: string; position: string; exclusive?: string; stats: Record<string, number>; techniques: { name: string; type: string; power?: number }[] }[];
 };
+// Igno y Volt (colaboración Inazuma Rogue) se añaden al roster al cargar el juego, no están en el manifest
+addRogueRoster(manifest as never);
 const byId = new Map(manifest.roster.map((p) => [p.id, p]));
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9áéíóúüñ]/g, '');
 
-describe('Modo Duelo: the 67 footballers', () => {
-  it('67 different, Legendario or higher, none exclusive to an event but Navidad y Reyes (author, 2026-12-17)', () => {
-    expect(DUEL_PLAYERS).toHaveLength(67);
-    expect(new Set(DUEL_PLAYERS.map((p) => p.id)).size).toBe(67);
+describe('Modo Duelo: the 69 footballers', () => {
+  it('69 different, Legendario or higher, none exclusive to an event but Navidad y Reyes and the two of Inazuma Rogue', () => {
+    expect(DUEL_PLAYERS).toHaveLength(69);
+    expect(new Set(DUEL_PLAYERS.map((p) => p.id)).size).toBe(69);
     for (const d of DUEL_PLAYERS) {
-      const p = byId.get(d.id);
+      const p = byId.get(d.id) as { name: string; rarity: string; exclusive?: string; baseRarity?: string } | undefined;
       expect(p, String(d.id)).toBeTruthy();
-      expect(['legendario', 'mitico', 'leyenda'], p!.name).toContain(p!.rarity);
-      if (p!.exclusive) expect(['navidad', 'reyes'], p!.name).toContain(p!.exclusive);
+      expect(['legendario', 'mitico', 'leyenda'], p!.name).toContain(p!.exclusive === 'rogue' ? p!.baseRarity : p!.rarity);
+      if (p!.exclusive) expect(['navidad', 'reyes', 'rogue'], p!.name).toContain(p!.exclusive);
     }
   });
   it('every card is a technique that footballer really has (the story-only rivals too), or his Espíritu Guerrero\'s', () => {

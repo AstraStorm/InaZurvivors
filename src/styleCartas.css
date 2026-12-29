@@ -42,3 +42,7 @@ body.reduced-motion .cbx .cbx-crest { animation: none !important; }
 .cbx-bluelock { --cbt: #8af0ff; --cbf: #040c26; --cbc: #2ad8ff; --cbm: url(/art/cartas/bluelock-marco.webp); --cbe: url(/art/cartas/bluelock-emblema.webp); --cbb: url(/art/cartas/bluelock-fondo.webp); }
 .cbx-sendokai { --cbt: #ffd9a0; --cbf: #141c2c; --cbc: #ff8a1e; --cbm: url(/art/cartas/sendokai-marco.webp); --cbe: url(/art/cartas/sendokai-emblema.webp); --cbb: url(/art/cartas/sendokai-fondo.webp); }
 .cbx-leonida { --cbt: #ffd8f0; --cbf: #220c38; --cbc: #ff5ab0; --cbm: url(/art/cartas/leonida-marco.webp); --cbe: url(/art/cartas/leonida-emblema.webp); --cbb: url(/art/cartas/leonida-fondo.webp); }
+.cbx-supervivientes { --cbt: #ffd84a; --cbf: #1a1512; --cbc: #ffc81e; --cbm: url(/art/cartas/supervivientes-marco.webp); --cbe: url(/art/cartas/supervivientes-emblema.webp); --cbb: url(/art/cartas/supervivientes-fondo.webp); }
+.cbx-infectados { --cbt: #c8ff7a; --cbf: #0c120a; --cbc: #8ee02a; --cbm: url(/art/cartas/infectados-marco.webp); --cbe: url(/art/cartas/infectados-emblema.webp); --cbb: url(/art/cartas/infectados-fondo.webp); }
+.cbx-igno { --cbt: #ffe06a; --cbf: #1c0806; --cbc: #ff8a24; --cbm: url(/art/cartas/igno-marco.webp); --cbe: url(/art/cartas/igno-emblema.webp); --cbb: url(/art/cartas/igno-fondo.webp); }
+.cbx-volt { --cbt: #c8ffe6; --cbf: #04141a; --cbc: #3effa0; --cbm: url(/art/cartas/volt-marco.webp); --cbe: url(/art/cartas/volt-emblema.webp); --cbb: url(/art/cartas/volt-fondo.webp); }

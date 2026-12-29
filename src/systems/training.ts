@@ -19,7 +19,7 @@ export const STAT_KEYS = ['kick', 'control', 'guard', 'body', 'speed', 'guts', '
 export type StatKey = (typeof STAT_KEYS)[number];
 /** centre of the band of means of each rarity; a footballer lands within ±BAND of it */
 // Fix 1.31 (author's request): Legendarios in the 80s, Míticos around 90; the band narrows to ±2 so rarities still never overlap
-export const RARITY_STAT_MEAN: Record<Rarity, number> = { comun: 50, raro: 59, epico: 70, legendario: 83, mitico: 89, leyenda: 98, alius: 98 };
+export const RARITY_STAT_MEAN: Record<Rarity, number> = { comun: 50, raro: 59, epico: 70, legendario: 83, mitico: 89, leyenda: 98, alius: 98, superviviente: 83, zombi: 83 };
 export const BAND = 2;
 export const TRAIN_MAX = 20;
 export const STAT_MAX = 99;
@@ -82,6 +82,7 @@ export function baseStats(save: SaveData, p: StatEntry, effective: Rarity, hero:
   const o = save.owned[String(p.id)];
   // 3.0: an Alius (rarity Alius) is built at his original's rarity, with the original's ascension (his record mirrors it)
   const own = p.baseRarity ?? p.rarity;
+  if (effective === 'superviviente' || effective === 'zombi') effective = own; // evento Inazuma Rogue: la de su original
   if (effective === 'alius') effective = o?.ascMitico && RARITY_ORDER.indexOf(o.ascRarity ?? 'mitico') >= RARITY_ORDER.indexOf(own) ? o.ascRarity ?? 'mitico' : own;
   const sameRarityAscended = !!o?.ascMitico && effective === own;
   // Fix 1.31: each hero star adds 1 to every stat

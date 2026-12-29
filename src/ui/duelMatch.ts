@@ -1148,7 +1148,7 @@ export function openDuelMatch(host: DuelHost, setup: DuelSetup) {
       }
       case 'passive': {
         // a passive that triggers: his last stand (1 PV), his second wind, his rage for a fallen mate
-        float(ev.uid, ev.what === 'lastStand' ? tr('¡Aguanta!') : ev.what === 'secondWind' ? tr('¡Segundo aliento!') : tr('¡Furia!'), 'mod up');
+        float(ev.uid, ev.what === 'lastStand' ? tr('¡Aguanta!') : ev.what === 'secondWind' ? tr('¡Segundo aliento!') : ev.what === 'awaken' ? tr('¡Transformación!') : tr('¡Furia!'), 'mod up');
         const el = unitEl(ev.uid);
         if (el) { pulse(el, 'buffed', 800); particles(ev.uid, 'star', '#ffd76a', 18); }
         sfx('levelup', 1.2);

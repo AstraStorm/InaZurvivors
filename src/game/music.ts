@@ -78,7 +78,7 @@ function start(c: MusicContext) {
     const id = keep ?? nextTrack(pool, lastId, Math.random);
     if (id) { lastId = id; contextTrack[c] = id; playLocal(tracks.get(id)!, c); return; }
   }
-  const id = nextTrack(PLAYLISTS[c], lastId, Math.random);
+  const id = nextTrack(PLAYLISTS[c] ?? PLAYLISTS.menu ?? [], lastId, Math.random); // contextos sin composición propia (evento): las del menú
   if (id) { lastId = id; playComposition(COMPOSITIONS.find((x) => x.id === id)!, c); }
 }
 

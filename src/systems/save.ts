@@ -90,6 +90,8 @@ export interface SaveData {
   awakenEv30?: { wins: number; done?: boolean };
   /** 3.0: the Reto de la Piedra Alius (aliusEvent.ts): arenas won on rank A+ while it is open, and whether its stones were paid */
   aliusEv?: { id: string; wins: number; done?: boolean };
+  /** evento «InaZurvivors × Inazuma Rogue» (rogue.ts): campaña, registro de recursos y compras */
+  rogue?: import('./rogue').RogueSave;
   awakenSeen?: boolean;
   /** supportVote.ts: the celebration's Moneda de Despertar was given, its notice seen, and the 3 footballers voted */
   supportGift?: boolean;

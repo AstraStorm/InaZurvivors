@@ -40,6 +40,8 @@ export interface Unit {
   /** his passive's state (cards.ts DUEL_PASSIVE): last stand spent, second wind spent, ATK stacks from his cards, rage
    *  stacks from fallen mates, cards he has used */
   stood?: boolean; winded?: boolean; pstack?: number; rage?: number; uses?: number;
+  /** Igno y Volt: cartas cargadas hacia la transformación y turnos de su equipo que le quedan transformado */
+  charge?: number; awake?: number;
   /** the element of each of his techniques (UnitCfg.techEl) */
   techEl?: Record<string, Element>;
 }
@@ -64,7 +66,7 @@ export type Ev =
    *  nothing looked like a bug, author «pongo la mano mágica y la atraviesan») */
   | { t: 'pierce'; to: number }
   /** a passive that shows (cards.ts DUEL_PASSIVE): the last stand that kept him up */
-  | { t: 'passive'; uid: number; what: 'lastStand' | 'secondWind' | 'rage' }
+  | { t: 'passive'; uid: number; what: 'lastStand' | 'secondWind' | 'rage' | 'awaken' }
   | { t: 'heal'; to: number; hp: number } | { t: 'shield'; to: number; amount: number } | { t: 'status'; to: number; s: StatusId; turns: number }
   | { t: 'resist'; to: number; s: StatusId } | { t: 'dispel'; to: number } | { t: 'ko'; uid: number } | { t: 'enter'; uid: number; slot: number }
   | { t: 'ulti'; uid: number } | { t: 'cards'; side: Side; what: string } | { t: 'win'; side: Side };
@@ -163,6 +165,7 @@ function atkOf(s: DuelState, u: Unit): number {
   const st = passive(u.pid, 'stackAtk'), rg = passive(u.pid, 'allyKoRage');
   if (st && u.pstack) k *= 1 + (st.pct * u.pstack) / 100;
   if (rg && u.rage) k *= 1 + (rg.pct * u.rage) / 100;
+  if (u.awake && passive(u.pid, 'awaken')?.form === 'igno') k *= 1.3; // El Albor
   return u.base.atk * k;
 }
 function defOf(s: DuelState, u: Unit): number {
@@ -207,6 +210,7 @@ export function startTurn(s: DuelState, first = false) {
     if (th && !u.noHeal && u.hp < u.maxHp) { const hp = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * th.pct / 100)); u.hp += hp; s.log.push({ t: 'heal', to: u.uid, hp }); }
     if (sh) { const amt = Math.round(u.maxHp * sh.pct / 100); u.shield = ss.boss ? Math.min(u.shield + amt, Math.round(u.maxHp * ss.boss.shieldCap)) : u.shield + amt; s.log.push({ t: 'shield', to: u.uid, amount: amt }); }
     if (tg) gauge(u, tg.n);
+    if (!bench && u.awake && passive(u.pid, 'awaken')?.form === 'volt') gauge(u, 1); // Corriente Esmeralda: sus técnicas cargan antes
   }
   deal(s, ss);
   for (const u of onPitch(ss)) {
@@ -227,6 +231,7 @@ export function startTurn(s: DuelState, first = false) {
 export function endTurn(s: DuelState) {
   if (s.winner >= 0) return;
   const ss = s.sides[s.active];
+  for (const u of standing(ss)) if (u.awake) u.awake--; // Igno y Volt: la transformación se gasta con los turnos de su equipo
   for (const u of standing(ss)) for (const k of ['aturdido', 'electrizado'] as StatusId[]) if (u.status[k]) { u.status[k]!--; if (!u.status[k]) delete u.status[k]; }
   ss.hand = ss.hand.filter((c) => !c.decoy).map((c) => ({ ...c, sealed: false }));
   s.active = foe(s.active);
@@ -453,6 +458,11 @@ function play(s: DuelState, ss: SideState, card: Card, target: number | undefine
       if (t) {
         const h = get(c, 'hits')[0];
         for (let k = 0; k < (h?.n ?? 1); k++) if (t.slot >= 0) hit(c, attacker, t, h ? (mult || 1) * h.each : mult);
+        // Volt transformado: el golpe salta en rayo a otro rival (40 % del daño) y lo electriza
+        if (u.awake && passive(u.pid, 'awaken')?.form === 'volt' && card.idx !== 'c') {
+          const o = pick(s, onPitch(s.sides[foe(u.side)]).filter((x) => x !== t));
+          if (o) { hit(c, attacker, o, (mult || 1) * 0.4); if (o.slot >= 0) giveStatus(c, o, 'electrizado', undefined, true); }
+        }
       }
     }
   }
@@ -516,6 +526,13 @@ function play(s: DuelState, ss: SideState, card: Card, target: number | undefine
   if (us && mult > 0) for (const t of spec.area ? onPitch(s.sides[foe(u.side)]) : [aim(s, u, target, has(c, 'ignoreTaunt'))].filter(Boolean) as Unit[]) giveStatus(c, t, us.s, undefined, true);
   const sa = passive(u.pid, 'stackAtk');
   if (sa) u.pstack = Math.min(sa.max, (u.pstack ?? 0) + 1);
+  // Igno y Volt: Igno transformado quema lo que golpea; cada carta suya carga la transformación
+  const aw = passive(u.pid, 'awaken');
+  if (aw?.form === 'igno' && u.awake && mult > 0 && card.idx !== 'c') for (const t of spec.area ? onPitch(s.sides[foe(u.side)]) : [aim(s, u, target, has(c, 'ignoreTaunt'))].filter(Boolean) as Unit[]) giveStatus(c, t, 'quemadura', undefined, true);
+  if (aw && !u.awake && card.idx !== 'c' && (u.charge = (u.charge ?? 0) + 1) >= aw.cards) {
+    u.charge = 0; u.awake = aw.turns + 1; // +1: el turno en que se transforma no cuenta
+    s.log.push({ t: 'passive', uid: u.uid, what: 'awaken' });
+  }
   if (c.kos && has(c, 'actionOnKo')) ss.actions++;
   // statuses that come with a damaging card land on what it hit (aim() again: the first living target)
   if (mult > 0) for (const f of get(c, 'status')) {

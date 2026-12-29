@@ -15,6 +15,16 @@ export function directionFromVector(dx: number, dy: number, fallback = 4): numbe
   return ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
 }
 
+/** (autor, 2026-12-22: «todos se mueven mal») los minisprites de Inazuma Rogue corren con un ciclo seguido de cuatro
+ *  fotogramas (20-23, 24-27…), no con el del juego (21, 20, 21, parado, 22, 23, 22, parado): mismo ritmo, sin el parado */
+export function ownRunAnim(a: RigAnimation): RigAnimation {
+  if (a.index < 8 || a.index > 15) return a;
+  const cells = [...new Set(a.frames.map((f) => f.h).filter((h): h is number => h !== null && h >= 20))].sort((x, y) => x - y);
+  if (cells.length !== 4) return a;
+  const d = a.frames.reduce((n, f) => n + f.d, 0) / 4;
+  return { ...a, frames: cells.map((c) => ({ ...a.frames[0], b: c, h: c, d })) };
+}
+
 export const animIndex = (dir: number, moving: boolean) => (moving ? 8 : 0) + dir;
 
 /** Frame of an animation at a given time (loops). */

@@ -5,7 +5,7 @@
  */
 import Phaser from 'phaser';
 import type { BodyInfo, RigAnimation, RosterEntry } from '../data/manifest';
-import { animIndex, directionFromVector, flipsFor, frameAt } from './rig';
+import { animIndex, directionFromVector, flipsFor, frameAt, ownRunAnim } from './rig';
 import { crownOf } from './winterArena';
 
 /** 3.9: the skin each footballer wears (systems/skins.ts): its head sheet has its own key, so taking it off needs no reload */
@@ -29,7 +29,7 @@ export class Footballer {
   pace = 1;
 
   constructor(scene: Phaser.Scene, public readonly entry: RosterEntry, bodyInfo: BodyInfo, x: number, y: number, bodyTexture = bodyKey(entry.body)) {
-    this.anims = new Map(bodyInfo.rig.animations.map((a) => [a.index, a]));
+    this.anims = new Map(bodyInfo.rig.animations.map((a) => [a.index, entry.ownRun ? ownRunAnim(a) : a]));
     this.body = scene.add.sprite(0, 0, bodyTexture, 0)
       .setOrigin(bodyInfo.originX / bodyInfo.frameW, bodyInfo.originY / bodyInfo.frameH);
     this.head = scene.add.sprite(0, 0, headKey(entry.id), 0)

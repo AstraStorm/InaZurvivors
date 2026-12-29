@@ -1058,7 +1058,7 @@ export function fenrirCharge(scene: S, who: P[], x: number, y: number, lv: numbe
 }
 
 // solos added in this batch
-export type Solo189 = 'tigre' | 'fenix' | 'fenixoscuro' | 'rizo' | 'ciclon';
+export type Solo189 = 'tigre' | 'fenix' | 'fenixoscuro' | 'rizo' | 'ciclon' | 'eden';
 export function solo189Of(name: string): Solo189 | null {
   const n = name.trim();
   if (/^remate del tigre$|tiger ?drive/i.test(n)) return 'tigre';
@@ -1066,18 +1066,21 @@ export function solo189Of(name: string): Solo189 | null {
   if (/cicl[oó]n blanco|hurac[aá]n blanco|white hurricane/i.test(n)) return 'ciclon';
   if (/^f[eé]nix oscuro$|dark ?phoenix/i.test(n)) return 'fenixoscuro';
   if (/^f[eé]nix$/i.test(n)) return 'fenix';
+  if (/^grito del ed[eé]n$/i.test(n)) return 'eden'; // Rugares: the brothers' combination, by himself
   return null;
 }
 export function solo189Charge(scene: S, k: Solo189, x: number, y: number, lv: number, ms: number) {
   if (k === 'tigre') tigerCharge(scene, x, y, lv, ms);
   else if (k === 'rizo') dragonBlasterCharge(scene, x, y, lv, ms);
   else if (k === 'ciclon') whiteHurricaneCharge(scene, x, y, lv, ms);
+  else if (k === 'eden') edenCharge(scene, [], x, y, lv, ms);
   else phoenixCharge(scene, x, y, lv, ms, k === 'fenixoscuro');
 }
 export function solo189Shot(scene: S, k: Solo189, ball: Img, lv: number) {
   if (k === 'tigre') tigerShot(scene, ball, lv);
   else if (k === 'rizo') dragonBlasterShot(scene, ball, lv);
   else if (k === 'ciclon') whiteHurricaneShot(scene, ball, lv);
+  else if (k === 'eden') edenShot(scene, ball, lv);
   else phoenixShot(scene, ball, lv, k === 'fenixoscuro');
 }
 

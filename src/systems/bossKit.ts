@@ -36,6 +36,8 @@ const BY_ELEMENT: Record<string, Pick<BossKit, 'phases' | 'color'>> = {
   'Montaña': { color: 0xe0a860, phases: [['onda'], ['onda', 'carga'], ['onda', 'carga', 'majin']] },
 };
 
+/** evento Inazuma Rogue: registra los kits de sus jefes (por el nombre de la unidad que hace de jefe) */
+export function registerBossKit(name: string, kit: BossKit) { KITS[name] = kit; }
 export const bossKit = (name: string, element?: string | null): BossKit => KITS[name] ?? {
   title: 'Jefe', tempo: [4.2, 3.4, 2.8], names: {},
   ...(BY_ELEMENT[element ?? ''] ?? { color: 0xff5050, phases: [['radial'], ['radial', 'carga'], ['radial', 'carga', 'lluvia']] }),

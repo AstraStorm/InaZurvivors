@@ -41,6 +41,9 @@ import { chaosMeteorCharge, chaosMeteorShot, fireStormCharge, fireStormShot, ele
 import { crossfireCharge, crossfireShot } from './fxCross';
 import { cullOffscreen, type CullStats } from './cull';
 import { corrienteNegra, corteVolcanico, isCorrienteNegra, isCorteVolcanico } from './fxJaden';
+import { goldenFx, preloadRogueFx, rogueCharge, rogueDribble, rogueShot, rogueTechOf } from './fxRogue';
+import { preloadForms, RogueFormEngine } from './rogueForm';
+import { preloadObjective, RogueObjectiveEngine, type ObjectiveHud, type RogueObjectiveCfg } from './rogueObjective';
 import { coachFormationOn, type CoachRun } from '../data/coaches';
 import { COOP_HOST_ALTARS, CoopSession, type CoopPort, type CoopRun, type DropMsg, type FxMsg, type SpawnMsg, type TeleMsg } from './coopArena';
 import { dribbleOf, frenteCharge, frenteShot, gungnirCharge, gungnirShot, movieCharge, movieDribble, movieOf, movieShot, rupturaCharge, rupturaShot, superrayoCharge, superrayoShot, zeroCharge, zeroShot } from './fxMovie';
@@ -117,7 +120,9 @@ export interface HudTech { name: string; type: Technique['type']; level: number;
 export interface HudMember { id: number; techs: (HudTech | null)[]; /** v1.5 */ aura?: { id: number; name: string } | null }
 export interface HudState {
   hp: number; maxHp: number; xp: number; xpNext: number; level: number; timeSec: number; durationSec: number;
-  kills: number; team: HudMember[]; boss: { name: string; hp: number; maxHp: number; title: string; phase: number; rival: boolean } | null;
+  kills: number; team: HudMember[]; boss: { name: string; hp: number; maxHp: number; title: string; phase: number; rival: boolean; /** evento Inazuma Rogue: la armadura de Bobby (0..1) */ armor?: number | null } | null;
+  /** evento Inazuma Rogue: el objetivo de la partida (rogueObjective.ts) */
+  rogueObj?: ObjectiveHud | null;
   rerolls: number; formation: FormationId; formationChangedAt: number; hurtAt: number; healAt?: number; now: number;
   buffs: { id: BuffId; left: number; total: number; label?: string }[];
   /** 3.0: the Piedra Alius team states (Resonancia, barrier, protections, charges) */
@@ -147,7 +152,7 @@ export interface HudState {
 }
 
 /** Point of interest on the pitch, for the minimap and the arrows at the edge of the screen. */
-export interface Poi { kind: 'evento' | 'jefe' | 'minijefe' | 'objeto' | 'companero'; icon: string; color: number; x: number; y: number; label: string; priority: number }
+export interface Poi { kind: 'evento' | 'jefe' | 'minijefe' | 'objeto' | 'companero' | 'objetivo'; icon: string; color: number; x: number; y: number; label: string; priority: number }
 export interface MarkerState {
   pois: Poi[]; player: { x: number; y: number }; world: { w: number; h: number };
   view: { x: number; y: number; w: number; h: number; zoom: number; screenW: number; screenH: number };
@@ -185,9 +190,21 @@ export interface ArenaHooks {
   dismiss?(ids: number[]): Promise<number | null>;
 }
 
+export interface RogueArena {
+  zombies: { kind: string; hp: number; speed: number; scale: number; tint: number; weight: number; from: number }[];
+  /** multiplicador de densidad por segundo de partida [[segundo, ×], ...] */
+  density: [number, number][];
+  /** vida del jefe (en lugar del ×32 normal) y su tinte de infectado */
+  bossHp: number; bossTint: number;
+  /** el objetivo de la partida y las mecánicas del jefe (game/rogueObjective.ts) */
+  objective?: RogueObjectiveCfg;
+}
 export interface ArenaInit {
   manifest: Manifest; map: MapInfo; team: RosterEntry[]; unlocked: RosterEntry[]; stars: Record<string, number>;
   hooks: ArenaHooks; settings: Settings; perks: PerkEffects; formation: FormationId; seed?: number;
+  /** evento Inazuma Rogue (data/rogue.ts): los rivales son zombis por tipos, la densidad sigue sus oleadas y el jefe tiene
+   *  su vida propia; ausente en el resto de partidas */
+  rogue?: RogueArena;
   /** shop state: repertoire indexes bought per player, permanent boost levels per technique id */
   shop?: { techUnlocks: Record<string, number[]>; techBoosts: Record<string, number> };
   mastery?: Record<string, number>;
@@ -397,6 +414,10 @@ export class ArenaScene extends Phaser.Scene {
   private reyes: ReyesEngine<Enemy, Member> | null = null;
   /** 3.2: Noah Froste's Ventisca del Ocaso and Pupilas de Escarcha (game/noahEngine.ts) */
   private noah: NoahEngine<Enemy, Member> | null = null;
+  /** evento Inazuma Rogue: la transformación de Igno y Volt (game/rogueForm.ts) */
+  private irForm: RogueFormEngine<Enemy, Member> | null = null;
+  /** evento Inazuma Rogue: el objetivo de la partida y las mecánicas del jefe (game/rogueObjective.ts) */
+  private rgObj: RogueObjectiveEngine<Enemy> | null = null;
   /** 3.0: what the Alius leave on the pitch every frame: under the players (auras, slows, the field) and over them (marks, orbs, shields) */
   private alGfx: { ground: Phaser.GameObjects.Graphics; top: Phaser.GameObjects.Graphics } | null = null;
   /** 3.81: the rainbow ring of the Mixi Max on the pitch (game/mixiAura.ts) */
@@ -489,6 +510,7 @@ export class ArenaScene extends Phaser.Scene {
       if (!this.textures.exists(key)) this.load.spritesheet(key, s.texture, { frameWidth: s.frameW, frameHeight: s.frameH });
     };
     if (m.bodies.field) sheet(bodyKey('field'), m.bodies.field);
+    preloadRogueFx(this, [...unlocked, ...team].map((p) => p.id)); // Igno y Volt (código promocional): sus efectos (fxRogue.ts)
     if (m.bodies.gk) sheet(bodyKey('gk'), m.bodies.gk);
     const kit = this.cfg.kit;
     if (kit && m.bodies.field) {
@@ -496,6 +518,8 @@ export class ArenaScene extends Phaser.Scene {
       if (kit.gk && m.bodies.gk) sheet(`kit:${kit.gk}`, { ...m.bodies.gk, texture: kit.gk });
     }
     for (const p of new Map([...unlocked, ...team, ...(this.cfg.auras ?? []), ...(this.cfg.coop?.partner.team ?? [])].map((x) => [x.id, x])).values()) sheet(headKey(p.id), p.head);
+    preloadForms(this, team.map((p) => p.id)); // Igno y Volt transformados (game/rogueForm.ts)
+    preloadObjective(this, this.cfg.rogue?.objective); // evento Inazuma Rogue: el aliado a proteger
     const pk = this.cfg.coop?.partner.kit; // pre-2.0: the partner's kit, for his ghosts
     if (pk && m.bodies.field) { sheet(`kit:${pk.field}`, { ...m.bodies.field, texture: pk.field }); if (pk.gk && m.bodies.gk) sheet(`kit:${pk.gk}`, { ...m.bodies.gk, texture: pk.gk }); }
     const units = new Map(m.units.map((u) => [u.id, u]));
@@ -839,6 +863,53 @@ export class ArenaScene extends Phaser.Scene {
     }, this.cfg.coach?.navidad ?? null);
     this.events.once('shutdown', () => { this.xmas?.destroy(); this.xmas = null; });
   }
+  /** Igno y Volt: la animación de su técnica (fxRogue.ts), dorada mientras están transformados */
+  private irFx(m: Member, name: string) { const f = rogueTechOf(name); return f && this.irForm?.isActive(m) ? goldenFx(f) : f; }
+  /** evento Inazuma Rogue: Igno y Volt transformados (nada si no están en el equipo); sus golpes extra pasan por hit() */
+  private setupIrForm() {
+    this.irForm?.destroy();
+    this.irForm = new RogueFormEngine<Enemy, Member>({
+      scene: this,
+      runTime: () => this.runTime,
+      enemies: () => this.enemies,
+      members: () => this.members,
+      hit: (e, dmg, kx, ky, style, by, secondary) => {
+        const prev = this.secondary, pb = this.hitBy;
+        this.secondary = secondary; this.hitBy = by;
+        try { this.hit(e, dmg, kx, ky, style); } finally { this.secondary = prev; this.hitBy = pb; }
+      },
+      label: (x, y, t, c) => this.fx.label(x, y, t, c),
+      shake: (i, ms) => this.fx.shake(i, ms),
+    });
+    this.events.once('shutdown', () => { this.irForm?.destroy(); this.irForm = null; });
+  }
+  /** evento Inazuma Rogue: proteger, mantener, escapar o despejar, y el sigilo o la armadura del jefe */
+  private setupRgObj() {
+    this.rgObj?.destroy(); this.rgObj = null;
+    const cfg = this.cfg.rogue?.objective;
+    if (!cfg) return;
+    const start = this.arena.spawnPoint();
+    this.rgObj = new RogueObjectiveEngine<Enemy>({
+      scene: this,
+      runTime: () => this.runTime,
+      durationSec: () => this.cfg.map.durationSec,
+      kills: () => this.kills,
+      captain: () => this.members[0].f,
+      start: () => start,
+      enemies: () => this.enemies,
+      boss: () => this.boss,
+      cellAround: (x, y, min, max) => this.arena.randomCellAround(x, y, min, max, this.rng),
+      walkable: (x, y, r) => this.arena.walkableAt(x, y, r),
+      win: () => this.finish(true),
+      lose: (by, attack) => { this.lastHit = { by, attack, dmg: 0, at: this.runTime }; this.finish(false); },
+      banner: (t, c) => this.banner(t, c),
+      label: (x, y, t, c) => this.fx.label(x, y, t, c),
+      ring: (x, y, r, c, ms, w) => this.fx.ring(x, y, r, c, ms, w),
+      shake: (i, ms) => this.fx.shake(i, ms),
+      heal: (f) => this.healBy(this.maxHp * f),
+    }, cfg);
+    this.events.once('shutdown', () => { this.rgObj?.destroy(); this.rgObj = null; });
+  }
   /** 3.2: Noah Froste's engine (cheap while he is not in the team); its hits go through hit() as his */
   private setupNoah() {
     this.noah?.destroy();
@@ -922,6 +993,8 @@ export class ArenaScene extends Phaser.Scene {
     this.setupXmas();
     this.setupReyes();
     this.setupNoah();
+    this.setupIrForm();
+    this.setupRgObj();
     setLowPower(false); setNatureLowPower(false); this.lowFps = 0; this.synergySeen.clear();
     this.xp = Math.floor(this.xpNext() * this.cfg.perks.startXpFrac); // «Ventaja inicial»
     this.cameras.main.setBounds(0, 0, this.arena.widthPx, this.arena.heightPx).setZoom(this.zoomFor()).setBackgroundColor(map.ambience);
@@ -1230,6 +1303,8 @@ export class ArenaScene extends Phaser.Scene {
     if (this.coop?.role === 'guest') this.updateMirrors(dt); else this.updateEnemies(dt);
     this.xmas?.tick(dt); // Temporada 2
     this.noah?.tick(dt); // 3.2: Noah Froste
+    this.irForm?.tick(dt); // Igno y Volt transformados
+    this.rgObj?.tick(dt); // evento Inazuma Rogue: el objetivo de la partida
     this.xmas?.intercept(); // Saco de Santa, before the rival balls reach the captain
     this.reyes?.tick(dt); // Navidad y Reyes (Guardia de la corona also cuts rival balls here)
     this.updateShots(dt);
@@ -1435,7 +1510,7 @@ export class ArenaScene extends Phaser.Scene {
         }
         continue;
       }
-      const mdt = dt * (this.alius?.attackSpeed(m) ?? 1); // 3.0: Lina Schiller Alius
+      const mdt = dt * (this.alius?.attackSpeed(m) ?? 1) * (this.irForm?.cdMult(m) ?? 1); // 3.0: Lina Schiller Alius; Volt transformado
       this.hitBy = m;
       m.state.slots.forEach((_, i) => this.castSlot(m, i, mdt, ox, oy));
       this.hitBy = null;
@@ -2444,7 +2519,7 @@ export class ArenaScene extends Phaser.Scene {
       const recipe = m.recipes[i];
       m.windup = { i, until: this.runTime + recipe.windupSec };
       m.f.hop(this, 5 + lv * 0.6, recipe.windupSec * 1000);
-      const esc = sceneOf(t.name), own = hasScene(this, esc); // tecScene.ts: the whole charge drawn after its scene in the anime
+      const esc = this.irFx(m, t.name) ? null : sceneOf(t.name), own = hasScene(this, esc); // Igno y Volt keep the drawings of Inazuma Rogue. tecScene.ts: the whole charge drawn after its scene in the anime
       if (own) sceneCharge(this, esc, ox, oy, lv, recipe.windupSec * 1000);
       else if (natureOf(t.name) !== 'pspace') charge(this.fx, recipe, ox, oy, lv); // the astronaut penguins need no star over them
       if (signatureOf(t.name) === 'ceniza' && !own) blackAshCharge(this, ox, oy, lv, recipe.windupSec * 1000);
@@ -2474,6 +2549,8 @@ export class ArenaScene extends Phaser.Scene {
       if (fuego === 'supremo' && !own) supremoCharge(this, ox, oy, lv, recipe.windupSec * 1000);
       else if (fuego === 'total' && !own) totalCharge(this, ox, oy, lv, recipe.windupSec * 1000);
       if (recipe.id === 'dragon' && !called && !own) dragon(this, 'rise', ox, oy, c1, c2, lv, recipe.windupSec * 1000 + 160, ox, oy, recipe.tier >= 3);
+      const irt = this.irFx(m, t.name); // Igno y Volt: sus técnicas de Inazuma Rogue (fxRogue.ts)
+      if (irt) rogueCharge(this, irt, ox, oy, lv, recipe.windupSec * 1000, m.f);
     } else if (t.type === 'regate') {
       if (!canStartGuardedMove(this.runTime, m.guardLock)) { m.cds[i] = 120; return; }
       if (m === this.members[0]) {
@@ -2486,8 +2563,9 @@ export class ArenaScene extends Phaser.Scene {
         const near0 = dr ? this.nearestEnemy(ox, oy, 160) : null;
         if (isMeteorShower(t.name)) { const near = this.nearestEnemy(ox, oy, 160); meteorShower(this, ox, oy, near ? near.pos.x : ox + 50, near ? near.pos.y - 10 : oy, lv); } // 1.83
         if (isCorrienteNegra(t.name)) { const near = this.nearestEnemy(ox, oy, 160); corrienteNegra(this, ox, oy, near ? near.pos.x : ox + 50, near ? near.pos.y - 10 : oy, lv, undefined, (cx, cy, cr) => this.waterCrash(cx, cy, cr, s.damage * 1.4, style)); }
+        { const irt = this.irFx(m, t.name); if (irt) rogueDribble(this, irt, m.f, lv); } // Igno y Volt (fxRogue.ts) // pre-2.0 (fxJaden.ts); 2.0: the crash hurts
         const foe0 = this.nearestEnemy(ox, oy, 160);
-        if (drawDribble(this, t.name, ox, oy + 8, foe0 ? foe0.pos.x : ox + 70, foe0 ? foe0.pos.y : oy + 8, lv)) { /* its own pixel art, by its name (tecDribble.ts) */ }
+        if (!this.irFx(m, t.name) && drawDribble(this, t.name, ox, oy + 8, foe0 ? foe0.pos.x : ox + 70, foe0 ? foe0.pos.y : oy + 8, lv)) { /* its own pixel art, by its name (tecDribble.ts) */ }
         else if (dr) {
           movieDribble(this, dr, ox, oy, near0 ? near0.pos.x : ox + 40, near0 ? near0.pos.y - 10 : oy, lv, 420);
           if (dr === 'hora' || dr === 'atenea') for (const e of this.enemies) if (Math.hypot(e.pos.x - ox, e.pos.y - oy) < 90) e.slowUntil = this.runTime + 1.2; // time stops / the hymn charms them
@@ -2518,11 +2596,12 @@ export class ArenaScene extends Phaser.Scene {
         m.settled = false;
         m.guardUntil = Infinity; // released when the movement phase ends
         if (/drag[oó]n/i.test(t.name)) dragon(this, 'strike', m.f.x, m.f.y - 10, c1, c2, lv, 300, m.f.x + Math.cos(ang) * reach, m.f.y - 10 + Math.sin(ang) * reach);
-        const art = drawDribble(this, t.name, m.f.x, m.f.y, target.pos.x, target.pos.y, lv, m.f); // tecDribble.ts
+        const art = !this.irFx(m, t.name) && drawDribble(this, t.name, m.f.x, m.f.y, target.pos.x, target.pos.y, lv, m.f); // tecDribble.ts
         if (!art && signatureOf(t.name) === 'espejismo') illusionBall(this, m.f.x, m.f.y, lv, 420);
         if (animeOf(t.name) === 'brisa') breezeStep(this, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y + Math.sin(ang) * reach, lv, 300);
         const dr = dribbleOf(t.name); // 1.76 (fxMovie.ts)
         if (dr && !(art && /^lluvia de meteoros$/i.test(t.name))) movieDribble(this, dr, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y + Math.sin(ang) * reach, lv, 420);
+        { const irt = this.irFx(m, t.name); if (irt) rogueDribble(this, irt, m.f, lv); } // Igno y Volt (fxRogue.ts)
         if (isCorrienteNegra(t.name)) corrienteNegra(this, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y - 6 + Math.sin(ang) * reach, lv, undefined, (cx, cy, cr) => this.waterCrash(cx, cy, cr, s.damage * 1.4, style)); // pre-2.0; 2.0: the crash hurts
         if (isMeteorShower(t.name)) meteorShower(this, m.f.x, m.f.y, m.f.x + Math.cos(ang) * reach, m.f.y - 10 + Math.sin(ang) * reach, lv); // 1.83
         if (dr === 'hora' || dr === 'atenea') for (const e of this.enemies) if (Math.hypot(e.pos.x - m.f.x, e.pos.y - m.f.y) < 90) e.slowUntil = this.runTime + 1.2;
@@ -3043,7 +3122,8 @@ export class ArenaScene extends Phaser.Scene {
       const ball = this.add.image(x, y, recipe.ballTexture).setScale(scale * 0.7) /* only the drawing: the blow measures `scale` */.setDepth(8901);
       if (signatureOf(t.name) === 'ceniza' && !hasScene(this, sceneOf(t.name))) { blackAshTrail(this, ball, lv); aura.setFillStyle(0x6a2aa8, 0.3); }
       const nat = natureOf(t.name);
-      const beast = this.beastFor(t.name), esc = sceneOf(t.name), own = hasScene(this, esc);
+      const irt = this.irFx(m, t.name); // Igno y Volt: their own drawings (fxRogue.ts)
+      const beast = irt ? null : this.beastFor(t.name), esc = irt ? null : sceneOf(t.name), own = hasScene(this, esc);
       if (own && k < 3) sceneBall(this, esc, ball, lv, k && !nova ? 0.7 : 1);
       if (beast && k === 0) rider(this, beast, ball, 0.8 + lv * 0.04, 6);
       else if (recipe.id === 'fuego' && k === 0 && !recipe.own && !own) rider(this, 'bola_fuego', ball, 0.7 + lv * 0.05);
@@ -3066,9 +3146,11 @@ export class ArenaScene extends Phaser.Scene {
       const s189 = solo189Of(t.name);
       if (s189 && !own && k === 0) solo189Shot(this, s189, ball, lv);
       // every other ball flies in the wake of its element
-      if (k < 3 && (anime === 'tfuego' || (cls === 'fango' && !own))) rider(this, anime ? 'cola_fuego' : 'cola_tierra', ball, Math.min(1.7, scale * 0.95));
+      if (irt) { /* rogueShot draws it */ }
+      else if (k < 3 && (anime === 'tfuego' || (cls === 'fango' && !own))) rider(this, anime ? 'cola_fuego' : 'cola_tierra', ball, Math.min(1.7, scale * 0.95));
       else if (k < 3 && !own && !beast && !nat && !mv && !cls && !vb && !s183 && !s189 && !anime && !recipe.own && !['supernova', 'dragon', 'fuego'].includes(recipe.id)
         && !signatureOf(t.name) && !isSetsuna(t.name) && !isCataclysm(t.name) && !isAlmighty(t.name)) rider(this, `cola_${style}` as TecFxName, ball, Math.min(1.7, scale * 0.95));
+      if (irt && k === 0) rogueShot(this, irt, ball, lv); // Igno y Volt (fxRogue.ts)
       // Fix 1.51: Big Bang always explodes, over twice the usual area (its explosion fills the screen)
       const bigBang = anime === 'bigbang';
       this.projectiles.push({ owner: this.hitBy ?? undefined, ball, aura, x, y, vx, vy, t: 0, traj, style, damage: s.damage, pierce: bigBang ? 0 : s.pierce, life: 1500,
@@ -3246,6 +3328,33 @@ export class ArenaScene extends Phaser.Scene {
   // ------------------------------------------------------------- enemies
   private units() { return new Map(this.cfg.manifest.units.map((u) => [u.id, u])); }
 
+  /** evento Inazuma Rogue: cada rival es un tipo de zombi (vida, velocidad, tamaño, tinte); el jefe lleva la vida del evento */
+  private rogueZombie(e: Enemy) {
+    const rg = this.cfg.rogue!;
+    if (e.kind === 'boss') {
+      const k = rg.bossHp / 32;
+      e.hp = Math.round(e.hp * k); e.maxHp = e.hp;
+      e.sprite.setTint(rg.bossTint);
+      return;
+    }
+    if (e.kind !== 'enemy' && e.kind !== 'creature') return;
+    const open = rg.zombies.filter((z) => this.runTime >= z.from);
+    let x = this.rng.frac() * open.reduce((a, z) => a + z.weight, 0);
+    const z = open.find((q) => (x -= q.weight) < 0) ?? open[0];
+    if (!z) return;
+    e.hp = Math.max(1, Math.round(e.hp * z.hp)); e.maxHp = e.hp;
+    e.speed *= z.speed;
+    e.sprite.setTint(z.tint).setScale(e.sprite.scaleX * z.scale);
+    e.radius *= z.scale;
+  }
+  private rogueDensity() {
+    const d = this.cfg.rogue?.density;
+    if (!d) return 1;
+    let v = d[0]?.[1] ?? 1;
+    for (const [t, m] of d) if (this.runTime >= t) v = m;
+    return v * (this.rgObj?.densityMult() ?? 1);
+  }
+
   private spawnEnemy(unit: UnitInfo, kind: UnitInfo['kind'], hpMult = 1, scale = 1, place?: { x: number; y: number }) {
     const cam = this.cameras.main;
     const cap = this.members[0].f;
@@ -3294,6 +3403,7 @@ export class ArenaScene extends Phaser.Scene {
       radius: 7 * scale * (variant === 'elite' ? 1.18 : variant === 'tank' ? 1.3 : 1), dead: false, pos: sprite, slowUntil: 0, variant, side: this.rng.frac() < 0.5 ? -1 : 1,
       patternCd: kind === 'boss' ? 3 : kind === 'miniboss' ? 5 : undefined,
     };
+    if (this.cfg.rogue) this.rogueZombie(e);
     if (kind === 'boss' || kind === 'miniboss') {
       this.fx.ring(at.x, at.y - 10, 40, 0xff4f4f, 600, 3);
       this.fx.shake(0.006, 250);
@@ -3342,7 +3452,7 @@ export class ArenaScene extends Phaser.Scene {
       if (this.boss) this.bossEntrance(this.boss, false);
       // no free spot this frame: try again next one instead of ending the run
       if (this.boss || !u) this.bossSpawned = true;
-      if (!u) this.finish(true);
+      if (!u && (this.rgObj?.timerWins() ?? true)) this.finish(true); // evento Inazuma Rogue: despejar, mantener y escapar ganan por su objetivo
     }
     const wave = waveIntensity(this.runTime);
     if (frac >= FINAL_STRETCH_FROM && !this.stretchAnnounced) { this.stretchAnnounced = true; this.banner(tr('¡RECTA FINAL!'), '#ff5a5a'); }
@@ -3351,7 +3461,7 @@ export class ArenaScene extends Phaser.Scene {
       if (wave.phase === 'respiro' && this.wavePhase === 'presion' && !this.boss) this.banner(tr('Respiro'), '#8fe8ff');
       this.wavePhase = wave.phase;
     }
-    const interval = Math.max(0.15, 1.3 - Math.min(1, frac) * 1.1) * (this.boss ? 2.5 : 1) * this.rank.spawnInterval / wave.rate / this.endlessScaleNow().spawn / (this.boss ? 1 : finalStretch(frac).rate);
+    const interval = Math.max(0.15, 1.3 - Math.min(1, frac) * 1.1) * (this.boss ? 2.5 : 1) * this.rank.spawnInterval / wave.rate / this.endlessScaleNow().spawn / (this.boss ? 1 : finalStretch(frac).rate) / this.rogueDensity();
     this.spawnAcc += dt / 1000;
     while (this.spawnAcc > interval) {
       this.spawnAcc -= interval;
@@ -3375,7 +3485,7 @@ export class ArenaScene extends Phaser.Scene {
       const bd = (cap.x - e.pos.x) ** 2 + (cap.y - e.pos.y) ** 2;
       const pc = this.coop?.partnerCaptain(); // pre-2.0: the partner's captain when he is closer (or the host is down)
       if (pc && (this.down || (pc.x - e.pos.x) ** 2 + (pc.y - e.pos.y) ** 2 < bd)) { tx = pc.x; ty = pc.y; }
-      const lured = this.alius?.lure(e) ?? this.xmas?.lure(e); // 3.0: Mil ilusiones; Temporada 2: Robo de la estrella
+      const lured = this.alius?.lure(e) ?? this.xmas?.lure(e) ?? this.rgObj?.lure(e); // 3.0: Mil ilusiones; Temporada 2: Robo de la estrella
       if (lured) { tx = lured.x; ty = lured.y; }
       const chasing = tx !== cap.x || ty !== cap.y;
       const target: Member = this.members[0];
@@ -3970,6 +4080,7 @@ export class ArenaScene extends Phaser.Scene {
     if (by) dmg *= this.alius!.damageMult(by, e);
     if (this.reyes && !this.secondary && this.hitBy) dmg = this.reyes.crownHit(e, dmg); // Navidad y Reyes: Juego sucio de Gaspar
     if (this.noah && !this.secondary && this.hitBy) this.noah.onHit(this.hitBy, e); // 3.2: Pupilas de Escarcha tells his slows
+    if (this.irForm && !this.secondary && this.hitBy) dmg = this.irForm.onHit(this.hitBy, e, dmg); // Igno y Volt transformados
     const p = this.cfg.perks;
     const tf = this.talents();
     if (this.rng.frac() < capCrit(p.critChance + tf.crit)) { dmg *= 1.8 + Math.min(1.2, tf.critDamage); crit = true; }
@@ -3982,6 +4093,10 @@ export class ArenaScene extends Phaser.Scene {
     let offC = 0, offP = 0;
     for (const [own, c] of Object.entries(tf.offElement)) if (STYLE_ELEMENT[style] !== own) { offC += c; offP += tf.offElementPower[own] ?? 0; }
     if (this.rng.frac() < Math.min(CAP_ELEMENTAL, p.elementalChance + tf.elemental + offC)) { dmg *= 1.2 + Math.min(0.6, tf.elementalPower + offP); e.slowUntil = this.runTime + 1.5; this.fx.burst(style, e.pos.x, e.pos.y - 10, 4, 30, true); }
+    if (this.rgObj && e.kind === 'boss') { // evento Inazuma Rogue: el sigilo de Blasi y la armadura de Bobby
+      dmg = this.rgObj.bossHit(e, dmg);
+      if (dmg <= 0) { this.fx.flash(e.sprite, 0xb8b8c8, 60); sfx('hit', 0.7); return; }
+    }
     const v = Math.max(1, Math.round(dmg));
     this.damageDealt += Math.min(v, Math.max(0, e.hp));
     if (this.ultWin && this.runTime <= this.ultWin.until) { const l = this.ultLog.get(this.ultWin.spirit); if (l) l.damage += Math.min(v, Math.max(0, e.hp)); }
@@ -4060,6 +4175,7 @@ export class ArenaScene extends Phaser.Scene {
     this.rec?.kill(this.runTime, e.id);
     this.rollGoldKey(e);
     this.kills++;
+    if (this.hitBy) this.irForm?.onKill(this.hitBy); // Igno y Volt: cada 100 derribos, la transformación
     this.altarCount(e);
     this.disposeTelegraphs(e);
     if (e === this.rival) this.rival = null;
@@ -4724,6 +4840,8 @@ export class ArenaScene extends Phaser.Scene {
     const hook = this.cfg.hooks.markers;
     if (!hook) return;
     const c = this.members[0].f, cam = this.cameras.main, pois: Poi[] = [];
+    const ob = this.rgObj?.poi(); // evento Inazuma Rogue: el aliado, la zona o el siguiente punto de paso
+    if (ob) pois.push({ kind: 'objetivo', icon: ob.icon, color: 0x8fff8a, x: ob.x, y: ob.y, label: ob.label, priority: 5 });
     if (this.altar) pois.push({ kind: 'evento', icon: ALTAR_ICON[this.altar.type], color: ALTAR_COLOR[this.altar.type], x: this.altar.x, y: this.altar.y, label: ALTAR_LABEL[this.altar.type], priority: 3 });
     for (const e of this.enemies) {
       if (e.kind === 'boss') pois.push({ kind: 'jefe', icon: '☠', color: 0xff3030, x: e.pos.x, y: e.pos.y, label: e.unit.name, priority: 4 });
@@ -4754,7 +4872,8 @@ export class ArenaScene extends Phaser.Scene {
         return { name: t.name, type: t.type, level, evolution: evolutionLabel(t, level), cd: Math.max(0, Math.min(1, m.cds[i] / Math.max(1, m.maxCd[i]))), aura: t.aura !== undefined,
           ...(() => { const h = comboHints(goals, m.entry.id, t.name, level + 1)[0]; return { combo: h?.name, comboNeed: h?.need }; })() };
       }), aura: m.entry.aura ? { id: m.entry.aura.id, name: m.entry.aura.name } : null })),
-      boss: (() => { const b = this.boss ?? this.rival; return b ? { name: b.unit.name, hp: Math.max(0, b.hp), maxHp: b.maxHp, title: this.kitOf(b).title, phase: b.phase ?? 0, rival: !!b.rival } : null; })(),
+      boss: (() => { const b = this.boss ?? this.rival; return b ? { name: b.unit.name, hp: Math.max(0, b.hp), maxHp: b.maxHp, title: this.kitOf(b).title, phase: b.phase ?? 0, rival: !!b.rival, armor: b === this.boss ? this.rgObj?.armorFrac() ?? null : null } : null; })(),
+      rogueObj: this.rgObj?.hud() ?? null,
       rerolls: this.rerolls, formation: this.formation, formationChangedAt: this.formationChangedAt,
       hurtAt: this.hurtAt, healAt: this.healAt, now: this.runTime, upgraded: this.lastUpgrade, runCoins: this.bonusCoins, runTokens: this.bonusTokens,
       shield: this.buffOn('escudo') ? 1 : 0,
@@ -4777,6 +4896,15 @@ export class ArenaScene extends Phaser.Scene {
     });
   }
 
+  /** evento Inazuma Rogue, solo en desarrollo: saltar al 3:00 (jefe), poner al jefe en su fase 2 o 3, o ganar */
+  rogueDebug(what: 'boss' | 'phase2' | 'phase3' | 'win' | 'form') {
+    if (!import.meta.env.DEV || !this.cfg.rogue) return;
+    if (what === 'form') { this.irForm?.debugStart(); return; }
+    if (what === 'boss') { this.runTime = Math.max(this.runTime, this.cfg.map.durationSec - 3); return; }
+    if (what === 'win') { this.finish(true); return; }
+    const b = this.boss;
+    if (b) b.hp = Math.max(1, Math.round(b.maxHp * (what === 'phase2' ? 0.6 : 0.3)));
+  }
   private finish(victory: boolean) {
     if (this.ended) return;
     this.coop?.end(victory);

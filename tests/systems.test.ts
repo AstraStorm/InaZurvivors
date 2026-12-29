@@ -105,7 +105,7 @@ describe('gacha', () => {
   it('2.01: ×100 costs ten ×10 and guarantees an Épico+ in every block of ten', () => {
     const s = newSave([], null);
     const big = [...Array.from({ length: 30 }, (_, i) => P(100 + i, 'comun')), P(200, 'epico')];
-    const odds = { comun: 100, raro: 0, epico: 1e-9, legendario: 0, mitico: 0, leyenda: 0, alius: 0 }; // an Épico only through the guarantee
+    const odds = { comun: 100, raro: 0, epico: 1e-9, legendario: 0, mitico: 0, leyenda: 0, alius: 0, superviviente: 0, zombi: 0 }; // an Épico only through the guarantee
     s.tokens = MULTI_COST * 10 - 1;
     expect(pull(big, s, 100, Math.random, { odds })).toBeNull();
     s.tokens = MULTI_COST * 10;
@@ -501,7 +501,7 @@ describe('v2.5 economy and rewards', () => {
   const own = (s: ReturnType<typeof newSave>, ...ids: number[]) => ids.forEach((i) => { s.owned[String(i)] = { stars: 0, copies: 1, obtainedAt: 'x' }; });
 
   it('six rarities add up to 100 and Leyenda is exceptional (3.0: Alius only from the Altar, weight 0)', () => {
-    expect(Object.keys(RARITY_WEIGHTS)).toHaveLength(7);
+    expect(Object.keys(RARITY_WEIGHTS)).toHaveLength(9); // + Superviviente y Zombi (evento Inazuma Rogue, peso 0)
     expect(RARITY_WEIGHTS.alius).toBe(0);
     expect(Object.values(RARITY_WEIGHTS).reduce((a, b) => a + b, 0)).toBeCloseTo(100);
     expect(RARITY_WEIGHTS.leyenda).toBeLessThan(0.5);
@@ -1085,14 +1085,15 @@ describe('versión pública y reportes de bugs', () => {
     const { PUBLIC_RELEASES, PUBLIC_VERSION, NEXT_RELEASE, RELEASED, VERSION_LABEL, BUILD, TIKTOK_URL } = await import('../src/data/release');
     const live30 = Date.now() >= Date.parse('2026-11-25T12:00:00+01:00'); // 3.0 (author): out on 25 November at 12:00
     const live31 = Date.now() >= Date.parse('2026-12-12T15:00:00+01:00'); // 3.1 (author): with the second season of the pass
-    expect(PUBLIC_VERSION).toBe('3.92'); // 3.92: shop renewal and zoom fixes; // 3.91: bring a friend; // 3.9: the skins shop; // 3.82: arena boosts; // 3.81: the Mixi Max aura; // 3.8: the Windows launcher; // 3.76: collaboration cards; // 3.75: Alius moves; // 3.74: more moves; // 3.73: New Year gifts, shop and more moves; // 3.72: no see-through moves; // 3.71: smaller drawings of the moves; // 3.7: techniques in pixel art; // 3.62: gifts lost when syncing; // 3.61: right-click fix; // (author) 3.6: more uses for the coins; // (author) 3.5: the game installs as an app; // (author) 3.42: thanks for the 300 players; // (author) 3.4: Victory Road announced (2026-12-21), its machine opens on the 22nd at 12:00
-    expect(NEXT_RELEASE?.version ?? null).toBe(live31 ? null : '3.1');
-    expect(PUBLIC_RELEASES.map((r) => r.version)).toEqual(['3.92', '3.91', '3.9', '3.82', '3.81', '3.8', '3.76', '3.75', '3.74', '3.73', '3.72', '3.71', '3.7', '3.62', '3.61', '3.6', '3.5', '3.42', '3.41', '3.4', '3.3', '3.2', ...(live31 ? ['3.1'] : []), ...(live30 ? ['3.0'] : []), '2.9', '2.8', '2.7', '2.6', '2.5', '2.4', '2.3', '2.2', '2.1', '2.02', '2.01', '2.0', '1.94-pre2.0', '1.93-pre2.0', '1.92-pre2.0', '1.91-pre2.0', '1.9', '1.88', '1.87', '1.86', '1.85', '1.84', '1.83', '1.82', '1.81', '1.8', '1.77', '1.76', '1.75', '1.7', '1.66', '1.65', '1.6', '1.53', '1.52', '1.51', '1.5', '1.41', '1.4', '1.32', '1.31', '1.3', '1.22', '1.21', '1.2', '1.12', '1.11', '1.1', '1.0']); // newest first, starting at v1.0
+    const live40 = Date.now() >= Date.parse('2027-01-01T10:00:00+01:00'); // 4.0 (author): out with the Inazuma Rogue event
+    expect(PUBLIC_VERSION).toBe(live40 ? '4.0' : '3.92'); // 4.0: Inazuma Rogue; // 3.81: the Mixi Max aura; // 3.8: the Windows launcher; // 3.76: collaboration cards; // 3.75: Alius moves; // 3.74: more moves; // 3.73: New Year gifts, shop and more moves; // 3.72: no see-through moves; // 3.71: smaller drawings of the moves; // 3.7: techniques in pixel art; // 3.62: gifts lost when syncing; // 3.61: right-click fix; // (author) 3.6: more uses for the coins; // (author) 3.5: the game installs as an app; // (author) 3.42: thanks for the 300 players; // (author) 3.4: Victory Road announced (2026-12-21), its machine opens on the 22nd at 12:00
+    expect(NEXT_RELEASE?.version ?? null).toBe(live40 ? null : '4.0');
+    expect(PUBLIC_RELEASES.map((r) => r.version)).toEqual([...(live40 ? ['4.0'] : []), '3.92', '3.91', '3.9', '3.82', '3.81', '3.8', '3.76', '3.75', '3.74', '3.73', '3.72', '3.71', '3.7', '3.62', '3.61', '3.6', '3.5', '3.42', '3.41', '3.4', '3.3', '3.2', ...(live31 ? ['3.1'] : []), ...(live30 ? ['3.0'] : []), '2.9', '2.8', '2.7', '2.6', '2.5', '2.4', '2.3', '2.2', '2.1', '2.02', '2.01', '2.0', '1.94-pre2.0', '1.93-pre2.0', '1.92-pre2.0', '1.91-pre2.0', '1.9', '1.88', '1.87', '1.86', '1.85', '1.84', '1.83', '1.82', '1.81', '1.8', '1.77', '1.76', '1.75', '1.7', '1.66', '1.65', '1.6', '1.53', '1.52', '1.51', '1.5', '1.41', '1.4', '1.32', '1.31', '1.3', '1.22', '1.21', '1.2', '1.12', '1.11', '1.1', '1.0']); // newest first, starting at v1.0
     expect(PUBLIC_RELEASES.at(-1)!.title).toBe('InaZurvivors v1.0 — ¡Comienza la aventura!');
-    expect(JSON.stringify(PUBLIC_RELEASES.filter((r) => r.version !== '3.1' && r.version !== '3.2' && r.version !== '3.3' && r.version !== '3.4' && r.version !== '3.41' && r.version !== '3.42' && r.version !== '3.5' && r.version !== '3.6' && r.version !== '3.61' && r.version !== '3.62' && r.version !== '3.7' && r.version !== '3.71' && r.version !== '3.72' && r.version !== '3.73' && r.version !== '3.74' && r.version !== '3.75' && r.version !== '3.76' && r.version !== '3.8' && r.version !== '3.81' && r.version !== '3.82' && r.version !== '3.9'))).not.toMatch(/\bv?(?:4\.\d|3\.[1-9])\b/); // 2.0 and (author) 2.9 are public now; internal tags stay out
+    expect(JSON.stringify(PUBLIC_RELEASES.filter((r) => r.version !== '3.1' && r.version !== '3.2' && r.version !== '3.3' && r.version !== '3.4' && r.version !== '3.41' && r.version !== '3.42' && r.version !== '3.5' && r.version !== '3.6' && r.version !== '3.61' && r.version !== '3.62' && r.version !== '3.7' && r.version !== '3.71' && r.version !== '3.72' && r.version !== '3.73' && r.version !== '3.74' && r.version !== '3.75' && r.version !== '3.76' && r.version !== '3.8' && r.version !== '3.81' && r.version !== '3.82' && r.version !== '3.9' && r.version !== '4.0'))).not.toMatch(/\bv?(?:4\.\d|3\.[1-9])\b/); // 2.0 and (author) 2.9 are public now; internal tags stay out
     expect(BUILD).not.toBe('1.0');
     expect(RELEASED).toBe(true); // (author) 2.0: no more «pre»
-    expect(VERSION_LABEL).toBe('v3.92');
+    expect(VERSION_LABEL).toBe(live40 ? 'v4.0' : 'v3.92');
     expect(TIKTOK_URL).toBe('https://www.tiktok.com/@aastra.__');
     expect((await import('../src/data/release')).X_URL).toBe('https://x.com/inazurvivors');
   });

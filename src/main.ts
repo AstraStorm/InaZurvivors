@@ -6,6 +6,8 @@ import './style14.css';
 import './styleNews32.css';
 import './styleMapPath.css';
 import './styleThanks.css';
+import './styleRogue.css';
+import { rogueSetup } from './ui/rogue/setup';
 import './styleGts.css';
 import './styleCoop.css';
 import './styleCoaches.css';
@@ -124,6 +126,7 @@ async function boot() {
   for (const w of applyRosterFixes(manifest)) console.warn('[rosterFixes]', w);
   applyTechFixes(manifest); // 1.76: fixed elements of some techniques
   for (const w of addAliusRoster(manifest)) console.warn('[alius]', w); // 3.0: the Piedra Alius versions, cloned from their originals
+  for (const w of rogueSetup(manifest)) console.warn('[rogue]', w); // evento Inazuma Rogue: sus diez variantes y sus jefes
   addTwitchCoach(manifest); // 3.3: the Entrenador Twitch's portrait
   localizeMaps(manifest.maps); // 2.4: arena names and blurbs in the player's language
   progress(0.75, tr('Preparando caras y objetos…'));

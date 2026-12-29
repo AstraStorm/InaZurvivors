@@ -86,7 +86,7 @@ export const TEAM_MIN_PLAYERS = 8;
  */
 /** Fix 1.53 (author): the premium Chrono Stone machine has its own odds, far fewer Raros */
 const BANNER_WEIGHTS: Partial<Record<BannerId, Record<Rarity, number>>> = {
-  chrono: { comun: 0, raro: 55, epico: 30, legendario: 11, mitico: 4, leyenda: 0, alius: 0 },
+  chrono: { comun: 0, raro: 55, epico: 30, legendario: 11, mitico: 4, leyenda: 0, alius: 0, superviviente: 0, zombi: 0 },
 };
 
 const SMALL_CAP: Partial<Record<BannerId, Partial<Record<Rarity, number>>>> = {
@@ -124,7 +124,7 @@ export function bluelockFiller(roster: RosterEntry[]): RosterEntry[] {
 export function bannerPool(roster: RosterEntry[], banner: BannerId, team?: string): RosterEntry[] {
   // pre-2.0: «road» exclusives (Jaden Evans) come only from Road to Fútbol Frontier, never from a machine
   // 2.02: «proximamente» footballers can't be got anywhere yet; 2.1: «pase» ones only from the season pass
-  if (banner === 'evento') return roster.filter((p) => (p.exclusive && p.exclusive !== 'road' && p.exclusive !== 'bluelock' && p.exclusive !== 'sendokai' && p.exclusive !== 'proximamente' && p.exclusive !== 'pase' && p.exclusive !== 'vr' && p.exclusive !== ALIUS_EXCLUSIVE && p.exclusive !== NAVIDAD_EXCLUSIVE && p.exclusive !== REYES_EXCLUSIVE && p.exclusive !== 'gta') || (EVENT_FILLER_IDS.includes(p.id) && EVENT_FILLER.includes(p.rarity)));
+  if (banner === 'evento') return roster.filter((p) => (p.exclusive && p.exclusive !== 'road' && p.exclusive !== 'bluelock' && p.exclusive !== 'sendokai' && p.exclusive !== 'proximamente' && p.exclusive !== 'pase' && p.exclusive !== 'vr' && p.exclusive !== 'vinculo' && p.exclusive !== ALIUS_EXCLUSIVE && p.exclusive !== NAVIDAD_EXCLUSIVE && p.exclusive !== REYES_EXCLUSIVE && p.exclusive !== 'gta') || (EVENT_FILLER_IDS.includes(p.id) && EVENT_FILLER.includes(p.rarity)));
   // (author) InaZurvivors x BlueLock: its two footballers and the morralla
   if (banner === 'bluelock') return [...roster.filter((p) => p.exclusive === 'bluelock'), ...bluelockFiller(roster)];
   // 2.9: InaZurvivors x Desafío Sendokai, the same way
