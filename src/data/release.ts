@@ -76,6 +76,18 @@ const SCHEDULED: PublicRelease[] = [
 ];
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const PAST_RELEASES: PublicRelease[] = [
+  // 3.93 (author: «más épico, juiced y bonito»): the new show of the capsule machine (ui/gachaFx.ts, ui/gachaEntrance.ts)
+  {
+    version: '3.93', date: '2026-12-30',
+    title: tr("InaZurvivors 3.93 — Fichajes de leyenda"),
+    tagline: tr("Cada tirada es un espectáculo"),
+    intro: tr("La máquina de fichajes tiene animaciones y sonidos nuevos. Las probabilidades no cambian."),
+    features: [
+      { icon: '🔮', title: tr("La cápsula, protagonista"), text: tr("Sale de la máquina, bota y se carga antes de abrirse. Algunas esconden su rareza y van cambiando de color hasta enseñarla. En la ×10 caen las diez, una tras otra, y siempre termina con el resumen.") },
+      { icon: '👑', title: tr("Entradas a la altura"), text: tr("Los Legendarios, los Míticos y las Leyendas tienen cada uno su propia entrada, más espectacular cuanto mayor es la rareza.") },
+    ],
+    start: [],
+  },
   // 3.92: fixes from the Discord reports (shop renewal, zoom)
   {
     version: '3.92', date: '2026-12-29',

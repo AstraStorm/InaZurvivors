@@ -4,6 +4,13 @@
  * official French ones (fr_tech.json). tests/i18n.test.ts fails when a tr() in the code has no entry here.
  */
 export const FR: Record<string, string> = {
+  "InaZurvivors 3.93 — Fichajes de leyenda": "InaZurvivors 3.93 — Des recrues de légende",
+  "Cada tirada es un espectáculo": "Chaque tirage est un spectacle",
+  "La máquina de fichajes tiene animaciones y sonidos nuevos. Las probabilidades no cambian.": "La machine de recrutement a de nouvelles animations et de nouveaux sons. Les probabilités ne changent pas.",
+  "La cápsula, protagonista": "La capsule en vedette",
+  "Sale de la máquina, bota y se carga antes de abrirse. Algunas esconden su rareza y van cambiando de color hasta enseñarla. En la ×10 caen las diez, una tras otra, y siempre termina con el resumen.": "Elle sort de la machine, rebondit et se charge avant de s'ouvrir. Certaines cachent leur rareté et changent de couleur jusqu'à la révéler. Lors d'un ×10, les dix tombent l'une après l'autre, et tout finit toujours par le résumé.",
+  "Entradas a la altura": "Des entrées à la hauteur",
+  "Los Legendarios, los Míticos y las Leyendas tienen cada uno su propia entrada, más espectacular cuanto mayor es la rareza.": "Les Légendaires, les Mythiques et les Légendes ont chacun leur propre entrée, d'autant plus spectaculaire que la rareté est élevée.",
   "InaZurvivors 3.92 — Arreglos en la Tienda y la cámara": "InaZurvivors 3.92 — Corrections de la Boutique et de la caméra",
   "Renovar la Tienda ya no pierde ofertas": "Renouveler la Boutique ne perd plus d'offres",
   "Pequeños arreglos a partir de vuestros reportes.": "De petites corrections grâce à vos signalements.",

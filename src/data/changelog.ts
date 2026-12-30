@@ -15,6 +15,13 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.34', date: '2026-12-30', title: '3.93: animaciones de la máquina de fichajes',
+    features: ['La ×10 termina siempre con el resumen.'],
+    fixes: ['En el móvil el botón ×2 pisaba el título de la tirada, y «Saltar todo» quedaba tapado en las escenas.'],
+    visuals: ['(autor) Tiradas nuevas: moneda, lluvia de cápsulas, cápsulas que suben de rareza y partículas (ui/gachaFx.ts); sonidos propios (gachaSfx).', '(autor) Entrada propia para Legendario, Mítico y Leyenda, cada una mejor que la anterior (ui/gachaEntrance.ts).'],
+    balance: [],
+  },
+  {
     version: '17.33', date: '2027-01-01', title: '4.0: evento InaZurvivors x Inazuma Rogue',
     features: ['(autor) El evento se abre solo el 1 de enero de 2027 a las 10:00 (data/rogue.ts ROGUE_EVENT.opensAt).', 'Vínculo de cuentas con Inazuma Rogue y sus premios: Shaxel allí, Rugares aquí (función inazuma-rogue).', 'Rugares (900950), Mixi Max de Ryugel y Gandares.'],
     fixes: [], visuals: [], balance: [],

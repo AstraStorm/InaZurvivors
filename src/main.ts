@@ -44,6 +44,7 @@ import './styleReyes.css'; // Navidad y Reyes: Jude's clock, the Kings' chest an
 import './styleSkins.css'; // 3.9: la Tienda de skins
 import './styleCoinShop.css'; // la Tienda: intercambio de monedas, mejoras para la próxima partida y renovar ofertas
 import './styleCartas.css'; // the card frames of the collaborations
+import './styleGacha.css'; // the show of the capsule machine (ui/gachaFx.ts)
 import './styleWhere.css'; // Máquina de fichajes: el buscador «¿Dónde sale?»
 import type { Manifest } from './data/manifest';
 import { applyRosterFixes } from './data/rosterFixes';

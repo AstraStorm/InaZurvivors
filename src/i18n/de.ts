@@ -4,6 +4,13 @@
  * tests/i18n.test.ts fails when a tr() in the code has no entry here.
  */
 export const DE: Record<string, string> = {
+  "InaZurvivors 3.93 — Fichajes de leyenda": "InaZurvivors 3.93 — Legendäre Verpflichtungen",
+  "Cada tirada es un espectáculo": "Jeder Zug ist eine Show",
+  "La máquina de fichajes tiene animaciones y sonidos nuevos. Las probabilidades no cambian.": "Die Transfermaschine hat neue Animationen und Sounds. Die Wahrscheinlichkeiten bleiben gleich.",
+  "La cápsula, protagonista": "Die Kapsel im Mittelpunkt",
+  "Sale de la máquina, bota y se carga antes de abrirse. Algunas esconden su rareza y van cambiando de color hasta enseñarla. En la ×10 caen las diez, una tras otra, y siempre termina con el resumen.": "Sie fällt aus der Maschine, springt auf und lädt sich auf, bevor sie sich öffnet. Manche verbergen ihre Seltenheit und wechseln die Farbe, bis sie sie zeigen. Beim ×10 fallen alle zehn nacheinander, und am Ende kommt immer die Übersicht.",
+  "Entradas a la altura": "Auftritte nach Maß",
+  "Los Legendarios, los Míticos y las Leyendas tienen cada uno su propia entrada, más espectacular cuanto mayor es la rareza.": "Legendäre, Mythische und Legenden haben jeweils ihren eigenen Auftritt, umso spektakulärer, je höher die Seltenheit ist.",
   "InaZurvivors 3.92 — Arreglos en la Tienda y la cámara": "InaZurvivors 3.92 — Korrekturen an Shop und Kamera",
   "Renovar la Tienda ya no pierde ofertas": "Beim Erneuern gehen keine Angebote mehr verloren",
   "Pequeños arreglos a partir de vuestros reportes.": "Kleine Korrekturen dank eurer Meldungen.",

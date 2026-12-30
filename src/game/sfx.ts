@@ -211,7 +211,47 @@ function sweepNoise(dur: number, gain: number, f0: number, f1: number, delay = 0
   s.onended = () => g.disconnect();
 }
 
+/**
+ * The capsule machine: `coin` goes in, `ratchet` of the crank (climbs with `i`), `land` of a capsule, `charge` and `upgrade`
+ * when it climbs a rarity (each step higher than the last), `riser` before the opening, `open` (`i` = rarity, 0-5),
+ * `stamp` of «¡nuevo fichaje!» and `deal` of each card of the summary.
+ */
+export function gachaSfx(kind: 'coin' | 'ratchet' | 'land' | 'charge' | 'upgrade' | 'riser' | 'open' | 'stamp' | 'deal', i = 0) {
+  const step = 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.max(0, Math.min(9, Math.round(i)))] / 12); // pentatonic: any order sounds right
+  switch (kind) {
+    case 'coin': tone('triangle', 1318, 1318, 0.07, 0.12); tone('triangle', 1760, 1760, 0.28, 0.12, 0.07); break;
+    case 'ratchet': noise(0.03, 0.2, 2400); tone('triangle', 220 * step, 180 * step, 0.06, 0.14); break;
+    case 'land': tone('sine', 150, 55, 0.11, 0.26); tone('triangle', 392 * step, 392 * step, 0.09, 0.07); break;
+    case 'charge': sweepNoise(0.3, 0.2, 300, 1800 + i * 200); tone('triangle', 160 * step, 480 * step, 0.28, 0.1); break;
+    case 'upgrade': noise(0.12, 0.3, 1800); tone('sine', 130, 45, 0.25, 0.3); [1, 1.25, 1.5, 2].forEach((m, k) => tone('triangle', 523 * step * m / 1.5, 523 * step * m / 1.5, 0.3, 0.07, k * 0.03)); break;
+    case 'riser': sweepNoise(0.7, 0.26, 200, 2200); tone('triangle', 110, 880, 0.68, 0.1); tone('sine', 55, 220, 0.68, 0.16); break;
+    case 'open':
+      noise(0.16 + i * 0.05, 0.22 + i * 0.05, 1200); tone('sine', 120, 36, 0.2 + i * 0.09, 0.2 + i * 0.04);
+      if (i >= 3) { noise(1.1, 0.25, 260, 0.05); [261.6, 392, 523.3, 659.3].forEach((f) => pad(f * (i >= 5 ? 1.5 : 1), 1.5, 0.05, 0.04)); }
+      break;
+    case 'stamp': noise(0.05, 0.4, 2000); tone('sine', 170, 60, 0.12, 0.3); tone('triangle', 1046, 1568, 0.16, 0.08, 0.05); break;
+    case 'deal': noise(0.04, 0.1, 2400); tone('triangle', 330 * step, 392 * step, 0.06, 0.07); break;
+  }
+}
+
 export type EgElement = 'Fuego' | 'Aire' | 'Montaña' | 'Bosque';
+/** How the good ones come out of their capsule (ui/gachaEntrance.ts); `i`: which slash, bolt, beat or rocket */
+export function entranceSfx(kind: 'slash' | 'dash' | 'hero' | 'strike' | 'crack' | 'shatter' | 'heart' | 'gates' | 'choir' | 'nova' | 'firework', i = 0) {
+  switch (kind) {
+    case 'slash': sweepNoise(0.14, 0.4, 2200, 500, 0, 1, false); tone('triangle', 900 + i * 220, 300, 0.12, 0.09); break;
+    case 'dash': sweepNoise(0.3, 0.35, 400, 2300); break;
+    case 'hero': noise(0.18, 0.45, 1500); tone('sine', 120, 36, 0.4, 0.4); [293.7, 440, 587.3, 740].forEach((f, k) => pad(f * (i ? 1.19 : 1), 1.2, 0.07, k * 0.03)); [880, 1175, 1480].forEach((f, k) => tone('triangle', f, f, 0.3, 0.06, 0.12 + k * 0.07)); break;
+    case 'strike': noise(0.12, 0.6, 2400); tone('triangle', 1700 - i * 250, 130, 0.18, 0.16); noise(0.5, 0.3, 260, 0.05); break;
+    case 'crack': [0, 0.03, 0.07].forEach((d) => noise(0.03, 0.55, 2400, d)); tone('triangle', 2300, 1200, 0.07, 0.1); break;
+    case 'shatter': noise(0.2, 0.7, 2400); tone('sine', 110, 28, 0.7, 0.45); [2093, 1760, 2349, 1568, 1975, 1318].forEach((f, k) => tone('triangle', f, f * 0.96, 0.2, 0.05, 0.05 + k * 0.05)); noise(1, 0.3, 400, 0.08); break;
+    case 'heart': tone('sine', 70, 38, 0.16, 0.6); tone('sine', 62, 34, 0.2, 0.45, 0.17); break;
+    case 'gates': sweepNoise(1, 0.3, 120, 1600); tone('sine', 55, 110, 1, 0.3); break;
+    case 'choir': [261.6, 329.6, 392, 523.3, 659.3].forEach((f, k) => pad(f, 2.6, 0.06, k * 0.16, 'sine', 0.35)); break;
+    case 'nova': noise(0.3, 0.8, 2400); noise(2, 0.4, 260, 0.05); tone('sine', 100, 24, 1.3, 0.5); [261.6, 392, 523.3, 659.3, 784, 1046.5].forEach((f, k) => pad(f, 2.8, 0.07, 0.03 * k)); [1046, 1318, 1568, 2093].forEach((f, k) => tone('triangle', f, f, 0.6, 0.06, 0.15 + k * 0.09)); break;
+    case 'firework': noise(0.22, 0.3, 900 + (i % 3) * 300); tone('triangle', 1568 + (i % 4) * 130, 1046, 0.2, 0.04, 0.04); break;
+  }
+}
+
 /** the chord of each affinity (Hz, low to high) */
 const EG_CHORD: Record<EgElement, number[]> = {
   Fuego: [146.8, 220, 293.7, 370, 440, 587.3], // D major, open fifths: power

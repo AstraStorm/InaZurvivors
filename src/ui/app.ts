@@ -145,7 +145,9 @@ import { BOSS_WARN_SEC } from '../systems/bossKit';
 import { canLevel, egTokens, KESHIN_BY_ID, type KeshinId, giveKeshinGift, keshinElClass, KESHIN_LABEL, KESHIN_MAX, KESHINS, keshinForRun, keshinLevel, keshinOf, keshinStepCost, levelKeshin, nextCost, passiveText as keshinPassiveText, statBonus, techFor, withKeshinStats, type KeshinDef } from '../systems/keshin';
 import { charCanvas, initPreviews, lookHead, mountPreviews, setLook, setPreviewKit } from './sprites';
 import { setHeadSkin } from '../game/Footballer';
-import { egAwaken, sfx, setVolume } from '../game/sfx';
+import { egAwaken, gachaSfx, sfx, setVolume } from '../game/sfx';
+import { bestOf, capsuleRain, climb, disguise, GachaFx, gachaPalette, isStill, type CapsuleArt } from './gachaFx';
+import { starEntrance, type StarRarity } from './gachaEntrance';
 import { firstPad, moveKey } from '../game/controls';
 import { setEgArt } from '../game/fxKeshin';
 import { currentTrack, initMusic, setMusicContext, setMusicSource, setMusicVolume, musicUnlocked } from '../game/music';
@@ -172,6 +174,8 @@ const INSTALL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h
 const GAMEPAD_SVG = '<svg class="dg-pad" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 4.8 6.4l-1.2 4A2.8 2.8 0 0 1 15.9 18l-1.6-2H9.7l-1.6 2a2.8 2.8 0 0 1-4.7-.6l-1.2-4A5 5 0 0 1 7 7Zm0 3v1.5H5.5v1.5H7v1.5h1.5V13H10v-1.5H8.5V10H7Zm9.3.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm-2 2.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z"/></svg>';
 const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** how big the opening of a capsule is */
+const LEVEL: Partial<Record<Rarity, number>> = { comun: 0, raro: 1, epico: 2, legendario: 3, mitico: 4, leyenda: 5 };
 const RARITY_COLOR: Record<Rarity, string> = { comun: '#9fb0c8', raro: '#4fb3ff', epico: '#b36bff', legendario: '#ffb020', mitico: '#ff4f8b', leyenda: '#fff6c8', alius: '#9a4dff', superviviente: '#c8b040', zombi: '#7fd040' };
 const ELEMENT_COLOR: Record<string, string> = { Fuego: '#ff6a2a', Aire: '#6ad8ff', Bosque: '#5ee05a', 'Montaña': '#d9a440', Neutro: '#c45aff' };
 // 2.3: not tr(): «DEF» is also the Guard stat (GRD)
@@ -8617,8 +8621,9 @@ export class App {
       this.persist();
       this.root.querySelectorAll<HTMLButtonElement>('[data-pull], [data-back]').forEach((b) => (b.disabled = true));
       try {
-        await this.turnKnob();
-        await this.capsuleShow(res, res.length > 1 ? `Fichaje ×${res.length}` : 'Fichaje');
+        const shown = res.map((x) => disguise(x.player.rarity));
+        await this.turnKnob(el, bestOf(shown));
+        await this.capsuleShow(res, res.length > 1 ? `Fichaje ×${res.length}` : 'Fichaje', shown);
       } finally {
         this.pulling = false;
       }
@@ -8679,7 +8684,11 @@ export class App {
     tick();
   }
 
-  private async turnKnob() {
+  /** `from`: the coin button pressed; `glow`: the best colour in sight, which lights the machine from inside */
+  private async turnKnob(from: HTMLElement, glow: Rarity) {
+    const box = document.querySelector<HTMLElement>('.ie3-machine'), still = isStill(this.save.settings);
+    box?.style.setProperty('--gc', gachaPalette(glow)[0]);
+    this.root.querySelector('.gacha-screen')?.classList.add('gx-pulling');
     const own = document.getElementById('ownknob');
     if (own) { // web build machine: one smooth eased turn
       sfx('whoosh');
@@ -8692,7 +8701,21 @@ export class App {
     const k = document.getElementById('knob') as HTMLImageElement | null;
     if (!k) return;
     // one clockwise turn like a real crank: it starts heavy, runs, and brakes; a ratchet click every quarter turn
-    const TURN_MS = 1050;
+    const TURN_MS = 950;
+    const coin = from.querySelector('img'), slot = document.querySelector('.knobwrap .kbase');
+    if (coin && slot && !still) { // the coin jumps from its button into the crank
+      const a = coin.getBoundingClientRect(), b = slot.getBoundingClientRect(), fly = document.createElement('img');
+      fly.src = coin.src; fly.className = 'gx-coin';
+      fly.style.cssText = `left:${a.x}px;top:${a.y}px;width:${a.width}px;height:${a.height}px`;
+      document.body.appendChild(fly);
+      const dx = b.x + b.width / 2 - a.x - a.width / 2, dy = b.y + b.height * 0.35 - a.y - a.height / 2;
+      const jump = fly.animate([{ transform: 'none' }, { transform: `translate(${dx * 0.5}px,${Math.min(dy, 0) - 60}px) scale(1.5) rotateY(360deg)`, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.4) rotateY(720deg)` }], { duration: 340, easing: 'ease-in' });
+      jump.onfinish = () => fly.remove();
+      window.setTimeout(() => fly.remove(), 600);
+      await wait(320);
+    }
+    gachaSfx('coin');
+    if (!still) box?.classList.add('gx-rumble');
     const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
     const timeAt = (p: number) => { let lo = 0, hi = 1; for (let n = 0; n < 20; n++) { const m = (lo + hi) / 2; if (ease(m) < p) lo = m; else hi = m; } return lo * TURN_MS; };
     const show = (f: number) => { k.src = this.cap(`knob${String(f).padStart(2, '0')}`); };
@@ -8703,30 +8726,52 @@ export class App {
       await wait(at - prev);
       prev = at;
       show(f % 24);
-      if (f % 6 === 0) sfx('click');
+      if (f % 3 === 0) gachaSfx('ratchet', f / 3);
+      box?.style.setProperty('--gp', String(f / 24)); // the light inside grows with the turn
     }
     // the spring of the crank pushes it a hair past and back
     show(1); await wait(70); show(0);
     this.globeMs = 520;
-    const machine = document.querySelector('.ie3-machine');
-    machine?.classList.add('shake');
+    box?.classList.remove('gx-rumble');
+    if (still) { sfx('kick'); await wait(200); return; }
+    // the ball drops out of the slot, bounces and jumps at the screen
+    box?.classList.add('shake');
     sfx('kick');
-    await wait(380);
-    machine?.classList.remove('shake');
+    const goal = document.querySelector('.ds-bottom .goal')?.getBoundingClientRect(), art = this.capsuleArt();
+    if (goal?.width) {
+      const ball = document.createElement('img'), w = goal.width * 0.62, x = goal.x + goal.width / 2 - w / 2, y = goal.y + goal.height * 0.42;
+      ball.src = art.src(art.color(glow), 'spin0'); ball.className = 'gx-ball';
+      ball.style.cssText = `left:${x}px;top:${y}px;width:${w}px;--gc:${gachaPalette(glow)[0]}`;
+      document.body.appendChild(ball);
+      const cx = window.innerWidth / 2 - x - w / 2, cy = window.innerHeight / 2 - y - w / 2, big = Math.max(window.innerWidth, window.innerHeight) / w * 1.6;
+      const out = ball.animate([
+        { transform: 'translateY(-60%) scale(.5)', opacity: 0 }, { transform: 'translateY(35%) scale(1.1,.85)', opacity: 1, offset: 0.2, easing: 'ease-out' },
+        { transform: 'translateY(-55%) rotate(120deg)', offset: 0.38, easing: 'ease-in' }, { transform: 'translateY(35%) scale(1.15,.8) rotate(200deg)', offset: 0.54, easing: 'ease-in' },
+        { transform: `translate(${cx}px,${cy}px) scale(${big}) rotate(420deg)`, opacity: 1 }], { duration: 760, fill: 'forwards' });
+      window.setTimeout(() => gachaSfx('land', 1), 150);
+      window.setTimeout(() => gachaSfx('land', 3), 410);
+      await Promise.race([out.finished.catch(() => undefined), wait(900)]);
+      window.setTimeout(() => ball.remove(), 40); // the show is already behind it
+    } else await wait(380);
+    box?.classList.remove('shake');
   }
+  private capsuleArt(): CapsuleArt { return { src: (c, piece) => this.cap(`cap_${c}_${piece}`), color: (r) => this.capColor(r) }; }
 
   /** Capsule falls (spin frames), wobbles, opens (open + halves) and reveals the card. Used by gacha and onboarding. */
-  private async capsuleShow(results: PullResult[], title: string) {
+  private async capsuleShow(results: PullResult[], title: string, shown: Rarity[] = results.map((r) => disguise(r.player.rarity))) {
     let skip = false;
     this.revealSpeed = 1;
+    // a ×10 or ×100 opens with all its capsules falling
+    if (results.length >= 10 && this.m.capsule && await capsuleRain(this.root, this.save.settings, this.capsuleArt(), shown, title, tr('Saltar todo'), this.revealSpeed)) return this.skippedSummary(results, title);
     if (results.length > 10) { // 2.01: a ×100 only plays its Legendario-or-better capsules, then shows everything at once
       const best = results.filter((r) => RARITY_ORDER.indexOf(r.player.rarity) >= RARITY_ORDER.indexOf('legendario'));
-      for (let i = 0; i < best.length && !skip; i++) skip = await this.revealOne(best[i], true, `${title} · lo mejor ${i + 1}/${best.length}`);
+      const seen = best.map((r) => shown[results.indexOf(r)]);
+      for (let i = 0; i < best.length && !skip; i++) skip = await this.revealOne(best[i], true, `${title} · lo mejor ${i + 1}/${best.length}`, seen[i], { all: best, shown: seen, i });
       await this.skippedSummary(results, title);
       return;
     }
-    for (let i = 0; i < results.length && !skip; i++) skip = await this.revealOne(results[i], results.length > 1, `${title} ${results.length > 1 ? `${i + 1}/${results.length}` : ''}`);
-    if (skip) await this.skippedSummary(results, title);
+    for (let i = 0; i < results.length && !skip; i++) skip = await this.revealOne(results[i], results.length > 1, `${title} ${results.length > 1 ? `${i + 1}/${results.length}` : ''}`, shown[i], results.length > 1 ? { all: results, shown, i } : undefined);
+    if (skip || results.length >= 10) await this.skippedSummary(results, title); // a ×10 always ends with everything it gave
   }
   /** 2.01: the same player pulled several times in a big pull is one card with ×n (the new copy first) */
   private groupPulls(results: PullResult[]) {
@@ -8753,15 +8798,21 @@ export class App {
       for (const r of results) if (!r.isNew) dupTeams.set(teamOf(r), (dupTeams.get(teamOf(r)) ?? 0) + 1);
       const news = results.filter((r) => r.isNew).length;
       const ov = document.createElement('div');
-      ov.className = 'reveal pull-summary';
-      ov.innerHTML = `<div class="pull-summary-box"><h3>${tr('{title} · todo lo que has fichado', { title: esc(title) })}</h3>
+      ov.className = `reveal pull-summary gx${isStill(this.save.settings) ? ' gx-still' : ''}`;
+      ov.innerHTML = `<div class="gx-bg"></div><div class="pull-summary-box"><h3>${tr('{title} · todo lo que has fichado', { title: esc(title) })}</h3>
         <div class="note">${[news ? `${news} ${news === 1 ? 'fichaje nuevo' : 'fichajes nuevos'}` : '', results.length - news ? `${results.length - news} ${results.length - news === 1 ? 'duplicado' : 'duplicados'}` : ''].filter(Boolean).join(' · ')}</div>
         ${dupTeams.size ? `<div class="ps-teams">${tr('Duplicados por equipo: {x1}', { x1: [...dupTeams].map(([t, n]) => `<span>${esc(t)} ×${n}</span>`).join('') })}</div>` : ''}
-        <div class="grid">${sorted.map(({ r, n }) => `<div class="ps-item r-${r.player.rarity}${r.isNew ? ' is-new' : ''}">${this.pcard(r.player, { badge: badge(r) })}${n > 1 ? `<i class="ps-n">×${n}</i>` : ''}<div class="ps-cap"><b>${esc(teamOf(r))}</b>${what(r)}</div></div>`).join('')}</div>
+        <div class="grid">${sorted.map(({ r, n }, k) => `<div class="ps-item r-${r.player.rarity}${r.isNew ? ' is-new' : ''}" style="--i:${Math.min(k, 24)}">${this.pcard(r.player, { badge: badge(r) })}${n > 1 ? `<i class="ps-n">×${n}</i>` : ''}<div class="ps-cap"><b>${esc(teamOf(r))}</b>${what(r)}</div></div>`).join('')}</div>
         <button class="btn big">${tr('Aceptar')}</button></div>`;
+      const top = bestOf(results.map((r) => r.player.rarity)), pal = gachaPalette(top);
+      ov.style.setProperty('--gc', pal[0]);
       this.root.appendChild(ov);
       mountPreviews();
+      const fx = new GachaFx(ov, this.save.settings);
+      fx.embers(pal, 14);
+      if (['legendario', 'mitico', 'leyenda'].includes(top)) fx.confetti(pal, 110);
       sfx('reveal');
+      for (let k = 0; k < Math.min(sorted.length, 10); k++) window.setTimeout(() => { if (ov.isConnected) gachaSfx('deal', 9 - k); }, 120 + k * 55);
       const shownAt = performance.now();
       const close = () => { window.removeEventListener('keydown', keys, true); ov.remove(); resolve(); };
       const keys = (e: KeyboardEvent) => {
@@ -8777,21 +8828,30 @@ export class App {
   /** Fix 1.22: ×2 in multi pulls, remembered while the pull lasts */
   private revealSpeed = 1;
 
-  private revealOne(r: PullResult, multi: boolean, title: string): Promise<boolean> {
+  private revealOne(r: PullResult, multi: boolean, title: string, shown: Rarity = r.player.rarity, row?: { all: PullResult[]; shown: Rarity[]; i: number }): Promise<boolean> {
     return new Promise((resolve) => {
       const p = r.player;
       const special = p.rarity === 'legendario' || p.rarity === 'mitico' || p.rarity === 'leyenda';
-      const col = this.capColor(p.rarity);
+      const S = this.save.settings, still = isStill(S), pal = gachaPalette(p.rarity);
+      let look: Rarity = shown; // the rarity the ball shows right now: it climbs to its own while it charges
       const ov = document.createElement('div');
       ov.className = `reveal${p.rarity === 'legendario' ? ' legend' : ''}${p.rarity === 'mitico' ? ' myth' : ''}${p.rarity === 'leyenda' ? ' myth leyenda' : ''}`;
       const tier = p.rarity === 'leyenda' ? 3 : p.rarity === 'mitico' ? 2 : special ? 1 : 0;
+      ov.classList.add('gx', `gx-${p.rarity}`);
+      if (still) ov.classList.add('gx-still');
+      if (!S.flashes) ov.classList.add('gx-noflash');
       ov.style.setProperty('--rc', `${RARITY_COLOR[p.rarity]}55`);
+      ov.style.setProperty('--gc', gachaPalette(look)[0]);
       const has = !!this.m.capsule;
-      ov.innerHTML = `<div class="rays"></div><div class="reveal-title">${esc(title)}</div>
+      const art = this.capsuleArt();
+      const strip = row && has ? `<div class="gx-strip">${row.all.map((x, k) => (k < row.i ? `<span class="got r-${x.player.rarity}" style="--gc:${gachaPalette(x.player.rarity)[0]}">${this.mug(x.player.id, 32)}</span>`
+        : `<span class="c-${row.shown[k]}${k === row.i ? ' now' : ''}" style="--gc:${gachaPalette(row.shown[k])[0]}"><img src="${art.src(art.color(row.shown[k]), 'spin0')}" alt=""></span>`)).join('')}</div>` : '';
+      ov.innerHTML = `<div class="gx-bg"></div><div class="rays"></div><div class="reveal-title">${esc(title)}</div>${strip}
         ${has ? '<img class="cap-sprite" id="capimg" alt="">' : `<div class="capsule" style="--c:${RARITY_COLOR[p.rarity]}"><div class="top"></div><div class="bot"></div></div>`}
         <div class="flash"></div><button class="btn small blue skip">${multi ? tr('Saltar todo') : 'Saltar'}</button>${multi ? `<button class="btn small speed${this.revealSpeed > 1 ? ' on' : ''}">×2</button>` : ''}`;
       this.root.appendChild(ov);
-      if (special) HAPTIC.legend(); // 2.3: a Legendario or better buzzes as it is revealed
+      const fx = new GachaFx(ov, S);
+      fx.rate = this.revealSpeed;
       let done = false;
       const finish = (skipAll: boolean) => { if (done) return; done = true; window.removeEventListener('keydown', keys, true); ov.remove(); resolve(skipAll); };
       let skipAnim = false;
@@ -8814,15 +8874,68 @@ export class App {
       const img = ov.querySelector('#capimg') as HTMLImageElement | null;
       // frames differ in size: draw each at 3x its real pixels instead of stretching them to one box
       const frame = (name: string) => {
-        const k = `cap_${col}_${name}`;
+        const k = `cap_${this.capColor(look)}_${name}`;
         const piece = this.m.capsule?.pieces[k];
         if (!img || !piece) return;
         img.src = this.cap(k);
         img.style.width = `${piece.w * 3}px`;
         img.style.height = `${piece.h * 3}px`;
       };
-      ov.querySelector('.speed')?.addEventListener('click', (e) => { e.stopPropagation(); this.revealSpeed = this.revealSpeed > 1 ? 1 : 2; (e.currentTarget as HTMLElement).classList.toggle('on', this.revealSpeed > 1); });
-      const pause = async (ms: number) => { for (let t = 0; t < ms / this.revealSpeed && !skipAnim; t += 30) await wait(30); };
+      ov.querySelector('.speed')?.addEventListener('click', (e) => { e.stopPropagation(); this.revealSpeed = this.revealSpeed > 1 ? 1 : 2; fx.rate = this.revealSpeed; (e.currentTarget as HTMLElement).classList.toggle('on', this.revealSpeed > 1); });
+      const pause = async (ms: number) => { for (const from = performance.now(); !skipAnim;) { const left = ms / this.revealSpeed - (performance.now() - from); if (left <= 0) break; await wait(Math.min(30, Math.max(1, left))); } };
+      const jolt = (hard = false) => { // a knock on the whole scene, within the player's shake setting
+        if (S.shake <= 0 || still) return;
+        ov.classList.remove('gx-jolt', 'gx-jolt2'); void ov.offsetWidth; ov.classList.add(hard ? 'gx-jolt2' : 'gx-jolt');
+      };
+      /** the ball falls out of the machine, bounces, and charges: a disguised one climbs a rarity with each charge */
+      const fall = async () => {
+        if (!img) return;
+        frame('spin0');
+        img.classList.add('gx-drop');
+        gachaSfx('land', 0);
+        for (let k = 0; k < 10 && !skipAnim; k++) { frame(`spin${k % 6}`); await wait(26 / this.revealSpeed); }
+        if (skipAnim) return;
+        frame('spin0');
+        const [x, y] = fx.at(img);
+        fx.dust([x, y + 0.08], gachaPalette(look)[0]); fx.ring([x, y + 0.06], gachaPalette(look)[0], 46, 0.3, 2);
+        sfx('kick');
+        await pause(230); // the second, smaller bounce
+        img.classList.remove('gx-drop');
+        const ups = climb(look, p.rarity);
+        // one that shows its colour from the start still charges once from Épico up, so the opening has its beat
+        const beats = ups.length ? ups : p.rarity === 'epico' || special ? [p.rarity] : [];
+        for (let b = 0; b < beats.length && !skipAnim; b++) {
+          const at = fx.at(img), next = gachaPalette(beats[b]);
+          img.classList.add('gx-charge');
+          fx.implode(at, next); gachaSfx('charge', b);
+          await pause(250 + b * 45);
+          img.classList.remove('gx-charge');
+          if (skipAnim) break;
+          look = beats[b];
+          frame('spin0');
+          ov.style.setProperty('--gc', next[0]);
+          img.classList.toggle('gx-prism', look === 'leyenda');
+          img.classList.remove('gx-up'); void img.offsetWidth; img.classList.add('gx-up');
+          fx.ring(at, next[0], 80 + b * 26, 0.45, 5); fx.burst(at, next, 26 + b * 12, 0.6 + b * 0.12);
+          if (look === 'mitico' || look === 'leyenda') fx.lightning(at, next[0]);
+          jolt(b > 1); gachaSfx('upgrade', b);
+          await pause(230 + b * 30);
+        }
+        look = p.rarity;
+        img.classList.remove('gx-up'); // or the rainbow of a Leyenda would not come back
+        ov.style.setProperty('--gc', pal[0]);
+        img.classList.toggle('gx-prism', look === 'leyenda');
+        frame('spin0');
+      };
+      /** a sheet of light in the rarity's colour crosses the screen; the scene changes behind it */
+      const wipe = async () => {
+        if (still || skipAnim) return;
+        const w = document.createElement('div'); w.className = 'gx-wipe';
+        ov.appendChild(w);
+        sfx('whoosh');
+        window.setTimeout(() => w.remove(), 700);
+        await pause(210);
+      };
       /**
        * Fix 1.22: Legendario, Mítico and Leyenda get a scene instead of the plain capsule. The real minisprite of the
        * footballer, hidden as a silhouette, walks in, stops, gets a ball and kicks it into the capsule, which breaks open;
@@ -8836,7 +8949,7 @@ export class App {
         stage.className = 'cr-stage';
         stage.innerHTML = `<div class="cr-bg"></div><div class="cr-floor"></div>${p.rarity === 'leyenda' ? '<div class="cr-spot"></div><div class="cr-crown">♛</div>' : ''}
           <div class="cr-runner"><div class="cr-aura"></div>${charCanvas(p.id, 4, 10, 'cr-sil')}</div>${['', ' ghost g1', ' ghost g2', ' ghost g3'].map((g) => `<div class="cr-ball${g}"><i style="background-image:url(${footballUrl()})"></i></div>`).join('')}<div class="cr-hand">✋</div>
-          <div class="cr-burst"></div><div class="cr-flash"></div><div class="cr-mug"><div class="cr-halo"></div>${this.mug(p.id, 128)}</div>`;
+          <div class="cr-burst"></div><div class="cr-flash"></div><div class="cr-mug"><div class="cr-halo"></div>${this.mug(p.id, 128)}</div><i class="gx-bar top"></i><i class="gx-bar bot"></i>`;
         // the footballer's own technique: a goalkeeper stops the ball, a shooter kicks it, a dribbler or defender charges
         const actives = p.techniques.filter((t) => t.type !== 'talento');
         const best = (type: string) => actives.filter((t) => t.type === type).sort((x, y) => y.power - x.power)[0];
@@ -8851,6 +8964,7 @@ export class App {
         const balls = [...stage.querySelectorAll('.cr-ball')] as HTMLElement[];
         const ball = balls[0];
         if (img) { img.classList.add('cr-cap'); img.style.setProperty('--glow', RARITY_COLOR[p.rarity]); frame('spin0'); }
+        fx.embers(pal, p.rarity === 'leyenda' ? 34 : 22);
         const T = { legendario: { walk: 1100, pose: 350, hold: 0 }, mitico: { walk: 1200, pose: 650, hold: 0 }, leyenda: { walk: 1500, pose: 500, hold: 1000 } }[p.rarity as 'legendario']!;
         if (p.rarity === 'leyenda') { sfx('whoosh'); await pause(700); } // the spotlight and the crown come first
         runner.style.transition = `transform ${T.walk / this.revealSpeed}ms linear`;
@@ -8863,7 +8977,7 @@ export class App {
         if (T.hold) { stage.classList.add('hold'); await pause(T.hold); stage.classList.remove('hold'); } // the dramatic pause of Leyenda
         if (act !== 'parada') { ball.classList.add('in'); await pause(220); }
         // the name of the technique crosses the screen, as when a supertechnique is used in a match
-        if (shot) { stage.classList.add('cutin'); sfx('whoosh'); await pause(p.rarity === 'leyenda' ? 950 : 800); stage.classList.remove('cutin'); stage.classList.add('cutout'); }
+        if (shot) { stage.classList.add('cutin'); sfx('whoosh'); fx.lines([0.5, 0.52], ec, 0.7); await pause(p.rarity === 'leyenda' ? 950 : 800); stage.classList.remove('cutin'); stage.classList.add('cutout'); }
         if (act === 'parada') {
           // the capsule fires the ball at the goalkeeper, who stops it with the technique's hand; the stop breaks it open
           sfx('kick');
@@ -8885,40 +8999,38 @@ export class App {
           for (const b of balls) b.classList.add('shot');
           await pause(380);
         }
-        // the capsule breaks open
-        sfx('boom');
-        if (this.save.settings.shake > 0 && p.rarity !== 'legendario') ov.classList.add('quake');
+        // the capsule breaks open: a frozen frame of the blow, then everything flies
+        sfx('boom'); gachaSfx('open', p.rarity === 'leyenda' ? 5 : p.rarity === 'mitico' ? 4 : 3); HAPTIC.legend();
+        const hit = fx.at(img);
+        if (S.flashes && !still && !skipAnim) { ov.classList.add('gx-freeze'); await pause(110); ov.classList.remove('gx-freeze'); }
+        fx.ring(hit, '#ffffff', 90, 0.35, 8); fx.ring(hit, pal[0], 190, 0.6, 7); fx.ring(hit, pal[1], 280, 0.9, 4);
+        fx.burst(hit, pal, p.rarity === 'leyenda' ? 220 : 150, 1.5); fx.lines(hit, pal[0], 0.55);
+        if (p.rarity !== 'legendario') fx.lightning(hit, pal[0], 6);
+        jolt(true);
         if (img) { frame('open'); await pause(110); for (const h of ['half0', 'half1', 'half2']) { frame(h); await pause(70); } img.classList.add('pop'); }
         stage.classList.add('open');
         sprite.classList.remove('cr-sil'); // the silhouette shows who it is
         sprite.dataset.anim = '12';
         ov.classList.remove('quake');
-        await pause(p.rarity === 'leyenda' ? 1100 : 850); // the bodyshot rises out of the flash and holds a moment
+        await pause(160);
+        const team = p.teams.find((t) => (this.m.mainTeams ?? []).includes(t)) ?? p.teams[0];
+        await starEntrance(ov, { rarity: p.rarity as StarRarity, name: p.name, sub: [team ? teamLabel(team) : '', POS_LABEL[p.position] ?? p.position].filter(Boolean).join(' · '), pal,
+          mug: (size) => this.mug(p.id, size), fx, pause, jolt, skipped: () => skipAnim || done, rate: this.revealSpeed });
         stage.classList.add('to-card'); // ...then it hands over to the card, crossfading (no cut)
       };
       const seq = async () => {
-        if (special) await cine();
+        await fall();
+        if (special) { await wipe(); await cine(); }
         else if (img) {
-          // Fix 1.22: common, rare and epic open fast (about 1.3 s): roll, settle, a beat for epic, open
-          img.style.setProperty('--glow', RARITY_COLOR[p.rarity]);
-          frame('spin0');
-          img.classList.add('roll-in');
-          const steps = 8;
-          for (let k = 0; k < steps && !skipAnim; k++) { frame(`spin${k % 6}`); await wait((28 + 60 * (k / steps) ** 2) / this.revealSpeed); }
-          if (!skipAnim) sfx('kick');
-          img.classList.remove('roll-in');
-          img.classList.add('settle');
-          await pause(220);
-          img.classList.remove('settle');
-          if (p.rarity === 'epico') { img.classList.add('charge', 'c1'); sfx('click'); await pause(240); } // epic charges once
+          const at = fx.at(img), n = LEVEL[p.rarity] ?? 2;
           if (p.rarity === 'raro') ov.classList.add('rare-flash');
           frame('open');
-          sfx('whoosh');
-          await pause(120);
+          gachaSfx('open', n);
+          fx.ring(at, pal[0], 70 + n * 35, 0.45, 3 + n); fx.burst(at, pal, 34 + n * 30, 0.8 + n * 0.2);
+          if (n === 2) { fx.lines(at, pal[0], 0.35); fx.pillar([0.5, 0.5], pal[0]); jolt(); }
+          await pause(90);
           // the two halves fly apart (the sheet's own frames) and the player comes out
-          for (const h of ['half0', 'half1', 'half2']) { frame(h); await pause(80); }
-          img.classList.remove('charge', `c${tier}`);
-          ov.classList.remove('quake');
+          for (const h of ['half0', 'half1', 'half2']) { frame(h); await pause(60); }
           img.classList.add('pop');
         } else {
           await wait(900);
@@ -8926,16 +9038,9 @@ export class App {
         }
         sfx(p.rarity === 'epico' ? 'legend' : (['reveal', 'legend', 'myth', 'leyenda'] as const)[tier]);
         if (special && this.save.settings.flashes) ov.querySelector('.flash')!.classList.add('go');
-        const n = this.save.settings.particles === 'desactivado' ? 0 : (p.rarity === 'comun' ? 10 : p.rarity === 'raro' ? 18 : p.rarity === 'epico' ? 30 : [20, 44, 70, 100][tier]) * (this.save.settings.particles === 'reducido' ? 0.5 : 1);
-        for (let i = 0; i < n; i++) {
-          const s = document.createElement('i');
-          s.className = 'spark';
-          const a = Math.random() * Math.PI * 2, d = 80 + Math.random() * (special ? 280 : 150);
-          s.style.setProperty('--dx', `${Math.cos(a) * d}px`);
-          s.style.setProperty('--dy', `${Math.sin(a) * d}px`);
-          s.style.setProperty('--c', i % 3 ? RARITY_COLOR[p.rarity] : '#fff');
-          ov.appendChild(s);
-        }
+        fx.embers(pal, [6, 12, 20, 26, 32, 42][LEVEL[p.rarity] ?? 2]); // motes behind the card while it is on screen
+        if (special) fx.confetti(pal, p.rarity === 'leyenda' ? 170 : 90);
+        if (special) fx.pillar([0.5, 0.5], pal[0]);
         await wait(special ? 220 : 120);
         const card = document.createElement('div');
         card.className = 'reveal-card';
@@ -8945,10 +9050,27 @@ export class App {
         ov.appendChild(card);
         if (special) card.classList.add('from-scene');
         mountPreviews();
+        const face = card.querySelector<HTMLElement>('.pcard');
+        if (face) this.tiltCard(ov, face);
+        ov.querySelector('.gx-strip .now')?.classList.add('hit');
+        if (r.isNew) window.setTimeout(() => { // «¡nuevo fichaje!» comes down like a stamp
+          if (!ov.isConnected) return;
+          gachaSfx('stamp'); fx.dust(fx.at(card.querySelector('.newtag')), '#7dff9a', 20);
+        }, (still ? 0 : 430) / this.revealSpeed);
         card.querySelector('.btn')!.addEventListener('click', () => finish(false));
       };
       // 1.88: a failing animation never leaves the pull hanging (the reward was already saved)
       seq().catch((e) => { console.error('reveal', e); finish(false); });
+    });
+  }
+
+  /** the revealed card leans towards the mouse, like one held in the hand */
+  private tiltCard(ov: HTMLElement, card: HTMLElement) {
+    if (isStill(this.save.settings) || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    ov.addEventListener('pointermove', (e) => {
+      const b = ov.getBoundingClientRect();
+      card.style.setProperty('--ty', `${((e.clientX - b.x) / b.width - 0.5) * 22}deg`);
+      card.style.setProperty('--tx', `${(0.5 - (e.clientY - b.y) / b.height) * 16}deg`);
     });
   }
 
