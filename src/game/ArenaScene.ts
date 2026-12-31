@@ -196,6 +196,8 @@ export interface RogueArena {
   density: [number, number][];
   /** vida del jefe (en lugar del ×32 normal) y su tinte de infectado */
   bossHp: number; bossTint: number;
+  /** cuántos segundos del daño que venía haciendo el equipo aguanta el jefe (como mínimo, `bossHp`) */
+  bossSec?: number;
   /** el objetivo de la partida y las mecánicas del jefe (game/rogueObjective.ts) */
   objective?: RogueObjectiveCfg;
 }
@@ -498,7 +500,7 @@ export class ArenaScene extends Phaser.Scene {
     this.rng = new Phaser.Math.RandomDataGenerator([String(data.seed ?? Date.now())]);
     this.mods = baseMods(); this.taken = {}; this.buffs = new Map(); this.bonusCoins = 0; this.nyCoins = 0; this.nextFirework = 2; this.lastUpgrade = null; this.techUses = {}; this.auraTechUses = 0; this.auraCombos = 0; this.guardBlocks = 0;
     this.padHeld = {}; this.xpCombo = 0; this.xpComboUntil = 0; this.techById = {};
-    this.rank = rankDef(data.rank); this.shots = []; this.hazards = []; this.nextHazardAt = 20; this.wavePhase = ''; this.stretchAnnounced = false; this.combos = new Map(); this.slowmoUntil = 0; this.hitstopUntil = 0; this.nextHitstop = 0; this.recentKills = []; this.nextSweepCheer = 0; this.endless = null; this.secondWindUsed = false; this.altarsDone = 0; this.damageDealt = 0; this.dismissed = new Set();
+    this.rank = rankDef(data.rank); this.shots = []; this.hazards = []; this.nextHazardAt = 20; this.wavePhase = ''; this.stretchAnnounced = false; this.combos = new Map(); this.slowmoUntil = 0; this.hitstopUntil = 0; this.nextHitstop = 0; this.recentKills = []; this.nextSweepCheer = 0; this.endless = null; this.secondWindUsed = false; this.altarsDone = 0; this.damageDealt = 0; this.rgDmg = []; this.rgWon = false; this.dismissed = new Set();
     this.rec = null; this.ultLog = new Map(); this.ultWin = null; this.goldChance = data.goldKey?.chance ?? 0;
     this.coop = null; this.down = false; this.nextEnemyId = 1; this.nextPickupId = 1; this.coopResumePending = false; this.coopPendingLevels = 0;
     this.runId = data.runId ?? crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`; this.spawnAcc = 1.2; // first rivals within a second or two
@@ -907,6 +909,7 @@ export class ArenaScene extends Phaser.Scene {
       boss: () => this.boss,
       cellAround: (x, y, min, max) => this.arena.randomCellAround(x, y, min, max, this.rng),
       walkable: (x, y, r) => this.arena.walkableAt(x, y, r),
+      safe: () => { this.invulnUntil = this.runTime + 20; },
       win: () => this.finish(true),
       lose: (by, attack) => { this.lastHit = { by, attack, dmg: 0, at: this.runTime }; this.finish(false); },
       banner: (t, c) => this.banner(t, c),
@@ -1315,6 +1318,7 @@ export class ArenaScene extends Phaser.Scene {
     this.xmas?.tick(dt); // Temporada 2
     this.noah?.tick(dt); // 3.2: Noah Froste
     this.irForm?.tick(dt); // Igno y Volt transformados
+    if (this.cfg.rogue) this.rogueSample();
     this.rgObj?.tick(dt); // evento Inazuma Rogue: el objetivo de la partida
     this.xmas?.intercept(); // Saco de Santa, before the rival balls reach the captain
     this.reyes?.tick(dt); // Navidad y Reyes (Guardia de la corona also cuts rival balls here)
@@ -3343,8 +3347,9 @@ export class ArenaScene extends Phaser.Scene {
   private rogueZombie(e: Enemy) {
     const rg = this.cfg.rogue!;
     if (e.kind === 'boss') {
-      const k = rg.bossHp / 32;
-      e.hp = Math.round(e.hp * k); e.maxHp = e.hp;
+      const k = rg.bossHp / 32, base = Math.round(e.hp * k);
+      // la vida sigue al equipo: con uno muy fuerte el jefe no cae en cinco segundos, y con uno flojo no se hace eterno
+      e.hp = Math.round(Math.max(base, Math.min(base * 8, this.rogueDps() * (rg.bossSec ?? 0)))); e.maxHp = e.hp;
       e.sprite.setTint(rg.bossTint);
       return;
     }
@@ -3358,6 +3363,23 @@ export class ArenaScene extends Phaser.Scene {
     e.sprite.setTint(z.tint).setScale(e.sprite.scaleX * z.scale);
     e.radius *= z.scale;
   }
+  /** evento Inazuma Rogue: el daño por segundo del equipo en el último medio minuto (una muestra por segundo) */
+  private rgDmg: number[] = [];
+  private rogueSample() { if (this.rgDmg.length <= Math.floor(this.runTime)) this.rgDmg.push(this.damageDealt); }
+  private rogueDps() { const n = this.rgDmg.length, k = Math.min(30, n - 1); return k > 0 ? (this.rgDmg[n - 1] - this.rgDmg[n - 1 - k]) / k : 0; }
+  /** evento Inazuma Rogue: la victoria se celebra un momento (sin que nadie pueda caer) antes de los resultados */
+  private rogueWin(text: string, ms: number) {
+    if (this.rgWon || this.ended) return;
+    this.rgWon = true;
+    this.rgObj?.close();
+    this.invulnUntil = this.runTime + 20;
+    this.banner(text, '#8fff8a');
+    sfx('legend');
+    const c = this.members[0].f;
+    for (let k = 0; k < 3; k++) this.time.delayedCall(k * 160, () => this.fx.ring(c.x, c.y - 10, 60 + k * 50, k % 2 ? 0xffffff : 0x8fff8a, 520, 5 - k));
+    this.time.delayedCall(ms, () => this.finish(true));
+  }
+  private rgWon = false;
   private rogueDensity() {
     const d = this.cfg.rogue?.density;
     if (!d) return 1;
@@ -3463,7 +3485,7 @@ export class ArenaScene extends Phaser.Scene {
       if (this.boss) this.bossEntrance(this.boss, false);
       // no free spot this frame: try again next one instead of ending the run
       if (this.boss || !u) this.bossSpawned = true;
-      if (!u && (this.rgObj?.timerWins() ?? true)) this.finish(true); // evento Inazuma Rogue: despejar, mantener y escapar ganan por su objetivo
+      if (!u && (this.rgObj?.timerWins() ?? true)) { if (this.cfg.rogue) this.rogueWin('¡HABÉIS AGUANTADO!', 1300); else this.finish(true); } // evento Inazuma Rogue: despejar, mantener y escapar ganan por su objetivo
     }
     const wave = waveIntensity(this.runTime);
     if (frac >= FINAL_STRETCH_FROM && !this.stretchAnnounced) { this.stretchAnnounced = true; this.banner(tr('¡RECTA FINAL!'), '#ff5a5a'); }
@@ -4384,6 +4406,7 @@ export class ArenaScene extends Phaser.Scene {
 
   /** First boss: choose to finish or keep surviving. Later bosses (endless) pay a reward and the run goes on. */
   private onBossDown(x: number, y: number) {
+    if (this.cfg.rogue) { this.rogueWin('¡INFECTADO CAPTURADO!', 1500); return; } // evento Inazuma Rogue: la historia sigue tras el jefe, sin supervivencia infinita
     if (this.cfg.road) { this.finish(true); return; } // pre-2.0: the road ends with the boss (no endless)
     if (this.endless) {
       this.bonusCoins += 60; this.bonusTokens += FICHA_DROP;

@@ -67,6 +67,9 @@ const MOOD_FILTER: Record<RogueMood, string> = {
   amanecer: 'saturate(.9) brightness(.98) sepia(.3)',
 };
 
+/** los protagonistas de la escena: ni figurantes ni la horda */
+const isCast = (a: Actor) => !/^(extra:|zombi)/.test(a.who ?? '') && !/^(hz|zl|v\d|d\d|g\d|m\d|s\d)/.test(a.id);
+
 export class RogueStageView {
   readonly el: HTMLDivElement;
   readonly cv: HTMLCanvasElement;
@@ -259,7 +262,7 @@ export class RogueStageView {
     return p;
   }
   /** vuelve a encuadrar el escenario (al empezar una escena) */
-  resetCam(zoom = 2) { this.camTw = null; this.follow = null; this.cam = { x: this.spawn.x, y: this.spawn.y, zoom }; }
+  resetCam(zoom = 2) { this.finishCam(); this.follow = null; this.cam = { x: this.spawn.x, y: this.spawn.y, zoom }; }
   get stageName() { return this.map?.name ?? ''; }
 
   // ---------------------------------------------------------------- personajes
@@ -412,9 +415,13 @@ export class RogueStageView {
 
   camTo(pt: { x: number; y: number }, zoom = this.cam.zoom, ms = 800): Promise<void> {
     this.follow = null;
+    // un movimiento nuevo cierra el anterior: quien lo esperaba sigue (si no, la escena se quedaba parada para siempre)
+    const old = this.camTw; this.camTw = null; old?.done?.();
     if (ms <= 0) { this.cam = { x: pt.x, y: pt.y, zoom }; return Promise.resolve(); }
     return new Promise((res) => { this.camTw = { fx: this.cam.x, fy: this.cam.y, fz: this.cam.zoom, tx: pt.x, ty: pt.y, tz: zoom, t0: performance.now(), ms, done: res }; });
   }
+  /** termina de golpe el movimiento de cámara en curso (saltar escena) */
+  finishCam() { const w = this.camTw; if (!w) return; this.camTw = null; this.cam = { x: w.tx, y: w.ty, zoom: w.tz }; w.done?.(); }
   followActor(id: string | null) { this.follow = id; }
   /** (autor: «la cámara ha de seguir al que habla o hacerle zoom; Erik sale tapado») si el que habla queda fuera de la zona
    *  visible por encima del cuadro de diálogo (`boxTop`, px del lienzo), la cámara va hacia él; en un grito se acerca un poco */
@@ -576,7 +583,7 @@ export class RogueStageView {
     if (this.autoCam && !this.camTw && !this.follow) {
       let n = 0, sx = 0, sy = 0;
       // el grupo, no los figurantes ni la horda (si solo hay figurantes, todos)
-      const cast = [...this.actors.values()].filter((a) => !a.hidden && !/^(extra:|zombi)/.test(a.who ?? '') && !/^(hz|zl|v\d|d\d|g\d|m\d|s\d)/.test(a.id));
+      const cast = [...this.actors.values()].filter((a) => !a.hidden && isCast(a));
       for (const a of cast.length ? cast : [...this.actors.values()].filter((x) => !x.hidden)) { n++; sx += a.x; sy += a.y; }
       if (n) {
         let tx = sx / n, ty = sy / n;
@@ -611,6 +618,7 @@ export class RogueStageView {
     const vx0 = -ox / z, vy0 = -oy / z, vx1 = vx0 + W / z, vy1 = vy0 + H / z;
     if (this.flat) c.drawImage(this.flat.img, 0, 0, this.flat.img.width * this.flat.scale, this.flat.img.height * this.flat.scale);
     for (const tl of this.tiles) if (tl.x < vx1 && tl.x + 1024 > vx0 && tl.y < vy1 && tl.y + 1024 > vy0) c.drawImage(tl.img, tl.x, tl.y);
+    if (this.sceneKey === 'scene:lab-room') this.drawLabFloor(c, vx0, vy0, vx1, vy1);
     this.overlay?.(c, t);
     // objetos y personajes ordenados por profundidad
     const list: { y: number; draw: () => void }[] = [];
@@ -620,19 +628,7 @@ export class RogueStageView {
     for (const it of list) it.draw();
     this.drawParts(c, false, t);
     // noche: oscuridad azulada sobre todo y las luces la abren; lo que brilla va encima, sin apagarse
-    if (this.mood === 'noche') {
-      c.save();
-      c.globalCompositeOperation = 'multiply';
-      c.fillStyle = this.flat ? '#8a96c8' : '#39456e'; c.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0); // interiores: noche suave (sin hoguera que ilumine)
-      c.globalCompositeOperation = 'lighter';
-      for (const l of this.lights) {
-        const r = l.r * (1 + Math.sin(t / 110 + l.x) * (l.flicker ?? 0.04));
-        const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, r);
-        g.addColorStop(0, l.color); g.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = g; c.fillRect(l.x - r, l.y - r, r * 2, r * 2);
-      }
-      c.restore();
-    }
+    if (this.mood === 'noche') this.drawNight(c, t, W, H, z, ox, oy);
     this.glowing?.(c, t);
     this.drawParts(c, true, t);
     const sp = this.talking ? this.actors.get(this.talking) : null;
@@ -654,6 +650,59 @@ export class RogueStageView {
       c.fillStyle = /[!¡]/.test(a.emote) ? '#d42a1a' : '#1a2230'; c.fillText(a.emote, 0, 1);
       c.restore();
     }
+  }
+  /** la sala del laboratorio tiene el suelo negro puro en su modelo: losas metálicas tenues, para que se vea dónde pisan */
+  private drawLabFloor(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number) {
+    const g = this.grid;
+    if (!g) return;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let y = Math.max(0, Math.floor(y0 / CELL)); y < Math.min(g.h, y1 / CELL); y++) for (let x = Math.max(0, Math.floor(x0 / CELL)); x < Math.min(g.w, x1 / CELL); x++) {
+      if (g.rows[y][x] !== '0') continue;
+      const px = x * CELL, py = y * CELL;
+      c.fillStyle = (x + y) % 2 ? '#26343a' : '#2e3e44'; c.fillRect(px, py, CELL, CELL);
+      c.fillStyle = '#1c2a2e'; c.fillRect(px, py, CELL, 1); c.fillRect(px, py, 1, CELL);
+      if ((x * 7 + y * 13) % 11 === 0) { c.fillStyle = '#16242a'; c.fillRect(px + 8, py + 8, 16, 16); }
+    }
+    c.restore();
+  }
+  private dark: HTMLCanvasElement | null = null;
+  /** la noche: una capa de oscuridad azulada a un cuarto de resolución en la que las luces abren huecos de verdad (se ve lo
+   *  que hay debajo, no una mancha), multiplicada sobre la escena. Cada uno del grupo lleva su farol. */
+  private drawNight(c: CanvasRenderingContext2D, t: number, W: number, H: number, z: number, ox: number, oy: number) {
+    const d = (this.dark ??= document.createElement('canvas')), q = 4, w = Math.ceil(W / q), h = Math.ceil(H / q);
+    if (d.width !== w || d.height !== h) { d.width = w; d.height = h; }
+    const g = d.getContext('2d')!;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = this.flat ? '#8a96c8' : '#5a68a0'; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'lighter';
+    const light = (x: number, y: number, r: number, color: string) => {
+      const sx = (x * z + ox) / q, sy = (y * z + oy) / q, sr = (r * z) / q;
+      if (sx < -sr || sy < -sr || sx > w + sr || sy > h + sr) return;
+      const gr = g.createRadialGradient(sx, sy, 0, sx, sy, sr);
+      gr.addColorStop(0, color); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+    };
+    for (const l of this.lights) light(l.x, l.y, l.r * (1 + Math.sin(t / 110 + l.x) * (l.flicker ?? 0.04)), l.color);
+    for (const a of this.actors.values()) if (!a.hidden && !a.fallen && a.form !== 'infectado' && isCast(a)) light(a.x, a.y - 14, 84 * this.actorScale, 'rgba(255,205,140,.3)');
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true;
+    c.drawImage(d, 0, 0, W, H);
+    c.restore();
+    c.imageSmoothingEnabled = false;
+  }
+  /** la hoguera del refugio de noche (public/art/rogue/fogata.png: 9×5 fotogramas) */
+  async campfire(at: [number, number]) {
+    const img = await loadImg('art/rogue/fogata.png');
+    if (!img) return;
+    const x = this.spawn.x + at[0] * CELL, y = this.spawn.y + at[1] * CELL;
+    this.lights = [{ x, y: y - 14, r: 330, color: 'rgba(255,170,90,.85)', flicker: 0.05 }, { x, y: y - 14, r: 120, color: 'rgba(255,220,150,.6)', flicker: 0.07 }];
+    this.glowing = (c, t) => {
+      if (this.mood !== 'noche') return;
+      const f = Math.floor(t / 66) % 45;
+      c.drawImage(img, (f % 9) * 69, Math.floor(f / 9) * 94, 69, 94, Math.round(x - 35), Math.round(y - 82), 69, 94);
+    };
   }
   private drawActor(c: CanvasRenderingContext2D, a: Actor, t: number) {
     const ticks = (t - a.t0) / (1000 / 60);

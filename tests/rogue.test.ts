@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ROGUE_CHARS, ROGUE_MATCHES, ROGUE_PRICES, ROGUE_SHOP_ORDER, ROGUE_STAGES } from '../src/data/rogue';
+import { ROGUE_BOXES, ROGUE_GOODS, ROGUE_CHARS, ROGUE_MATCHES, ROGUE_PRICES, ROGUE_SHOP_ORDER, ROGUE_STAGES } from '../src/data/rogue';
 import { ROGUE_SCENES, SCENE_BY_ID } from '../src/data/rogueScript';
+import { PENNANT_BY_ID } from '../src/data/pennants';
+import { rogueArena } from '../src/ui/rogue/setup';
 import {
+  buyGood, goodsLeft, matchReward, noteLoss, rogueHelp, takeBoxes,
   buyRogue, grantWin, matchOpen, mergeRogue, newRogue, nextMatch, rogueBalance, rogueBudget, rogueRecovered, rogueSamples, shopState,
 } from '../src/systems/rogue';
 
@@ -58,7 +61,7 @@ describe('Evento Inazuma Rogue: economía', () => {
     expect(rogueBalance(r)).toEqual({ bebida: 60, vendaje: 12, medicina: 3 });
     // repetirla con otra partida paga lo de repetida
     grantWin(r, 1, 'y');
-    expect(rogueBalance(r)).toEqual({ bebida: 75, vendaje: 15, medicina: 4 });
+    expect(rogueBalance(r)).toEqual({ bebida: 90, vendaje: 18, medicina: 5 });
   });
   it('dos pestañas o la nube se unen sin duplicar nada', () => {
     const a = newRogue(); a.started = true;
@@ -103,5 +106,51 @@ describe('apertura del evento (autor: el 1 de enero)', () => {
       expect(rogueVisible(false, qa, at('2027-01-01T12:00:00+01:00')), String(qa)).toBe(true);
     }
     expect([rogueVisible(true, null, at('2026-12-27T12:00:00+01:00')), rogueVisible(true, 'cerrado', at('2026-12-27T12:00:00+01:00'))]).toEqual([true, false]);
+  });
+});
+
+describe('Evento Inazuma Rogue: cajas, suministros, Pesadilla y ayuda (31-12)', () => {
+  it('cada capítulo da su caja una sola vez, también al unir dos copias', () => {
+    const r = playAll();
+    expect(takeBoxes(r).map((b) => b.chapter)).toEqual([1, 2, 3, 4, 5]);
+    expect(takeBoxes(r)).toEqual([]);
+    const other = playAll(); // la otra copia, sin cobrar
+    expect(takeBoxes(mergeRogue(other, r))).toEqual([]);
+    const half = newRogue(); half.started = true;
+    for (let n = 1; n <= 4; n++) grantWin(half, n, `h${n}`);
+    expect(takeBoxes(half)).toEqual([]);
+  });
+  it('los premios caben en el tope de la nube y sus banners existen', () => {
+    for (const b of Object.values(ROGUE_BOXES)) {
+      expect(b.tokens ?? 0).toBeLessThanOrEqual(2000); expect(b.coins ?? 0).toBeLessThanOrEqual(16000);
+      for (const id of b.pennants ?? []) expect(PENNANT_BY_ID.has(id), id).toBe(true);
+    }
+    expect(ROGUE_GOODS.reduce((a, g) => a + (g.prize.tokens ?? 0) * g.stock, 0)).toBeLessThanOrEqual(2000);
+  });
+  it('los suministros cobran, respetan las existencias y no se duplican al unir', () => {
+    const r = playAll(); let got = 0;
+    for (const k of ROGUE_SHOP_ORDER) buyRogue(r, k, () => undefined);
+    expect(buyGood(r, 'fichas', () => { got++; })).toBe('sin-recursos');
+    for (let i = 0; i < 40; i++) grantWin(r, 1, `rep${i}`, i, true);
+    const before = rogueBalance(r).bebida;
+    for (let i = 0; i < 10; i++) expect(buyGood(r, 'fichas', () => { got++; })).toBe('ok');
+    expect(buyGood(r, 'fichas', () => { got++; })).toBe('agotado');
+    expect(got).toBe(10); expect(goodsLeft(r, 'fichas')).toBe(0);
+    expect(rogueBalance(r).bebida).toBe(before - 600);
+    expect(rogueBalance(mergeRogue(r, JSON.parse(JSON.stringify(r))))).toEqual(rogueBalance(r));
+  });
+  it('Pesadilla paga más solo al repetir, y siempre cantidades enteras', () => {
+    expect(matchReward(3, true, true)).toEqual(matchReward(3, true));
+    const a = matchReward(3, false).got, b = matchReward(3, false, true).got;
+    expect(b.bebida).toBeGreaterThan(a.bebida * 2);
+    for (const v of Object.values(b)) expect(Number.isInteger(v)).toBe(true);
+  });
+  it('la ayuda sube con las derrotas, hasta tres, y se va al ganar', () => {
+    const r = newRogue(); r.started = true;
+    expect(rogueHelp(r, 1)).toBe(0);
+    for (let i = 0; i < 5; i++) noteLoss(r, 1);
+    expect(rogueHelp(r, 1)).toBe(3); expect(rogueHelp(r, 2)).toBe(0);
+    grantWin(r, 1, 'a'); expect(rogueHelp(r, 1)).toBe(0);
+    expect(rogueArena(4, 3).density[0][1]).toBeLessThan(rogueArena(4).density[0][1]);
   });
 });

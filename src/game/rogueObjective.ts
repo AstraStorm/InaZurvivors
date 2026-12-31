@@ -4,8 +4,9 @@
  *
  *   - sobrevivir: nada propio (gana el reloj);
  *   - despejar: derribar `goal` infectados; al llegar, victoria;
- *   - proteger: un aliado quieto en el centro con su vida; parte de la horda va a por él y le muerde al tocarlo; el capitán
- *     a su lado lo cura poco a poco; si cae, derrota; si aguanta el reloj, victoria;
+ *   - proteger: un aliado quieto en el centro con su vida; uno de cada seis infectados va a por él y solo esos le muerden
+ *     (los que persiguen al capitán no, así que quedarse a su lado ayuda); a cada mordisco se lo quita de encima de un empujón;
+ *     el capitán a su lado lo cura; si cae, derrota; si aguanta el reloj, victoria;
  *   - mantener: una zona en el punto de partida que se llena mientras el capitán está dentro (y se vacía despacio fuera);
  *     llena, victoria;
  *   - escapar: `goal` puntos de paso, uno detrás de otro y lejos del anterior; el último, victoria; la horda aprieta más;
@@ -30,7 +31,7 @@ export interface RogueObjectiveCfg {
 }
 
 export interface OEnemy { pos: { x: number; y: number }; dead: boolean; radius: number; kind: string; id?: number; sprite: Phaser.GameObjects.Sprite;
-  hp: number; maxHp: number; phase?: number; speed: number; slowUntil: number; patternCd?: number }
+  hp: number; maxHp: number; phase?: number; speed: number; slowUntil: number; patternCd?: number; knockX?: number; knockY?: number }
 export interface ObjectiveHost<E extends OEnemy> {
   scene: Phaser.Scene;
   runTime(): number;
@@ -43,6 +44,8 @@ export interface ObjectiveHost<E extends OEnemy> {
   /** una casilla andable y alcanzable a esa distancia del punto (null si no hay) */
   cellAround(x: number, y: number, min: number, max: number): { x: number; y: number } | null;
   walkable(x: number, y: number, r: number): boolean;
+  /** el objetivo ya está cumplido: nadie cae mientras se celebra */
+  safe(): void;
   win(): void;
   lose(by: string, attack: string): void;
   banner(text: string, color: string): void;
@@ -55,8 +58,10 @@ export interface ObjectiveHost<E extends OEnemy> {
 export interface ObjectiveHud { label: string; text: string; frac: number; danger: boolean; kind: RogueObjective }
 
 const VIP_KEY = 'rogue:vip';
-const ZONE_R = 78;
-const REACH_R = 38;
+const ZONE_R = 96;
+const REACH_R = 44;
+/** proteger: segundos de calma al empezar, pausa de cada infectado tras morder y tiempo mínimo entre dos mordiscos cualesquiera */
+const VIP_GRACE = 12, BITE_CD = 2.2, BITE_GAP = 3;
 
 /** la hoja del aliado a proteger (en el preload de la arena) */
 export function preloadObjective(scene: Phaser.Scene, cfg: RogueObjectiveCfg | undefined) {
@@ -70,7 +75,7 @@ export class RogueObjectiveEngine<E extends OEnemy> {
   private kills0: number;
   // proteger
   private vip: { x: number; y: number; hp: number; max: number; img: Phaser.GameObjects.Sprite | null; bar: Phaser.GameObjects.Graphics; tag: Phaser.GameObjects.Text;
-    bites: WeakMap<E, number>; warned: boolean; hurtAt: number; healAcc: number } | null = null;
+    bites: WeakMap<E, number>; warned: boolean; hurtAt: number; healAcc: number; nextBite: number } | null = null;
   // mantener
   private zone: { x: number; y: number; fill: number; g: Phaser.GameObjects.Graphics; inside: boolean; half: boolean } | null = null;
   // escapar
@@ -93,7 +98,7 @@ export class RogueObjectiveEngine<E extends OEnemy> {
         img.play('rogue-vip-idle');
       }
       const tag = sc.add.text(s.x, vy - 48, cfg.vip.name, { fontFamily: '"Press Start 2P"', fontSize: '8px', color: '#bfffb0', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(9400);
-      this.vip = { x: s.x, y: vy, hp: cfg.goal, max: cfg.goal, img, bar: sc.add.graphics().setDepth(9400), tag, bites: new WeakMap(), warned: false, hurtAt: -10, healAcc: 0 };
+      this.vip = { x: s.x, y: vy, hp: cfg.goal, max: cfg.goal, img, bar: sc.add.graphics().setDepth(9400), tag, bites: new WeakMap(), warned: false, hurtAt: -10, healAcc: 0, nextBite: 0 };
     }
     if (cfg.kind === 'mantener') this.zone = { x: s.x, y: s.y, fill: 0, g: sc.add.graphics().setDepth(1), inside: false, half: false };
   }
@@ -101,12 +106,15 @@ export class RogueObjectiveEngine<E extends OEnemy> {
   /** el reloj solo da la victoria en sobrevivir, proteger y jefe; en el resto manda el objetivo */
   timerWins() { return this.cfg.kind === 'sobrevivir' || this.cfg.kind === 'proteger' || this.cfg.kind === 'jefe'; }
   /** escapar: la horda aprieta más */
-  densityMult() { return this.cfg.kind === 'escapar' ? 1.3 : this.cfg.kind === 'proteger' ? 1.1 : 1; }
+  densityMult() { return this.cfg.kind === 'escapar' ? 1.5 : 1; }
+  /** la partida se ha ganado por otro lado (el reloj): el objetivo ya no puede perderse */
+  close() { this.done = true; }
+  private hunts(e: E) { return e.kind !== 'boss' && (e.id ?? 0) % 6 === 0; }
 
-  /** parte de la horda (uno de cada tres) va a por el aliado mientras esté a su alcance */
+  /** parte de la horda (uno de cada seis) va a por el aliado mientras esté a su alcance */
   lure(e: E): { x: number; y: number } | null {
     const v = this.vip;
-    if (!v || this.done || e.kind === 'boss' || ((e.id ?? 0) % 3) !== 0) return null;
+    if (!v || this.done || !this.hunts(e) || this.host.runTime() < VIP_GRACE) return null;
     return Math.hypot(e.pos.x - v.x, e.pos.y - v.y) < 520 ? { x: v.x, y: v.y + 6 } : null;
   }
 
@@ -145,11 +153,17 @@ export class RogueObjectiveEngine<E extends OEnemy> {
     const v = this.vip;
     if (v) {
       for (const e of h.enemies()) {
-        if (e.dead || Math.hypot(e.pos.x - v.x, (e.pos.y - v.y) * 1.2) > 13 + e.radius) continue;
+        if (t < v.nextBite) break;
+        if (e.dead || !this.hunts(e) || Math.hypot(e.pos.x - v.x, (e.pos.y - v.y) * 1.2) > 13 + e.radius) continue;
         const next = v.bites.get(e) ?? 0;
         if (t < next) continue;
-        v.bites.set(e, t + 1);
-        const bite = this.cfg.vip!.bite * (e.kind === 'boss' ? 3 : e.kind === 'miniboss' ? 2 : 1);
+        v.bites.set(e, t + BITE_CD); v.nextBite = t + BITE_GAP;
+        const bite = this.cfg.vip!.bite * (e.kind === 'miniboss' ? 2 : 1);
+        // se lo quita de encima: el infectado sale despedido y hay un hueco para llegar a tiempo
+        const bx = e.pos.x - v.x, by = e.pos.y - v.y, bd = Math.hypot(bx, by) || 1, push = e.kind === 'miniboss' ? 160 : 420;
+        if (e.knockX !== undefined) e.knockX += (bx / bd) * push;
+        if (e.knockY !== undefined) e.knockY += (by / bd) * push;
+        h.ring(v.x, v.y - 10, 30, 0xff8a8a, 260, 3);
         v.hp -= bite; v.hurtAt = t;
         v.img?.setTint(0xff7070);
         h.scene.time.delayedCall(90, () => v.img?.active && v.img.clearTint());
@@ -157,8 +171,8 @@ export class RogueObjectiveEngine<E extends OEnemy> {
         sfx('hurt', 1.25);
       }
       // el capitán a su lado lo va curando
-      if (Math.hypot(c.x - v.x, c.y - v.y) < 60 && v.hp < v.max) {
-        v.healAcc += s * v.max * 0.012;
+      if (Math.hypot(c.x - v.x, c.y - v.y) < 80 && v.hp < v.max) {
+        v.healAcc += s * v.max * 0.03;
         if (v.healAcc >= 1) { const k = Math.floor(v.healAcc); v.healAcc -= k; v.hp = Math.min(v.max, v.hp + k); }
       }
       if (!v.warned && v.hp < v.max * 0.35) { v.warned = true; h.banner(`¡${this.cfg.vip!.name} está en peligro!`, '#ff8a8a'); sfx('alarm'); }
@@ -189,6 +203,7 @@ export class RogueObjectiveEngine<E extends OEnemy> {
 
   private finish(text: string) {
     this.done = true;
+    this.host.safe();
     this.host.banner(text, '#8fff8a');
     sfx('legend');
     this.host.scene.time.delayedCall(1100, () => this.host.win());
@@ -212,7 +227,7 @@ export class RogueObjectiveEngine<E extends OEnemy> {
     g.clear();
     const ring = v.hp < v.max * 0.35 ? 0xff5a5a : 0x8fff8a;
     g.lineStyle(2, ring, 0.55 + Math.sin(t * 6) * 0.25).strokeEllipse(v.x, v.y + 1, 46, 18);
-    g.lineStyle(1, 0x8fff8a, 0.25).strokeEllipse(v.x, v.y + 1, 120, 48); // dónde cura el capitán
+    g.lineStyle(1, 0x8fff8a, 0.25).strokeEllipse(v.x, v.y + 1, 160, 64); // dónde cura el capitán
     const y = v.y - 56;
     g.fillStyle(0x000000, 0.75).fillRect(v.x - w / 2 - 1, y - 1, w + 2, 6);
     g.fillStyle(f < 0.35 ? 0xff4a4a : f < 0.6 ? 0xffc84a : 0x6fff6a, 1).fillRect(v.x - w / 2, y, w * f, 4);

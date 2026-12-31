@@ -8,7 +8,7 @@
  */
 import { ROGUE_BY_KEY, ROGUE_CHAPTERS, ROGUE_EXTRAS, ROGUE_PER_CHAPTER, ROGUE_STAGES, type RogueExpr } from '../../data/rogue';
 import { sceneMusic, type Scene, type Step, type Who } from '../../data/rogueScript';
-import { ROGUE_TECHS } from '../../data/rogue';
+import { ROGUE_FIRE, ROGUE_TECHS } from '../../data/rogue';
 import { setMusicContext } from '../../game/music';
 import type { MusicContext } from '../../systems/compositions';
 import { sfx } from '../../game/sfx';
@@ -54,6 +54,7 @@ export class CutscenePlayer {
   private kitMugs = new Map<string, string>();
 
   constructor(private h: CutsceneHost, private stage: RogueStageView, parent: HTMLElement) {
+    if (import.meta.env.DEV) (window as unknown as { __rgPlayer?: CutscenePlayer }).__rgPlayer = this; // pruebas
     this.box = document.createElement('div');
     this.box.className = 'rgc';
     this.box.innerHTML = `<div class="rgc-bars"><i></i><i></i></div>
@@ -81,6 +82,8 @@ export class CutscenePlayer {
     this.skipping = true;
     this.finishTyping();
     this.stage.finishMoves();
+    this.stage.finishCam();
+    for (const f of [...this.pending]) f();
     const a = this.advance; this.advance = null; a?.();
   }
   private finishTyping() {
@@ -92,7 +95,13 @@ export class CutscenePlayer {
   }
   /** el mugshot deja de «hablar» cuando acaba el texto */
   private quiet() { this.box.querySelectorAll('.rgc-mug.talk').forEach((m) => m.classList.remove('talk')); }
-  private wait(ms: number) { return this.skipping ? Promise.resolve() : new Promise<void>((r) => window.setTimeout(r, this.fast ? ms / 2 : ms)); }
+  /** lo que se está esperando ahora mismo (pausas, fundidos): al saltar la escena se suelta todo a la vez */
+  private pending = new Set<() => void>();
+  private wait(ms: number) { return this.until(new Promise<void>((r) => window.setTimeout(r, this.fast ? ms / 2 : ms))); }
+  private until(p: Promise<unknown>): Promise<void> {
+    if (this.skipping) return Promise.resolve();
+    return new Promise<void>((res) => { const done = () => { this.pending.delete(done); res(); }; this.pending.add(done); void p.then(done, done); });
+  }
 
   private kit: string | undefined;
   async play(scene: Scene) {
@@ -114,6 +123,7 @@ export class CutscenePlayer {
     // cada escena empieza limpia: sin los personajes de la anterior, encuadrada y con un fundido corto (sin saltos)
     void this.stage.fade('black', 0);
     await this.stage.setStage(scene.stage, scene.mood);
+    if (scene.stage === 'refugio') await this.stage.campfire(ROGUE_FIRE);
     this.stage.actors.clear();
     // dentro de la Caravana los personajes van grandes (actorScale): la cámara más abierta para ver a todos
     this.stage.resetCam(scene.stage === 'caravana' ? 1.05 : ROGUE_STAGES[scene.stage]?.map && !ROGUE_STAGES[scene.stage]?.scene ? 1.7 : 2);
@@ -137,7 +147,7 @@ export class CutscenePlayer {
     this.stage.talking = null;
     // (autor: «que no se corten las escenas») la escena se cierra con un fundido corto, no de golpe; los que aún caminan
     // llegan a su sitio ya en negro (antes se teletransportaban a la vista justo antes del fundido)
-    if (!this.skipping) await this.stage.fade('black', 380);
+    if (!this.skipping) await this.until(this.stage.fade('black', 380));
     this.stage.finishMoves();
     this.stage.sway = 0;
     // si la escena acabó en negro (prólogo, epílogo...), el refugio o la pantalla siguiente se ven: se deshace el fundido
@@ -150,7 +160,7 @@ export class CutscenePlayer {
   private async run(st: Step) {
     const S = this.stage, sk = this.skipping;
     switch (st.do) {
-      case 'stage': await S.setStage(st.stage, st.mood); break;
+      case 'stage': await S.setStage(st.stage, st.mood); if (st.stage === 'refugio') await S.campfire(ROGUE_FIRE); break;
       case 'mood': S.setMood(st.mood); break;
       case 'spawn':
         if (!sk && !st.quiet && ROGUE_BY_KEY.get(st.who)?.side === 'infectado' && st.form !== 'normal') void this.sting(st.who);
@@ -173,7 +183,7 @@ export class CutscenePlayer {
         break;
       }
       case 'shake': if (!sk) S.shake(st.ms, st.amp); break;
-      case 'fade': if (sk && st.to === 'black') break; if (st.to === 'black' && (st.ms ?? 600) === 0 && S.actors.size === 0) break; await S.fade(st.to, sk ? 0 : st.ms ?? 600); break;
+      case 'fade': if (sk && st.to === 'black') break; if (st.to === 'black' && (st.ms ?? 600) === 0 && S.actors.size === 0) break; await this.until(S.fade(st.to, sk ? 0 : st.ms ?? 600)); break;
       case 'title': if (!sk) await this.title(st.text, st.ms ?? 2200); break;
       case 'wait': await this.wait(st.ms); break;
       case 'sfx': if (!sk) sfx(SFX[st.name] ?? 'click'); break;
@@ -262,13 +272,16 @@ export class CutscenePlayer {
     }
     this.box.querySelector<HTMLElement>('.rgc-dlg')!.hidden = true;
     const auto = S.autoCam, z = S.cam.zoom, home = { x: S.cam.x, y: S.cam.y };
+    if (this.skipping) return;
     S.autoCam = false;
     const there = S.w([dx * far, dy * far]);
     await S.camTo(there, z * 0.85, 1000);
+    if (this.skipping) return;
     sfx(SFX.growl); S.shake(600, 2);
     void this.shout('¡HORDA!', '#7fd040');
     ids.forEach((id, i) => { const side = ((i % 5) - 2) * 1.1, back = Math.floor(i / 5) * 1.2; void S.moveTo(id, [dx * (near + back) - dy * side, dy * (near + back) + dx * side]); });
     await S.camTo(S.w([dx * (near + 2), dy * (near + 2)]), z * 0.9, 2600);
+    if (this.skipping) return;
     await S.camTo(home, z, 800);
     S.autoCam = auto;
   }

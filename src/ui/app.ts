@@ -156,6 +156,7 @@ import { currentTrack, initMusic, setMusicContext, setMusicSource, setMusicVolum
 import { LOW_FX } from '../systems/perf';
 import { openRogue, type RogueMatchEnd } from './rogue/screens';
 import { rogueArena, rogueMap } from './rogue/setup';
+import { ROGUE_RANK } from '../data/rogue';
 import { IZ_LOGO_HTML, ROGUE_BY_ID, ROGUE_EVENT, ROGUE_INFECTED, ROGUE_SURVIVORS, rogueVisible } from '../data/rogue';
 import { canAfford, nextMatch, rogueOf, rogueRecovered } from '../systems/rogue';
 import { winterOn } from '../systems/winter';
@@ -2231,7 +2232,7 @@ export class App {
   private clanMap: MapInfo | null = null;
   private clanMatch = false;
   /** evento Inazuma Rogue: la partida en juego y a quién devolverle el resultado */
-  private rogueMatch: { n: number; end: (r: RogueMatchEnd) => void } | null = null;
+  private rogueMatch: { n: number; hard?: boolean; help?: number; end: (r: RogueMatchEnd) => void } | null = null;
   /** 3.3: the Partido de Año Nuevo: its arena and whether the run being played is one */
   private nyMap: MapInfo | null = null;
   private nyMatch = false;
@@ -3415,11 +3416,19 @@ export class App {
       itemIcon: (code, scale) => this.icon(code, scale),
       toast: (msg) => this.toast(msg),
       give: (id) => { const p = this.byId.get(id); if (p) addCopy(this.save, { id, rarity: p.rarity }); },
-      startMatch: (n, team, end) => {
+      prize: (p) => {
+        const s = this.save;
+        s.tokens += p.tokens ?? 0; s.coins += p.coins ?? 0;
+        if (p.egTokens) s.egTokens = (s.egTokens ?? 0) + p.egTokens;
+        if (p.eventTokens) s.eventTokens = (s.eventTokens ?? 0) + p.eventTokens;
+        for (const id of p.pennants ?? []) givePennant(s, id);
+      },
+      pennantArt: (id) => { const d = PENNANT_BY_ID.get(id); return { html: isFrame(d) ? frameSvg(id) : pennantSvg(id, 34), name: d?.name ?? id }; },
+      startMatch: (n, team, end, opt) => {
         const map = rogueMap(this.m, n);
         if (!map) { this.toast('Escenario no disponible'); return; }
-        this.rogueMatch = { n, end };
-        this.startRun(map.id, [team[0]], team);
+        this.rogueMatch = { n, end, ...opt };
+        this.startRun(map.id, team, team); // la escuadra sale junta: en las misiones cortas los demás no llegaban a jugar
         if (import.meta.env.DEV) { // herramientas de pruebas del evento dentro de la partida
           const bar = document.createElement('div');
           bar.className = 'rg-dev rg-devrun';
@@ -9801,7 +9810,7 @@ export class App {
     this.runSectorCredit = plain && !!side && !!this.runSector ? { rebel: choice?.rebel ?? false } : null;
     this.lastRunTraining = !!training;
     // evento Inazuma Rogue: su versión de la arena (3 minutos, su jefe, su dificultad), sin tocar la original
-    const found = (this.rogueMatch && rogueMap(this.m, this.rogueMatch.n)) || (this.m.maps.find((x) => x.id === mapId) ?? (this.clanMap?.id === mapId ? this.clanMap : this.nyMap?.id === mapId ? this.nyMap : undefined)!);
+    const found = (this.rogueMatch && rogueMap(this.m, this.rogueMatch.n, this.rogueMatch.help)) || (this.m.maps.find((x) => x.id === mapId) ?? (this.clanMap?.id === mapId ? this.clanMap : this.nyMap?.id === mapId ? this.nyMap : undefined)!);
     const kitKey = this.clanMatch ? (this.clanData?.kit ?? '') : this.save.kit; // 1.93: the Juegos del Clan are played in the clan's kit
     const map = this.roadMatch ? { ...found, durationSec: roadMatchSec(this.roadMatch.level) } : found; // 1.91: road matches of 1 to 5 minutes
     this.coopRunActive = !!coop; // pre-2.0: co-op runs never go to the ranking
@@ -9823,7 +9832,7 @@ export class App {
       <div class="vitals cap-panel">
         <div class="cap-crest" title="${esc(this.save.crest ? teamLabel(this.save.crest) : 'InaZurvivors')}"><img src="${this.emblemOf(this.save.crest) || 'logo-192.png'}" alt=""><small>${esc(this.save.crest ? teamLabel(this.save.crest) : 'InaZurvivors')}</small></div>
         <div class="vbars">
-          <div class="cap-name"><b>${esc(team[0]?.name ?? 'Capitán')}</b><span>${tr('CAPITÁN')}</span>${(() => { const k = team[0] && keshinOf(team[0].id), lv = k ? keshinLevel(this.save, team[0].id) : 0; return k && lv ? `<span class="cap-eg" style="--kc:${k.color}" title="${esc(k.title)}">${this.egArt(k)}<em>${esc(k.name)}</em>${lv >= 2 ? this.egLevel(lv, 12) : ''}</span>` : ''; })()}<em class="crit-tag" id="crittag">${tr('¡CRÍTICO!')}</em></div>
+          <div class="cap-name"><b>${esc((this.rogueMatch ? ROGUE_BY_ID.get(team[0]?.id)?.name : null) ?? team[0]?.name ?? 'Capitán')}</b><span>${tr('CAPITÁN')}</span>${(() => { const k = team[0] && keshinOf(team[0].id), lv = k ? keshinLevel(this.save, team[0].id) : 0; return k && lv ? `<span class="cap-eg" style="--kc:${k.color}" title="${esc(k.title)}">${this.egArt(k)}<em>${esc(k.name)}</em>${lv >= 2 ? this.egLevel(lv, 12) : ''}</span>` : ''; })()}<em class="crit-tag" id="crittag">${tr('¡CRÍTICO!')}</em></div>
           <div class="hp-bar" id="hpbar"><i class="ghost"></i><i class="fill"></i><span></span></div>
           <div class="rev-chip none" id="revchip" title="${tr('Revivir: si tu capitán cae, se levanta y gasta una carga')}">${tr('✚ Revivir <b>0</b>')}</div>
           <div class="xp-row"><div class="lv-badge" id="lvbadge"><small>${tr('NV')}</small><b>1</b></div><div class="xp-bar" id="xpbar"><i></i><span id="xptext"></span></div></div>
@@ -9847,7 +9856,7 @@ export class App {
       if (b) { e.preventDefault(); e.stopPropagation(); this.arena()?.requestUlt(Number(b.dataset.ult)); }
     });
     const init: ArenaInit = {
-      rank: coop?.rank ?? (this.roadMatch ? ROAD_BY_ID.get(this.roadMatch.diff)!.rank : this.save.difficulty === 'O' && !rankOOpen(serverNow()) ? 'Z' : this.save.difficulty), // 3.3: Ω from 31-12
+      rank: coop?.rank ?? (this.rogueMatch ? ROGUE_RANK[this.rogueMatch.hard ? 'hard' : 'story'] : this.roadMatch ? ROAD_BY_ID.get(this.roadMatch.diff)!.rank : this.save.difficulty === 'O' && !rankOOpen(serverNow()) ? 'Z' : this.save.difficulty), // 3.3: Ω from 31-12
       road: !!this.roadMatch,
       coop: coop ? { role: coop.role, link: coop.link, partner: coop.partner } : undefined,
       onPickup: (id, label, info) => {
@@ -9867,7 +9876,7 @@ export class App {
       sector: this.runSector, // 2.2
       newYear: this.nyMatch ? { ...NY_DROPS, coin: 'art/anonuevo/moneda-s.png' } : undefined, // 3.3
       // 2.02: recorded for the author (Ajustes > «Compartir mis partidas»); the upload happens in results()
-      rogue: this.rogueMatch ? rogueArena(this.rogueMatch.n) : undefined,
+      rogue: this.rogueMatch ? rogueArena(this.rogueMatch.n, this.rogueMatch.help) : undefined,
       record: !training && !coop && !this.rogueMatch && this.save.settings.shareReplays !== false && onlineConfigured() && signedIn() ? { kit: kitKey || null, version: PUBLIC_VERSION } : undefined,
       kitTeam: kitKey || 'Raimon', shop: this.save.shop, mastery: this.save.mastery, loadout: this.validLoadout(), training, kit: this.m.kits?.[kitKey] ?? null, formation: (this.save.formation as FormationId) in FORMATIONS ? this.save.formation as FormationId : 'equilibrada',
       hooks: {
@@ -9884,7 +9893,7 @@ export class App {
         end: (r) => {
           clearRunCheckpoint();
           // evento Inazuma Rogue: el resultado vuelve al evento (sin pase, ranking ni premios del juego normal)
-          if (this.rogueMatch) { const rm = this.rogueMatch; this.rogueMatch = null; const out = { victory: r.victory, timeSec: r.timeSec, kills: r.kills, runId: r.runId ?? `rogue-${rm.n}-${Date.now()}`, bossDefeated: r.bossDefeated }; window.setTimeout(() => { this.game.scene.stop('Arena'); setMusicContext('menu'); this.mainMenu(); rm.end(out); }, 0); return; }
+          if (this.rogueMatch) { const rm = this.rogueMatch; this.rogueMatch = null; const out = { victory: r.victory, timeSec: r.timeSec, kills: r.kills, runId: r.runId ?? `rogue-${rm.n}-${Date.now()}`, bossDefeated: r.bossDefeated, cause: r.death ? { by: r.death.by, attack: r.death.attack } : undefined }; window.setTimeout(() => { this.game.scene.stop('Arena'); setMusicContext('menu'); this.mainMenu(); rm.end(out); }, 0); return; }
           this.seasonRunXp(r); if (this.roadMatch) this.roadEnd(r); else if (this.clanMatch) this.clanEnd(r); else if (this.nyMatch) this.nyEnd(r); else this.results(r);
         },
         // BUG-1BDD9F9B: the rewards so far, paid by recoverRun() if the page dies before the run ends (not road/clan/co-op)
@@ -10306,7 +10315,7 @@ export class App {
       const vit = this.root.querySelector('.vitals')?.getBoundingClientRect(), pause = document.getElementById('pausebtn')?.getBoundingClientRect();
       if (vit) document.getElementById('buffs')!.style.top = `${Math.round(vit.bottom + 6)}px`;
       const mm = document.getElementById('minimap');
-      if (mm && pause && window.matchMedia('(max-width: 760px)').matches && !window.matchMedia('(max-height: 520px)').matches) { mm.style.top = `${Math.round(pause.bottom + 6)}px`; mm.style.right = '10px'; mm.style.left = 'auto'; }
+      if (mm && !mm.dataset.top && pause && window.matchMedia('(max-width: 760px)').matches && !window.matchMedia('(max-height: 520px)').matches) { mm.style.top = `${Math.round(pause.bottom + 6)}px`; mm.style.right = '10px'; mm.style.left = 'auto'; }
     }
     document.getElementById('hurt')!.classList.toggle('on', this.save.settings.flashes && s.now - s.hurtAt < 0.12);
     if (s.formationChangedAt > 0 && s.formationChangedAt !== this.lastBannerAt) {

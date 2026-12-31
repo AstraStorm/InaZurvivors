@@ -44,8 +44,9 @@ export function rogueSetup(m: Manifest): string[] {
   return problems;
 }
 
-/** el mapa de la partida n: la arena de su escenario, 3 minutos, el jefe infectado si lo hay y la dificultad del capítulo */
-export function rogueMap(m: Manifest, n: number): MapInfo | null {
+/** el mapa de la partida n: la arena de su escenario, 3 minutos, el jefe infectado si lo hay y la dificultad del capítulo
+ *  (`help`: escalones de ayuda tras varias derrotas) */
+export function rogueMap(m: Manifest, n: number, help = 0): MapInfo | null {
   const match = matchOf(n);
   if (!match) return null;
   const st = ROGUE_STAGES[match.stage];
@@ -55,29 +56,30 @@ export function rogueMap(m: Manifest, n: number): MapInfo | null {
   return {
     ...base, name: st.name, durationSec: ROGUE_MATCH_SEC, boss,
     minibosses: base.minibosses.slice(0, 2 + match.chapter),
-    tier: Math.min(18, 1 + (match.chapter - 1) * 3 + Math.floor(((n - 1) % 5) / 2)),
+    tier: Math.max(1, 1 + (match.chapter - 1) * 2 + Math.floor(((n - 1) % 5) / 2) - help * 3),
   };
 }
 
 /** la parte del evento de ArenaInit: zombis por tipo y capítulo, oleadas y vida del jefe */
-export function rogueArena(n: number): RogueArena {
+export function rogueArena(n: number, help = 0): RogueArena {
   const match = matchOf(n)!;
   return {
     zombies: Object.entries(ROGUE_ZOMBIES).filter(([, z]) => !z.chapters.length || z.chapters.includes(match.chapter))
       .map(([kind, z]) => ({ kind, hp: z.hp, speed: z.speed, scale: z.scale, tint: z.tint, weight: z.weight, from: z.from })),
-    density: ROGUE_WAVES.density,
+    density: ROGUE_WAVES.density.map(([t, k]) => [t, k * (1 - help * 0.12)] as [number, number]),
     bossHp: match.boss ? ROGUE_BOSSES[match.boss].hp : 32,
     bossTint: 0x9fdf7a,
-    objective: rogueObjective(n),
+    bossSec: match.boss ? ROGUE_BOSSES[match.boss].sec * (1 - help * 0.15) : 0,
+    objective: rogueObjective(n, help),
   };
 }
 
 /** el objetivo de la partida n para el motor (game/rogueObjective.ts) */
-export function rogueObjective(n: number): RogueObjectiveCfg {
+export function rogueObjective(n: number, help = 0): RogueObjectiveCfg {
   const match = matchOf(n)!, ch = match.chapter, k = match.objective;
   const boss = match.boss ? { armor: ROGUE_BOSSES[match.boss].armor, stealth: ROGUE_BOSSES[match.boss].stealth } : undefined;
   const vip = ROGUE_VIPS[n];
-  if (k === 'proteger' && vip) return { kind: k, goal: ROGUE_GOALS.proteger.hp, label: `Protege: ${vip.name}`, vip: { ...vip, bite: ROGUE_GOALS.proteger.bite(ch) } };
+  if (k === 'proteger' && vip) return { kind: k, goal: ROGUE_GOALS.proteger.hp, label: `Protege: ${vip.name}`, vip: { ...vip, bite: ROGUE_GOALS.proteger.bite(ch) * (1 - help * 0.2) } };
   if (k === 'despejar') return { kind: k, goal: ROGUE_GOALS.despejar(ch), label: 'Infectados abatidos' };
   if (k === 'mantener') return { kind: k, goal: ROGUE_GOALS.mantener(ch), label: 'Mantén la zona' };
   if (k === 'escapar') return { kind: k, goal: ROGUE_GOALS.escapar(ch), label: 'Escapa' };

@@ -15,6 +15,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.37', date: '2026-12-31', title: '4.0: pulido del evento Inazuma Rogue',
+    features: ['Cajas de capítulo, suministros para la cuenta, modo Pesadilla y ayuda tras las derrotas.', 'Banner y marco del evento.'],
+    fixes: ['El precio y el botón de la tienda del evento no se veían.', 'Tras el jefe salía el aviso de supervivencia infinita.', 'En móvil vertical el minimapa tapaba el botón de pausa.', 'Saltar una escena podía tardar o quedarse parado.'],
+    visuals: ['Hoguera y luz nocturna en las escenas, menús del evento rehechos.'], balance: ['Dificultad propia del evento, escuadra completa desde el inicio y «Proteger» rehecho.'],
+  },
+  {
     version: '17.36', date: '2026-12-31', title: '3.95: premios de la Inaz-Lotería',
     features: [], fixes: ['Los números del sorteo no estaban cargados en el servidor.', '(autor) La lotería sale del carrusel y su botón solo lo ve quien tiene un premio sin cobrar.'], visuals: [], balance: [],
   },

@@ -338,8 +338,29 @@ export const ROGUE_ECONOMY = {
   /** extra en la primera victoria contra un jefe (más su muestra) */
   bossFirst: { bebida: 110, vendaje: 23, medicina: 6 } as Record<RogueCurrency, number>,
   /** partidas repetidas */
-  repeat: { bebida: 15, vendaje: 3, medicina: 1 } as Record<RogueCurrency, number>,
+  repeat: { bebida: 30, vendaje: 6, medicina: 2 } as Record<RogueCurrency, number>,
+  /** el modo Pesadilla de una partida ya ganada paga la repetida multiplicada */
+  hardMult: 2.5,
 };
+/** premios que valen fuera del evento. Las fichas y las monedas van en cantidades que la nube admite de una vez (economy_cap:
+ *  2.000 fichas y 16.000 monedas por guardado); las Fichas EG y las de evento no tienen tope */
+export interface RoguePrize { tokens?: number; coins?: number; egTokens?: number; eventTokens?: number; pennants?: string[] }
+/** la caja de cada capítulo: se entrega sola, una vez, al ganar sus cinco partidas */
+export const ROGUE_BOXES: Record<number, RoguePrize> = {
+  1: { tokens: 150, coins: 5000, egTokens: 1 },
+  2: { tokens: 200, coins: 5000, egTokens: 1, eventTokens: 200 },
+  3: { tokens: 250, coins: 7500, egTokens: 2, eventTokens: 300, pennants: ['colab-rogue'] },
+  4: { tokens: 300, coins: 7500, egTokens: 2, eventTokens: 400 },
+  5: { tokens: 500, coins: 10000, egTokens: 3, eventTokens: 500, pennants: ['marco-rogue'] },
+};
+/** la pestaña «Suministros» de la tienda: en qué gastar lo que se gana repitiendo partidas */
+export interface RogueGood { id: string; name: string; text: string; icon: string; cost: RogueCost; stock: number; prize: RoguePrize }
+export const ROGUE_GOODS: RogueGood[] = [
+  { id: 'fichas', name: '100 fichas', text: 'Una tirada ×10 en la máquina.', icon: '🎟', cost: { bebida: 60, vendaje: 12, medicina: 4 }, stock: 10, prize: { tokens: 100 } },
+  { id: 'eg', name: 'Ficha EG', text: 'Para despertar y subir Espíritus Guerreros.', icon: '🔮', cost: { bebida: 75, vendaje: 15, medicina: 5 }, stock: 6, prize: { egTokens: 1 } },
+  { id: 'evento', name: '150 fichas de evento', text: 'Para los banners de las colaboraciones.', icon: '🎫', cost: { bebida: 45, vendaje: 9, medicina: 3 }, stock: 10, prize: { eventTokens: 150 } },
+  { id: 'monedas', name: '5.000 monedas', text: 'Para mejoras y tiendas.', icon: '🪙', cost: { bebida: 30, vendaje: 6, medicina: 2 }, stock: 10, prize: { coins: 5000 } },
+];
 
 /** precios de la Tienda de supervivencia (los infectados piden además su muestra) */
 export const ROGUE_PRICES: Record<string, RogueCost> = {
@@ -390,22 +411,24 @@ export const ROGUE_ZOMBIES: Record<ZombieKind, ZombieDef> = {
 /** jefes: ataques del motor de jefes (bossKit.ts) con sus nombres del evento; vida y tempo ajustables */
 export const ROGUE_BOSSES: Record<string, { title: string; color: number; hp: number; tempo: [number, number, number];
   phases: [string[], string[], string[]]; names: Record<string, string>;
+  /** segundos del daño que venía haciendo el equipo que aguanta (ArenaScene.rogueZombie) */
+  sec: number;
   /** (game/rogueObjective.ts) armadura: fracción de su vida que absorbe antes de romperse (se rehace en cada fase);
    *  sigilo: cada cuántos segundos se esconde y cuánto (casi invisible, más rápido, recibe la mitad) */
   armor?: number; stealth?: { every: number; dur: number }; intro: string }> = {
-  hatch: { title: 'El Errante', color: 0x8fdf5a, hp: 26, tempo: [4.4, 3.6, 3],
+  hatch: { title: 'El Errante', color: 0x8fdf5a, hp: 26, sec: 8, tempo: [4.4, 3.6, 3],
     phases: [['carga'], ['carga', 'invocacion'], ['carga', 'invocacion', 'radial']],
     names: { carga: 'Tambaleo', invocacion: 'Llamada de la horda', radial: 'Zarpazo' }, intro: 'Se mueve sin rumbo... hasta que te ve.' },
-  blasi: { title: 'El Acechador', color: 0xff3a3a, hp: 28, tempo: [4, 3.2, 2.6],
+  blasi: { title: 'El Acechador', color: 0xff3a3a, hp: 28, sec: 9, tempo: [4, 3.2, 2.6],
     phases: [['carga'], ['carga', 'abanico'], ['carga', 'abanico', 'invocacion']],
     names: { carga: 'Embestida desde las sombras', abanico: 'Ojos rojos', invocacion: 'Emboscada' }, stealth: { every: 8, dur: 3 }, intro: 'Sus pupilas rojas brillan en la oscuridad.' },
-  reef: { title: 'El Corredor', color: 0xff5a2a, hp: 28, tempo: [3.4, 2.8, 2.2],
+  reef: { title: 'El Corredor', color: 0xff5a2a, hp: 28, sec: 10, tempo: [3.4, 2.8, 2.2],
     phases: [['carga'], ['carga', 'carga', 'onda'], ['carga', 'carga', 'carga', 'onda']],
     names: { carga: 'Triple embestida', onda: 'Frenazo' }, intro: 'Inmóvil. Mirándote. Y de repente, corre.' },
-  bobby: { title: 'El Acorazado', color: 0xc89a5a, hp: 40, tempo: [4.6, 3.8, 3], armor: 0.3,
+  bobby: { title: 'El Acorazado', color: 0xc89a5a, hp: 32, sec: 8, tempo: [4.6, 3.8, 3], armor: 0.3,
     phases: [['onda'], ['onda', 'carga'], ['onda', 'carga', 'majin']],
     names: { onda: 'Pisotón', carga: 'Placaje acorazado', majin: 'Muro viviente' }, intro: 'Defiende la entrada del Raimon por instinto.' },
-  erik: { title: 'Paciente Cero', color: 0xd83a3a, hp: 48, tempo: [3.6, 2.8, 2.1],
+  erik: { title: 'Paciente Cero', color: 0xd83a3a, hp: 40, sec: 14, tempo: [3.6, 2.8, 2.1],
     phases: [['carga', 'invocacion'], ['carga', 'lluvia', 'onda', 'invocacion'], ['carga', 'lluvia', 'onda', 'espiral', 'majin']],
     names: { carga: 'Persecución', invocacion: 'Brote', lluvia: 'Contagio', onda: 'Onda infecciosa', espiral: 'Vórtice', majin: 'Paciente Cero' }, intro: 'El primero de todos.' },
 };
@@ -416,9 +439,9 @@ export const ROGUE_BOSSES: Record<string, { title: string; color: number; hp: nu
  */
 export const ROGUE_GOALS = {
   despejar: (chapter: number) => 150 + chapter * 30,
-  mantener: (chapter: number) => 60 + chapter * 6,
-  escapar: (chapter: number) => 3 + Math.ceil(chapter / 2),
-  proteger: { hp: 100, bite: (chapter: number) => 3 + chapter },
+  mantener: (chapter: number) => 70 + chapter * 8,
+  escapar: (chapter: number) => 6 + chapter,
+  proteger: { hp: 100, bite: (chapter: number) => 2 + Math.ceil(chapter / 2) },
 };
 /** a quién se protege en cada partida «proteger» (su hoja de cuerpo entero del evento) */
 export const ROGUE_VIPS: Record<number, { name: string; sheet: string }> = {
@@ -430,6 +453,14 @@ export const ROGUE_VIPS: Record<number, { name: string; sheet: string }> = {
 };
 
 /** oleadas de la partida de 3 minutos: densidad por tramo (×) y presión secundaria con el jefe en el campo */
+/**
+ * La dificultad del evento es la suya, no el rango que cada uno tenga puesto para las arenas (con Ω era imposible y nadie sabía
+ * por qué). `help`: cada derrota seguida en la misma partida quita un escalón a los rivales, hasta tres.
+ */
+export const ROGUE_RANK = { story: 'C', hard: 'S' } as const;
+export const ROGUE_HELP_MAX = 3;
+/** la hoguera del refugio: celdas desde el punto de aparición (en el camino de arena, entre los bancos) */
+export const ROGUE_FIRE: [number, number] = [0.3, -2.8];
 export const ROGUE_WAVES = {
   density: [[0, 0.55], [30, 0.8], [60, 1], [90, 1.2], [120, 1.4], [150, 1.7]] as [number, number][],
   bossPressure: 0.35,

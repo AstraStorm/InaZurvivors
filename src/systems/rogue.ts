@@ -10,6 +10,7 @@
  * operación síncrona; si no alcanza, no cambia nada.
  */
 import {
+  ROGUE_BOXES, ROGUE_GOODS, ROGUE_HELP_MAX, type RoguePrize,
   ROGUE_BY_KEY, ROGUE_CHAPTERS, ROGUE_CHARS, ROGUE_ECONOMY, ROGUE_EVENT, ROGUE_INFECTED, ROGUE_MATCHES, ROGUE_PER_CHAPTER, ROGUE_PRICES, ROGUE_TALENTS, ROGUE_TECH_UNLOCK, ROGUE_TECHS,
   type RogueCurrency,
   IR_POWER_SCALE, ROGUE_FORMS, ROGUE_IR_EXTRA, ROGUE_OWN_TECHS,
@@ -41,6 +42,10 @@ export interface RogueSave {
   team?: number[];
   /** el lugar del mapa de viaje donde está el grupo (ROGUE_PLACES): el viaje de la Caravana sale de aquí */
   place?: string;
+  /** cajas de capítulo ya entregadas */
+  boxes?: number[];
+  /** derrotas en cada partida aún no ganada (la ayuda) */
+  fails?: Record<string, number>;
 }
 
 const ZERO = (): RogueAmounts => ({ bebida: 0, vendaje: 0, medicina: 0 });
@@ -57,6 +62,7 @@ export function rogueOf(s: { rogue?: RogueSave }): RogueSave {
   return r;
 }
 
+const maxOf = (a: Record<string, number>, b: Record<string, number>) => { const o = { ...a }; for (const k of Object.keys(b)) o[k] = Math.max(o[k] ?? 0, b[k]); return o; };
 /** une dos copias del estado (pestañas, nube) sin duplicar nada: unión de claves */
 export function mergeRogue(a: RogueSave | undefined, b: RogueSave | undefined): RogueSave {
   const x = a && a.v === 1 ? a : newRogue(), y = b && b.v === 1 ? b : newRogue();
@@ -67,6 +73,7 @@ export function mergeRogue(a: RogueSave | undefined, b: RogueSave | undefined): 
     grants: { ...y.grants, ...x.grants }, bought: { ...y.bought, ...x.bought },
     recovered: uniq(x.recovered, y.recovered), spentSamples: uniq(x.spentSamples, y.spentSamples),
     resume: x.resume ?? y.resume ?? null, team: x.team ?? y.team, place: x.place ?? y.place,
+    boxes: uniq(x.boxes ?? [], y.boxes ?? []), fails: maxOf(x.fails ?? {}, y.fails ?? {}),
   };
 }
 
@@ -106,9 +113,9 @@ export const chapterDone = (r: RogueSave, ch: number) => ROGUE_MATCHES.filter((m
 export const rogueRecovered = (r: RogueSave) => ROGUE_INFECTED.filter((c) => r.recovered.includes(c.key)).length;
 
 /** la recompensa de una partida ganada: primera victoria (+ bonificación y muestra de jefe) o repetida */
-export function matchReward(n: number, first: boolean): { got: RogueAmounts; boss: string | null } {
+export function matchReward(n: number, first: boolean, hard = false): { got: RogueAmounts; boss: string | null } {
   const m = matchOf(n);
-  if (!first) return { got: { ...ROGUE_ECONOMY.repeat }, boss: null };
+  if (!first) return { got: add(ZERO(), ROGUE_ECONOMY.repeat, hard ? ROGUE_ECONOMY.hardMult : 1), boss: null };
   const got = add({ ...ROGUE_ECONOMY.first }, m?.boss ? ROGUE_ECONOMY.bossFirst : {});
   return { got, boss: m?.boss ?? null };
 }
@@ -117,17 +124,50 @@ export function matchReward(n: number, first: boolean): { got: RogueAmounts; bos
  * Paga una victoria. Idempotente por `runId`: la misma partida nunca paga dos veces. Devuelve lo pagado (y el saldo de
  * antes) o `null` si ya estaba pagada. Al vencer a un jefe por primera vez, ese infectado queda recuperado.
  */
-export function grantWin(r: RogueSave, n: number, runId: string, now = Date.now()): { grant: RogueGrant; before: RogueAmounts; samplesBefore: string[] } | null {
+export function grantWin(r: RogueSave, n: number, runId: string, now = Date.now(), hard = false): { grant: RogueGrant; before: RogueAmounts; samplesBefore: string[] } | null {
   if (!matchOf(n) || r.grants[runId]) return null;
   const before = rogueBalance(r), samplesBefore = rogueSamples(r);
   const first = !r.wins.includes(n);
-  const { got, boss } = matchReward(n, first);
+  const { got, boss } = matchReward(n, first, hard);
   const grant: RogueGrant = { m: n, first, boss: first ? boss : null, at: now, got };
   r.grants[runId] = grant;
   if (first) { r.wins.push(n); r.wins.sort((a, b) => a - b); }
   if (first && boss && !r.recovered.includes(boss)) r.recovered.push(boss);
   if (r.wins.length >= ROGUE_MATCHES.length) r.done = true;
   return { grant, before, samplesBefore };
+}
+
+/** apunta una derrota en una partida aún sin ganar; `rogueHelp` = los escalones de ayuda del próximo intento */
+export function noteLoss(r: RogueSave, n: number) { if (!r.wins.includes(n)) (r.fails ??= {})[n] = (r.fails[n] ?? 0) + 1; }
+export const rogueHelp = (r: RogueSave, n: number) => (r.wins.includes(n) ? 0 : Math.min(ROGUE_HELP_MAX, r.fails?.[n] ?? 0));
+
+/** las cajas de los capítulos terminados que aún no se han dado: las apunta y las devuelve para entregarlas */
+export function takeBoxes(r: RogueSave): { chapter: number; prize: RoguePrize }[] {
+  const due = ROGUE_CHAPTERS.filter((c) => chapterDone(r, c.n) && !(r.boxes ?? []).includes(c.n));
+  if (due.length) r.boxes = [...(r.boxes ?? []), ...due.map((c) => c.n)];
+  return due.map((c) => ({ chapter: c.n, prize: ROGUE_BOXES[c.n] }));
+}
+
+// ---------------------------------------------------------------- suministros (premios para el resto del juego)
+
+/** cuántas unidades quedan: cada compra es una clave propia del registro (`x:<id>:<n>`), así que dos copias del guardado se unen sin
+ *  cobrar ni contar dos veces la misma */
+export const goodsLeft = (r: RogueSave, id: string) => { const g = ROGUE_GOODS.find((x) => x.id === id); return g ? g.stock - Object.keys(r.bought).filter((k) => k.startsWith(`x:${id}:`)).length : 0; };
+export function canBuyGood(r: RogueSave, id: string): 'ok' | 'agotado' | 'sin-recursos' {
+  const g = ROGUE_GOODS.find((x) => x.id === id);
+  if (!g || goodsLeft(r, id) <= 0) return 'agotado';
+  const b = rogueBalance(r);
+  return (['bebida', 'vendaje', 'medicina'] as RogueCurrency[]).some((c) => b[c] < (g.cost[c] ?? 0)) ? 'sin-recursos' : 'ok';
+}
+export function buyGood(r: RogueSave, id: string, give: (p: RoguePrize) => void, now = Date.now()): 'ok' | 'agotado' | 'sin-recursos' {
+  const st = canBuyGood(r, id);
+  if (st !== 'ok') return st;
+  const g = ROGUE_GOODS.find((x) => x.id === id)!;
+  let n = 1;
+  while (r.bought[`x:${id}:${n}`]) n++;
+  r.bought[`x:${id}:${n}`] = { at: now, paid: { bebida: g.cost.bebida ?? 0, vendaje: g.cost.vendaje ?? 0, medicina: g.cost.medicina ?? 0 }, muestra: false };
+  give(g.prize);
+  return 'ok';
 }
 
 // ---------------------------------------------------------------- tienda
