@@ -6003,4 +6003,9 @@ export const CA: Record<string, string> = {
   "Con los Tickets de evento eliges a un futbolista de las colaboraciones con otras series. En la tienda hay también 6 banners, 6 marcos, Piedras Alius, Fichas EG y una Moneda de Despertar.": "Amb els Tiquets d'esdeveniment tries un futbolista de les col·laboracions amb altres sèries. A la botiga també hi ha 6 bàners, 6 marcs, Pedres Alius, Fitxes EG i una Moneda de Despertar.",
   "Por encima del Z. Recompensas ×4,5, 100 fichas la primera victoria por arena, 5 Fichas EG por mapa y ×10 de puntos en el ranking.": "Per sobre del Z. Recompenses ×4,5, 100 fitxes la primera victòria per arena, 5 Fitxes EG per mapa i ×10 de punts al rànquing.",
   "Partido de Año Nuevo": "Partit d'Any Nou",
+  "InaZurvivors 3.95 — Arreglos de fin de año": "InaZurvivors 3.95 — Arranjaments de cap d'any",
+  "Un menú más despejado": "Un menú més net",
+  "Pequeños ajustes antes de empezar 2027.": "Petits ajustos abans de començar el 2027.",
+  "Premios de la Inaz-Lotería": "Premis de la Inaz-Loteria",
+  "Si tu billete tiene premio, verás «Lotería» en el menú: entra y cóbralo antes del 7 de enero. Si no lo ves, esta vez no ha habido suerte.": "Si el teu bitllet té premi, veuràs «Loteria» al menú: entra-hi i cobra'l abans del 7 de gener. Si no el veus, aquesta vegada no hi ha hagut sort.",
 };

@@ -866,6 +866,19 @@ export class App {
     box.querySelector('#g300-go')!.addEventListener('click', () => { box.remove(); this.gachaBanner = 'vr'; this.gacha(); });
   }
 
+  /** 3.95 (author: «sigo viendo lo del billete de lotería»): the draw is over, so the menu only shows the lottery to whoever
+   *  has a prize to collect. Asked once per session; a failed call is tried again on the next visit to the menu */
+  private lotDue = false;
+  private lotChecked = false;
+  private async lotteryCheck() {
+    if (this.lotChecked || !lotteryShown(serverNow()) || !onlineConfigured() || !signedIn()) return;
+    this.lotChecked = true;
+    try {
+      const st = await lotteryStatus();
+      this.lotDue = !!st.prize && !st.claimed;
+      if (this.lotDue && this.screenKey === 'menu-mode') this.mainMenu();
+    } catch { this.lotChecked = false; }
+  }
   private async lotteryScreen(fresh = false) {
     document.querySelector('.lot-modal')?.remove();
     const box = document.createElement('div');
@@ -889,6 +902,7 @@ export class App {
       : st?.prize ? (st.claimed ? tr('¡Te ha tocado {x1}! Premio cobrado.', { x1: lotteryLabel(st.prize) }) : tr('¡Te ha tocado {x1}!', { x1: lotteryLabel(st.prize) }))
       : tr('Esta vez no ha habido suerte. ¡Gracias por jugar!');
     const canClaim = online && !!d && !!st?.prize && !st.claimed;
+    if (st) this.lotDue = canClaim;
     const canRedeem = online && n === null && lotteryCodeOpen(serverNow());
     box.innerHTML = `<div class="panel lot-panel"><div class="lot-ticket${fresh ? ' fresh' : ''}"><img src="art/loteria/panel.webp" alt="${tr('Inaz-Lotería')}">
         ${[...digits].map((c, i) => `<b class="lot-d" style="--i:${i}">${esc(c)}</b>`).join('')}</div>
@@ -1711,6 +1725,7 @@ export class App {
   mainMenu() {
     this.applySkins();
     if (this.recoverRun()) return;
+    void this.lotteryCheck();
     if (!this.referral && this.save.onlineName) void this.referralSync(); // a new player who came with a link has just taken a name
     const owned = this.unlockedRoster();
     // restarted when the kit changed, so the players jogging on the menu pitch wear the equipped one
@@ -1780,7 +1795,7 @@ export class App {
             + tile('pass', 'ticket', tr('PASE SEMANAL'), pass.available ? tr('¡Recompensa lista!') : tr('Un premio cada día'), pass.available ? 1 : 0, pass.available)
             + (newYearOpen(serverNow()) ? (() => { const n = newYearDue(this.save, serverNow()).length; return tile('newyear', 'gift', tr('AÑO NUEVO'), n === 1 ? tr('¡Tienes un regalo por abrir!') : n ? tr('¡{n} regalos por abrir!', { n }) : tr('Regalos hasta el 1 de enero'), n, !!n, tr('EVENTO')); })() : '')
             // 3.41 (author: «haz que haya un sitio para ver el billete ... en el menu donde sale el bingo»): the Inaz-Lotería
-            + (lotteryShown(serverNow()) ? tile('loteria', 'ticket', tr('LOTERÍA'), this.save.lottery ? tr('Tu billete: {n}', { n: lotteryNumber(this.save.lottery.number) }) : lotteryCodeOpen(serverNow()) ? tr('Código LOTERIA: ¡tu billete gratis!') : tr('Sorteo de Navidad'), this.save.lottery ? 0 : 1, !this.save.lottery && lotteryCodeOpen(serverNow()), tr('EVENTO')) : '')
+            + (this.lotDue && lotteryShown(serverNow()) ? tile('loteria', 'ticket', tr('LOTERÍA'), tr('¡Recompensa lista!'), 1, true, tr('EVENTO')) : '')
             + (nyShopOpen(serverNow()) || nyTickets(this.save) ? tile('anonuevo', 'ticket', tr('Evento de Año Nuevo'), nyTickets(this.save) ? tr('{n} tickets para la Pool', { n: nyTickets(this.save) }) : tr('{n} Monedas de Año Nuevo', { n: nyCoins(this.save) }), nyTickets(this.save), nyActive(serverNow()) || !!nyTickets(this.save), tr('EVENTO')) : '')
             + (seasonNow ? (() => { const st = seasonOf(this.save, seasonNow), n = claimable(st, 'normal').length + claimable(st, 'premium').length;
               return tile('season', 'star', tr('TEMPORADA'), n ? tr('¡Premios por reclamar!') : tr('Pase · nivel {levelOf}', { levelOf: levelOf(st.xp) }), n, !!n); })() : ''))}
@@ -2137,11 +2152,6 @@ export class App {
     if (vrIsNew(now)) slides.unshift({ kicker: tr('NUEVO · VICTORY ROAD'), title: tr('InaZurvivors 3.4 · Victory Road'), text: tr('Los diez futbolistas de Victory Road ya están en su máquina, con Niké y el Animador como Espíritus Guerreros y Destin de entrenador.'),
       cta: tr('¡Fichar ahora!'), color: '#19c3b4', tag: tr('NUEVO'), art: `<span class="m5-full m5-full-vr"><img class="m5-full-bg" src="art/vr/banner.webp" alt=""></span>`,
       act: () => { this.gachaBanner = 'vr'; this.gacha(); } });
-    // 3.41 (author): the Inaz-Lotería, the first slide while LOTERIA can be redeemed, then a place to check the ticket
-    if (lotteryShown(now)) slides.unshift({ kicker: lotteryCodeOpen(now) ? tr('CÓDIGO LOTERIA · HOY Y MAÑANA') : tr('SORTEO DE NAVIDAD'), title: tr('Inaz-Lotería'),
-      text: this.save.lottery ? tr('Tu billete: {n}. Juega con el Sorteo de Navidad del 22 de diciembre.', { n: lotteryNumber(this.save.lottery.number) }) : tr('Canjea el código LOTERIA: un billete gratis con un número al azar que juega con el Sorteo de Navidad.'),
-      cta: this.save.lottery ? tr('Ver mi billete') : tr('¡Quiero mi billete!'), color: '#ffd23f', tag: '3.41', art: `<span class="m5-full m5-full-lot"><img class="m5-full-bg" src="art/loteria/panel.webp" alt=""></span>`,
-      act: () => void this.lotteryScreen() });
     // 3.94: Rango Ω, a week of «Nuevo» like the Z had
     if (rankOOpen(now) && +now - Date.parse(RANK_O_OPENS) < 7 * 86_400_000) slides.unshift({ kicker: tr('NUEVO RANGO'), title: tr('Rango Ω'), text: tr('Por encima del Z. Recompensas ×4,5, 100 fichas la primera victoria por arena, 5 Fichas EG por mapa y ×10 de puntos en el ranking.'),
       cta: tr('¡Atrévete!'), color: '#ffd23f', tag: tr('NUEVO'), art: `<span class="m5-big m5-rz">${omegaEmblem()}</span>`, act: () => { this.save.difficulty = 'O'; this.persist(); this.mapSelect(); } });

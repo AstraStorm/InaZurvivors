@@ -15,6 +15,10 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.36', date: '2026-12-31', title: '3.95: premios de la Inaz-Lotería',
+    features: [], fixes: ['Los números del sorteo no estaban cargados en el servidor.', '(autor) La lotería sale del carrusel y su botón solo lo ve quien tiene un premio sin cobrar.'], visuals: [], balance: [],
+  },
+  {
     version: '17.35', date: '2026-12-31', title: '3.94: evento de Año Nuevo y Rango Ω',
     features: ['(autor) Evento de Año Nuevo: partido, moneda, tienda y Pool de colaboraciones (systems/newYear.ts).', '(autor) Rango Ω por encima del Z (systems/difficulty.ts).'],
     fixes: ['Los dos estaban en otra rama y faltaban en las versiones públicas.'], visuals: [],

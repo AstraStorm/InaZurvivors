@@ -76,6 +76,17 @@ const SCHEDULED: PublicRelease[] = [
 ];
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const PAST_RELEASES: PublicRelease[] = [
+  // 3.95: the draw of the Inaz-Lotería, loaded late; the menu only shows it to whoever has a prize to collect
+  {
+    version: '3.95', date: '2026-12-31',
+    title: tr("InaZurvivors 3.95 — Arreglos de fin de año"),
+    tagline: tr("Un menú más despejado"),
+    intro: tr("Pequeños ajustes antes de empezar 2027."),
+    features: [
+      { icon: '🎟️', title: tr("Premios de la Inaz-Lotería"), text: tr("Si tu billete tiene premio, verás «Lotería» en el menú: entra y cóbralo antes del 7 de enero. Si no lo ves, esta vez no ha habido suerte.") },
+    ],
+    start: [],
+  },
   // 3.94 (author): the New Year event (systems/newYear.ts) and Rango Ω, both open since 31 December at 12:00
   {
     version: '3.94', date: '2026-12-31',

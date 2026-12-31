@@ -6003,4 +6003,9 @@ export const IT: Record<string, string> = {
   "Con los Tickets de evento eliges a un futbolista de las colaboraciones con otras series. En la tienda hay también 6 banners, 6 marcos, Piedras Alius, Fichas EG y una Moneda de Despertar.": "Con i Biglietti evento scegli un calciatore delle collaborazioni con altre serie. Nel negozio ci sono anche 6 banner, 6 cornici, Pietre Alius, Gettoni EG e una Moneta del Risveglio.",
   "Por encima del Z. Recompensas ×4,5, 100 fichas la primera victoria por arena, 5 Fichas EG por mapa y ×10 de puntos en el ranking.": "Sopra lo Z. Ricompense ×4,5, 100 gettoni per la prima vittoria in ogni arena, 5 Gettoni EG per mappa e ×10 punti in classifica.",
   "Partido de Año Nuevo": "Partita di Capodanno",
+  "InaZurvivors 3.95 — Arreglos de fin de año": "InaZurvivors 3.95 — Correzioni di fine anno",
+  "Un menú más despejado": "Un menu più ordinato",
+  "Pequeños ajustes antes de empezar 2027.": "Piccoli ritocchi prima dell'inizio del 2027.",
+  "Premios de la Inaz-Lotería": "Premi della Inaz-Lotteria",
+  "Si tu billete tiene premio, verás «Lotería» en el menú: entra y cóbralo antes del 7 de enero. Si no lo ves, esta vez no ha habido suerte.": "Se il tuo biglietto ha vinto, vedrai «Lotteria» nel menu: riscuoti il premio prima del 7 gennaio. Se non c'è, stavolta niente fortuna.",
 };
