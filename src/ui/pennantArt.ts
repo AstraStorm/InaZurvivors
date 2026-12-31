@@ -9,6 +9,7 @@ import { PN_RASTER as PN_GPT } from './pennantRaster';
 import { PN_RASTER_NAVIDAD } from './pennantRasterNavidad';
 import { PN_RASTER_GTA } from './pennantRasterGta';
 import { PN_RASTER_TIENDA } from './pennantRasterTienda';
+import { PN_RASTER_ANONUEVO } from './pennantRasterAnoNuevo';
 
 /** same colours as the rest of the UI (app.ts) */
 const RARITY_COLOR: Record<Rarity, string> = { comun: '#9fb0c8', raro: '#4fb3ff', epico: '#b36bff', legendario: '#ffb020', mitico: '#ff4f8b', leyenda: '#fff6c8', alius: '#9a4dff', superviviente: '#c8b040', zombi: '#7fd040' };
@@ -39,7 +40,7 @@ const W = 100, H = 132;
 // plates, so no logo is ever invented.
 const PN_DIR = 'art/pn/';
 /** the ChatGPT pack plus the Temporada 2 Christmas pieces (tools/navidad_pennants.py) */
-const PN_RASTER: typeof PN_GPT = { banners: { ...PN_GPT.banners, ...PN_RASTER_NAVIDAD.banners, ...PN_RASTER_GTA.banners, ...PN_RASTER_TIENDA.banners }, frames: { ...PN_GPT.frames, ...PN_RASTER_NAVIDAD.frames, ...PN_RASTER_GTA.frames, ...PN_RASTER_TIENDA.frames } };
+const PN_RASTER: typeof PN_GPT = { banners: { ...PN_GPT.banners, ...PN_RASTER_NAVIDAD.banners, ...PN_RASTER_GTA.banners, ...PN_RASTER_TIENDA.banners, ...PN_RASTER_ANONUEVO.banners }, frames: { ...PN_GPT.frames, ...PN_RASTER_NAVIDAD.frames, ...PN_RASTER_GTA.frames, ...PN_RASTER_TIENDA.frames, ...PN_RASTER_ANONUEVO.frames } };
 const hasArt = (id: string) => !!PN_RASTER.banners[id];
 /** 16.7: a frame drawn by the author (round, also around the square profile icons, which are then cut round) */
 export const hasFrameArt = (id: string | null | undefined) => !!(id && PN_RASTER.frames[id]);
@@ -161,6 +162,8 @@ function emblem(e: PennantEmblem, a: string, C = 'translate(50 52)'): string {
     // InaZurvivors x GTA VI: the «VI» in pink and orange (the SVG stand-in of the drawn pieces)
     case 'gta': return `<g transform="${C}"><path d="M-24,-20 L-14,-20 L-6,10 L2,-20 L10,-20 L-1,22 L-11,22 Z" fill="#ff4fb4" stroke="#1a0628" stroke-width="2" stroke-linejoin="round"/><rect x="12" y="-20" width="9" height="42" fill="${a}" stroke="#1a0628" stroke-width="2"/></g>`;
     case 'arbol': return `<g transform="${C}"><rect x="-4" y="16" width="8" height="8" fill="#6a3a14"/><path d="M0,-18 L-12,-2 L-6,-2 L-18,12 L-8,12 L-22,20 L22,20 L8,12 L18,12 L6,-2 L12,-2 Z" fill="#1f8a3a" stroke="#06200e" stroke-width="2" stroke-linejoin="round"/>${[[-6, 4, '#d8202a'], [7, 7, '#ffd23f'], [-10, 15, '#ffd23f'], [12, 16, '#d8202a'], [1, 13, '#9fe4ff']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${c}"/>`).join('')}<path d="M0,-30 L3,-22 L11,-22 L5,-17 L7,-9 L0,-14 L-7,-9 L-5,-17 L-11,-22 L-3,-22 Z" fill="${a}" stroke="#7a4a00" stroke-width="1.2" stroke-linejoin="round"/></g>`;
+    case 'fuegos': return `<g transform="${C}">${Array.from({ length: 12 }, (_, k) => { const t = (k / 12) * Math.PI * 2, c = ['#ffd23f', '#ff4f8b', '#4fb3ff', '#7fe08a'][k % 4];
+      return `<line x1="${(Math.cos(t) * 7).toFixed(1)}" y1="${(Math.sin(t) * 7 - 6).toFixed(1)}" x2="${(Math.cos(t) * 21).toFixed(1)}" y2="${(Math.sin(t) * 21 - 6).toFixed(1)}" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="${(Math.cos(t) * 24).toFixed(1)}" cy="${(Math.sin(t) * 24 - 6).toFixed(1)}" r="1.8" fill="${c}"/>`; }).join('')}<path d="M0,-14 L2.6,-8.6 8.4,-8 4,-4 5.2,2 0,-1 -5.2,2 -4,-4 -8.4,-8 -2.6,-8.6 Z" fill="${a}" stroke="#7a4a00" stroke-width="1.2" stroke-linejoin="round"/><text x="0" y="27" text-anchor="middle" font-family="'Press Start 2P',monospace" font-size="9" fill="#fff" stroke="#06051e" stroke-width="2.5" paint-order="stroke">2027</text></g>`;
     case 'regalo': return `<g transform="${C}"><rect x="-20" y="-8" width="40" height="30" rx="2" fill="#c8202a" stroke="#3a0408" stroke-width="2"/><rect x="-23" y="-15" width="46" height="9" rx="2" fill="#e8343e" stroke="#3a0408" stroke-width="2"/><rect x="-4" y="-15" width="8" height="37" fill="${a}"/><path d="M0,-15 C-8,-30 -24,-26 -14,-16 Z M0,-15 C8,-30 24,-26 14,-16 Z" fill="${a}" stroke="#7a4a00" stroke-width="1.6"/><circle cx="0" cy="-15" r="3.5" fill="#fff6c8" stroke="#7a4a00" stroke-width="1.2"/></g>`;
     case 'copo': return `<g transform="${C}" stroke="${a}" stroke-width="3" stroke-linecap="round">${[0, 60, 120].map((r) => `<g transform="rotate(${r})"><path d="M0,-22 V22 M0,-14 L-6,-20 M0,-14 L6,-20 M0,14 L-6,20 M0,14 L6,20"/></g>`).join('')}<circle r="4" fill="#fff" stroke="none"/></g>`;
     case 'espiral': return `<g transform="${C}"><path d="M0,0 m0,-4 a4,4 0 1,1 -4,4 a9,9 0 1,1 9,9 a15,15 0 1,1 -15,-15 a22,22 0 1,1 22,22" stroke="${a}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M0,0 m0,-4 a4,4 0 1,1 -4,4 a9,9 0 1,1 9,9" stroke="#fff" stroke-width="2" fill="none"/></g>`;

@@ -59,11 +59,11 @@ export interface PublicRelease {
  * would announce them on Discord at once. Once out, the next version moves the entry to the top of PAST_RELEASES.
  */
 const SCHEDULED: PublicRelease[] = [
-  // 4.0 (author: «publicala el 30 pero que se abra el 1 de enero a las 10»): the Inazuma Rogue event (ROGUE_EVENT.opensAt)
+  // 4.0 (author: «publicala el 30 pero que se abra el 1 de enero a las 10», later «mañana 1 de enero a las 12 pm»): the Inazuma Rogue event (ROGUE_EVENT.opensAt)
   {
-    from: '2027-01-01T10:00:00+01:00', version: '4.0', date: '2027-01-01',
+    from: '2027-01-01T12:00:00+01:00', version: '4.0', date: '2027-01-01',
     title: tr("InaZurvivors 4.0 — InaZurvivors x Inazuma Rogue"),
-    tagline: tr("Se abre el 1 de enero a las 10:00 (hora de España)"),
+    tagline: tr("Se abre el 1 de enero a las 12:00 (hora de España)"),
     image: 'art/rogue/banner.webp',
     intro: tr("La colaboración con Inazuma Rogue llega con su propia historia, y podrás vincular tus cuentas de los dos juegos. El evento dura hasta el 15 de enero y sus textos están en español."),
     features: [
@@ -76,6 +76,20 @@ const SCHEDULED: PublicRelease[] = [
 ];
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const PAST_RELEASES: PublicRelease[] = [
+  // 3.94 (author): the New Year event (systems/newYear.ts) and Rango Ω, both open since 31 December at 12:00
+  {
+    version: '3.94', date: '2026-12-31',
+    title: tr("InaZurvivors 3.94 — Año Nuevo y Rango Ω"),
+    tagline: tr("Despide el año en la estación de Inazuma"),
+    image: 'art/anonuevo/banner-top.webp',
+    intro: tr("Partido especial, tienda propia y un rango nuevo por encima del Z."),
+    features: [
+      { icon: '🎆', title: tr("Partido de Año Nuevo"), text: tr("Gana Monedas de Año Nuevo en la plaza de la estación hasta el 4 de enero. La tienda cierra un día después, al acabar el 5.") },
+      { icon: '🎟️', title: tr("Elige a tu colaborador"), text: tr("Con los Tickets de evento eliges a un futbolista de las colaboraciones con otras series. En la tienda hay también 6 banners, 6 marcos, Piedras Alius, Fichas EG y una Moneda de Despertar.") },
+      { icon: '👑', title: tr("Rango Ω"), text: tr("Por encima del Z. Recompensas ×4,5, 100 fichas la primera victoria por arena, 5 Fichas EG por mapa y ×10 de puntos en el ranking.") },
+    ],
+    start: [],
+  },
   // 3.93 (author: «más épico, juiced y bonito»): the new show of the capsule machine (ui/gachaFx.ts, ui/gachaEntrance.ts)
   {
     version: '3.93', date: '2026-12-30',

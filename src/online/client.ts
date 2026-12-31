@@ -241,6 +241,9 @@ export interface AdminBannerVotes { closes_at: string; voters: number; players: 
 export const adminBannerVotes = () => rpc<AdminBannerVotes>('admin_banner_votes', {});
 /** 3.0: the Reto de la Piedra Alius, once per account while it is open (migration alius_gifts) */
 export const aliusEventClaim = (event: string) => rpc<{ paid: boolean; stones: number }>('alius_event_claim', { p_event: event });
+/** 3.3 evento de Año Nuevo (migration newyear): las 25.000 monedas y las 10 Piedras Alius de su tienda, apuntadas en el
+ *  servidor (con sus existencias por cuenta) para que el tope de la copia en la nube las deje pasar */
+export const newyearBuy = (event: string, item: 'coins' | 'alius') => rpc<{ paid: boolean; coins: number; stones: number }>('newyear_buy', { p_event: event, p_item: item });
 
 export const putCloudSave = (data: unknown, expected: number) => rpc<number>('put_save', { p_data: data, p_expected: expected });
 export interface CloudSave { data: unknown; version: number; updated_at: string }

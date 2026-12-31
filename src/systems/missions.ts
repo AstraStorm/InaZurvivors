@@ -81,6 +81,7 @@ export const MISSIONS: MissionDef[] = [
   M('l_heroe', 'logro', tr('Asciende a un futbolista a HÉROE'), 'col_heroes', 1, 1500),
   M('l_rangoX', 'logro', tr('Gana una partida en rango X'), 'wins_X', 1, 2000),
   M('l_rangoZ', 'logro', tr('Gana una partida en rango Z'), 'wins_Z', 1, 5000, 25),
+  M('l_rangoO', 'logro', tr('Gana una partida en rango Ω'), 'wins_O', 1, 10000, 50), // 3.3
   M('l_combo', 'logro', tr('Aprende una técnica combinada'), 'combos', 1, 500),
   // Fix 1.11: more ways to earn fichas by playing (daily 3, weekly 10, achievements 8, per run 3)
   M('d_victoria', 'diaria', tr('Gana una partida'), 'wins', 1, 50),
@@ -254,7 +255,7 @@ export function recordRun(s: SaveData, r: RunResult, now = periodNow()) {
   const add: Record<string, number> = { runs: 1, kills: r.kills, time: Math.floor(r.timeSec), wins: r.victory ? 1 : 0,
     levels: Math.max(0, (r.level ?? 1) - 1), bosses: r.bossDefeated ? 1 : 0, altars: r.altars ?? 0, endless: Math.floor(r.endlessSec ?? 0),
     combos: r.combos?.length ?? 0 };
-  if (r.victory && r.rank) { add[`wins_${r.rank}`] = 1; if (['A', 'S', 'X', 'Z'].includes(r.rank)) add.wins_hi = 1; if (r.rank !== 'C') add.wins_hi_b = 1; }
+  if (r.victory && r.rank) { add[`wins_${r.rank}`] = 1; if (['A', 'S', 'X', 'Z', 'O'].includes(r.rank)) add.wins_hi = 1; if (r.rank !== 'C') add.wins_hi_b = 1; }
   if (r.victory && r.formation) add[`wins_${r.formation}`] = 1;
   // Fix 1.11 counters: formation played, era of the captain, favourite team, arena, long survivals
   if (r.formation) add[`runs_${r.formation}`] = 1;

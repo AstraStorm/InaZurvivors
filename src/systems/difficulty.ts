@@ -38,7 +38,9 @@ export interface RankDef {
   firstClearTokens: number;
 }
 
-export const RANK_ORDER: Rank[] = ['C', 'B', 'A', 'S', 'X', 'Z'];
+export const RANK_ORDER: Rank[] = ['C', 'B', 'A', 'S', 'X', 'Z', 'O'];
+/** 3.3: how a rank is written (Omega is stored as O) */
+export const rankLetter = (r: string) => (r === 'O' ? 'Ω' : r);
 
 /** (author) Rango Z opens with the Tuesday update, at 12:00 Madrid (the server's clock decides; submit_score checks it too) */
 export const RANK_Z_OPENS = '2026-11-10T12:00:00+01:00';
@@ -47,6 +49,11 @@ export const rankZOpen = (now: number | Date) => +now >= Date.parse(RANK_Z_OPENS
 export const rankZLeftMs = (now: number | Date) => Math.max(0, Date.parse(RANK_Z_OPENS) - +now);
 /** whole days until it opens (1 on its eve, 0 once open) */
 export const rankZDaysLeft = (now: number | Date) => Math.max(0, Math.ceil(rankZLeftMs(now) / DAY_MS));
+/** 3.3 (author: «todo se subirá para que se active el día 31»): Rango Ω opens with the New Year event, 31-12 12:00 Madrid
+ *  (the server's clock decides; submit_score, the clan runs and the pass check it too, migration rank_omega) */
+export const RANK_O_OPENS = '2026-12-31T12:00:00+01:00';
+export const rankOOpen = (now: number | Date) => +now >= Date.parse(RANK_O_OPENS);
+export const rankOLeftMs = (now: number | Date) => Math.max(0, Date.parse(RANK_O_OPENS) - +now);
 
 export const RANKS: Record<Rank, RankDef> = {
   C: { id: 'C', label: tr('Rango C'), blurb: tr('Para aprender: accesible, pero hay que moverse.'), hp: 0.9, damage: 0.85, speed: 0.96, spawnInterval: 1.05, burst: 0,
@@ -62,6 +69,9 @@ export const RANKS: Record<Rank, RankDef> = {
   // (author) Rango Z: far beyond X, for the very best teams; it pays the most and counts the most on the ranking
   Z: { id: 'Z', label: tr('Rango Z'), blurb: tr('Imposible: más allá del X. Solo para los mejores equipos del mundo.'), hp: 3.3, damage: 2.4, speed: 1.3, spawnInterval: 0.48, burst: 4,
     elite: 0.3, runner: 0.26, shooter: 0.19, flanker: 0.19, bomber: 0.12, tank: 0.12, surroundEvery: 38, hazardEvery: 3.8, bossTempo: 0.4, extraMinibosses: 3, reward: 3.2, firstClearTokens: 60 },
+  // 3.3 (author): Rango Ω (Omega), above Z: harder in everything, and it pays and counts more than any other
+  O: { id: 'O', label: tr('Rango Ω'), blurb: tr('Omega: el final de todo. Más rivales, más élites y jefes implacables; solo los equipos perfectos lo superan.'), hp: 4.5, damage: 3, speed: 1.38, spawnInterval: 0.4, burst: 5,
+    elite: 0.4, runner: 0.3, shooter: 0.23, flanker: 0.23, bomber: 0.15, tank: 0.15, surroundEvery: 30, hazardEvery: 3, bossTempo: 0.32, extraMinibosses: 4, reward: 4.5, firstClearTokens: 100 },
 };
 
 /**

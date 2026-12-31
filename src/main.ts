@@ -46,6 +46,7 @@ import './styleCoinShop.css'; // la Tienda: intercambio de monedas, mejoras para
 import './styleCartas.css'; // the card frames of the collaborations
 import './styleGacha.css'; // the show of the capsule machine (ui/gachaFx.ts)
 import './styleWhere.css'; // Máquina de fichajes: el buscador «¿Dónde sale?»
+import './styleNewYear.css'; // 3.3: el evento de Año Nuevo (pantalla, tienda, Pool de colaboraciones)
 import type { Manifest } from './data/manifest';
 import { applyRosterFixes } from './data/rosterFixes';
 import { addAliusRoster } from './data/alius';

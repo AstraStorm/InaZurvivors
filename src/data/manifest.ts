@@ -112,6 +112,8 @@ export interface MapInfo {
   durationSec: number;
   /** 1.93: only for the Juegos del Clan (app keeps it out of the arena path) */
   clanOnly?: boolean;
+  /** 3.3: only for an event match (the Partido de Año Nuevo, systems/newYear.ts): out of the path like the clan's */
+  eventOnly?: boolean;
   provisional?: string;
   ambience: string;
   enemies: number[];

@@ -68,7 +68,7 @@ export const ALIUS_CONFIG = {
   tierStats: 10,
   tierCost: { comun: [20, 30], raro: [16, 24], epico: [12, 18], legendario: [4, 8], mitico: [2, 5], leyenda: [1, 3], alius: [1, 3] } as Record<string, [number, number]>,
   /** Piedras Alius for a won arena by rank (an existing reward: the victory), at most `dailyCap` a day */
-  stones: { perWin: { C: 0, B: 1, A: 1, S: 2, X: 2, Z: 3 } as Record<string, number>, dailyCap: 3 },
+  stones: { perWin: { C: 0, B: 1, A: 1, S: 2, X: 2, Z: 3, O: 4 } as Record<string, number>, dailyCap: 3 },
 };
 
 export type AliusPassiveId =

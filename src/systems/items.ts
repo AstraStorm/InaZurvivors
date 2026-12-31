@@ -14,7 +14,7 @@ export function rollXpTier(rng: () => number, luck = 0) {
 }
 
 export type BuffId = 'escudo' | 'xp' | 'dano' | 'recarga' | 'velocidad' | 'barrera' | 'proteccion' | 'cazador' | 'amplio' | 'apuesta';
-export type DropId = BuffId | 'iman' | 'cofre' | 'arroz' | 'chocolate' | 'cofretec' | 'bolsa' | 'ficha' | 'senuelo' | 'hielo' | 'revivir';
+export type DropId = BuffId | 'iman' | 'cofre' | 'arroz' | 'chocolate' | 'cofretec' | 'bolsa' | 'ficha' | 'senuelo' | 'hielo' | 'revivir' | 'anonuevo';
 /** Revivir charges the captain can carry at once: picking one up past this gives nothing more */
 export const MAX_REVIVES = 2;
 /** special drops: «Ojo para lo raro» raises only these */
@@ -47,6 +47,9 @@ export const DROPS: DropDef[] = [
   { id: 'amplio', label: tr('Balón amplio'), chance: 0.001, texture: 'fx:pk_area', seconds: 12, info: tr('+20% de área de las técnicas durante 12 s.') },
   { id: 'apuesta', label: tr('Apuesta arriesgada'), chance: 0.0008, texture: 'fx:pk_gamble', seconds: 15, info: tr('+35% de daño, pero el capitán recibe un 25% más de daño durante 15 s.') },
 ];
+
+/** 3.3: la Moneda de Año Nuevo del Partido de Año Nuevo (systems/newYear.ts): no sale por azar en DROPS, la suelta la escena */
+export const NY_COIN_DROP: DropDef = { id: 'anonuevo', label: tr('Moneda de Año Nuevo'), chance: 0, texture: 'ny:coin', info: tr('Solo sirve en la tienda del evento de Año Nuevo.') };
 
 export const CHEST_COINS = 40;
 export const BAG_COINS = 15;

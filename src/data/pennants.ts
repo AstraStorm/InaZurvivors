@@ -7,9 +7,9 @@
 import type { Rarity } from './manifest';
 import { tr } from '../i18n/i18n';
 
-export type PennantSource = 'tienda' | 'logro' | 'evento' | 'codigo' | 'clan' | 'colab' | 'pase' | 'temporada' | 'sector';
+export type PennantSource = 'tienda' | 'logro' | 'evento' | 'codigo' | 'clan' | 'colab' | 'pase' | 'temporada' | 'sector' | 'anonuevo';
 export type PennantPattern = 'franjas' | 'diagonal' | 'llamas' | 'estrellas' | 'arcoiris' | 'cuadros' | 'tiza' | 'olas' | 'rayos' | 'copos' | 'espiral' | 'nebulosa' | 'rejilla' | 'huracan' | 'ukiyo' | 'luna' | 'pelota';
-export type PennantEmblem = 'balon' | 'rayo' | 'llama' | 'caravana' | 'corona' | 'neumatico' | 'pizarra' | 'olas' | 'viento' | 'copo' | 'espiral' | 'mano' | 'reloj' | 'planeta' | 'ojo' | 'bluelock' | 'sendokai' | 'cuernos' | 'todopoderoso' | 'sector' | 'resistencia' | 'creador' | 'ukiyo' | 'luna' | 'pelota' | 'arbol' | 'regalo' | 'gta';
+export type PennantEmblem = 'balon' | 'rayo' | 'llama' | 'caravana' | 'corona' | 'neumatico' | 'pizarra' | 'olas' | 'viento' | 'copo' | 'espiral' | 'mano' | 'reloj' | 'planeta' | 'ojo' | 'bluelock' | 'sendokai' | 'cuernos' | 'todopoderoso' | 'sector' | 'resistencia' | 'creador' | 'ukiyo' | 'luna' | 'pelota' | 'arbol' | 'regalo' | 'gta' | 'fuegos';
 
 export interface PennantDef {
   id: string; name: string; rarity: Rarity; source: PennantSource;
@@ -106,6 +106,14 @@ export const PENNANTS: PennantDef[] = [
   { id: 't1-top8', name: tr('Top 8 de la Temporada 1'), rarity: 'epico', source: 'temporada', how: tr('Top 8 del ranking de la Temporada 1'), c1: '#5a2ad8', c2: '#100430', accent: '#ffcc2a', pattern: 'rayos', emblem: 'rayo', tagline: tr('Entre los ocho mejores del mundo en la Temporada 1.') },
   { id: 't1-top15', name: tr('Top 15 de la Temporada 1'), rarity: 'raro', source: 'temporada', how: tr('Top 15 del ranking de la Temporada 1'), c1: '#1a5ad8', c2: '#041030', accent: '#7fd3ff', pattern: 'diagonal', emblem: 'balon', tagline: tr('En la tabla de honor de la Temporada 1.') },
   { id: 'clan-cerezo', name: tr('Banderín del Cerezo'), rarity: 'epico', source: 'clan', how: tr('Tienda del clan'), c1: '#ffb8d8', c2: '#7a1a4a', accent: '#ffffff', pattern: 'copos', emblem: 'balon', tagline: tr('Pétalos sobre el balón: la Colina de los Cerezos.') },
+  // ---- 3.3 (author): los seis de festividades de la tienda del evento de Año Nuevo (systems/newYear.ts; arte del autor,
+  // tools/anonuevo_pennants.py); ocultos hasta tenerlos
+  { id: 'anonuevo-torii', name: tr('Amanecer del Fuji'), rarity: 'legendario', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('El primer sol del año sobre el Fuji, entre cerezos nevados.') },
+  { id: 'anonuevo-fuegos', name: tr('Fuegos de Nochevieja'), rarity: 'mitico', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('Fuegos artificiales sobre las casas nevadas: así empezó el 2027.') },
+  { id: 'anonuevo-mochi', name: tr('Kagami Mochi'), rarity: 'legendario', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('El kagami mochi, el bambú y las camelias de la casa en Año Nuevo.') },
+  { id: 'anonuevo-puente', name: tr('Linternas del Puente'), rarity: 'legendario', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('Farolillos flotando bajo el puente rojo en la noche de Año Nuevo.') },
+  { id: 'anonuevo-hielo', name: tr('Cristales de Invierno'), rarity: 'legendario', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('Un bosque de bambú helado con cristales de hielo bajo la nieve.') },
+  { id: 'anonuevo-feria', name: tr('Feria de Año Nuevo'), rarity: 'legendario', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('Los puestos de la feria de Año Nuevo, con sus farolillos encendidos.') },
   { id: 'clan-fortaleza', name: tr('Banderín de la Fortaleza'), rarity: 'legendario', source: 'clan', how: tr('Tienda del clan'), c1: '#ffd56a', c2: '#1a2a6a', accent: '#ffffff', pattern: 'rejilla', emblem: 'corona', tagline: tr('Las murallas del clan, con su corona en lo alto.') },
 ];
 
@@ -172,6 +180,13 @@ export const FRAMES: PennantDef[] = [
   { id: 'marco-sendokai', kind: 'marco', name: tr('Marco Desafío Sendokai'), rarity: 'mitico', source: 'colab', how: tr('ficha a los cinco de Desafío Sendokai'), wings: true, c1: '#ff7a1a', c2: '#3a1004', accent: '#ffd23f', pattern: 'llamas', emblem: 'sendokai', tagline: tr('La portería del Sendokai alrededor de tu retrato: los cinco Sen-Kuns ya juegan en tu club.') },
   // ---- 2.3 (author): content creators, only through the code INA303
   { id: 'marco-creador', kind: 'marco', name: tr('Marco de Creador'), rarity: 'mitico', source: 'codigo', how: tr('Código de creadores de contenido'), wings: true, c1: '#ff3a7a', c2: '#1a0430', accent: '#ffffff', pattern: 'estrellas', emblem: 'creador', tagline: tr('Un botón de play con alas: el marco de quien graba InaZurvivors.') },
+  // ---- 3.3 (author): los seis marcos de festividades de la tienda del evento de Año Nuevo
+  { id: 'marco-anonuevo-torii', kind: 'marco', name: tr('Marco del Torii'), rarity: 'legendario', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), wings: true, c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('Un torii rojo y ramas de cerezo alrededor de tu retrato.') },
+  { id: 'marco-anonuevo-fuegos', kind: 'marco', name: tr('Marco de los Fuegos'), rarity: 'mitico', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), wings: true, c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('Cohetes de colores estallando sobre tu retrato.') },
+  { id: 'marco-anonuevo-mochi', kind: 'marco', name: tr('Marco del Kagami Mochi'), rarity: 'legendario', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), wings: true, c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('Un lazo dorado, bambú y kagami mochi alrededor de tu retrato.') },
+  { id: 'marco-anonuevo-puente', kind: 'marco', name: tr('Marco del Puente'), rarity: 'legendario', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), wings: true, c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('El puente rojo y sus farolillos alrededor de tu retrato.') },
+  { id: 'marco-anonuevo-hielo', kind: 'marco', name: tr('Marco de Cristal'), rarity: 'legendario', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), wings: true, c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('Copos y cristales de hielo alrededor de tu retrato.') },
+  { id: 'marco-anonuevo-feria', kind: 'marco', name: tr('Marco de la Feria'), rarity: 'legendario', source: 'anonuevo', how: tr('Tienda del evento de Año Nuevo'), wings: true, c1: '#1a2a8a', c2: '#06051e', accent: '#ffd23f', pattern: 'estrellas', emblem: 'fuegos', tagline: tr('Los puestos de la feria y sus farolillos alrededor de tu retrato.') },
   // ---- 1.81 (author): only through the code INA483
   { id: 'marco-inazuma', kind: 'marco', name: tr('Marco Inazuma'), rarity: 'mitico', source: 'codigo', how: tr('Código especial'), wings: true, c1: '#0fd8c8', c2: '#02141c', accent: '#ffd23f', pattern: 'rayos', emblem: 'rayo', tagline: tr('Alas de oro y rayos turquesa: solo para quien tiene el código.') },
 ];

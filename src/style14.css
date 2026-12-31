@@ -1729,6 +1729,9 @@ body.drag-aura-no .squad-row .aura-mini { opacity: .45; }
 .rk4-l.rk4-z { padding: 3px; } .rk4.on .rk4-l.rk4-z { background: radial-gradient(circle, #fff 0 35%, #ffd0d6 70%, #ff2a45); }
 .rk4-l.rk4-z .z-emblem { filter: drop-shadow(1px 2px 0 #0007); } .rk4.on .rk4-l.rk4-z .z-emblem { animation: zBob 2.4s ease-in-out infinite; }
 .z-emblem.z-inl { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -0.3em; }
+/* 3.3: Rango Ω, the gold Omega on a violet halo (ui/rankZ.ts omegaEmblem) */
+.rk4.on .rk4-l.rk4-o { background: radial-gradient(circle, #fff 0 30%, #ffe9a8 60%, #b04aff); }
+.o-emblem { filter: drop-shadow(0 0 4px #b04aff88); }
 
 /* 3.0: the rewards screen's pixel art (public/art/ui/misiones-iconos.png, 20 cells; app.ts MISSION_ART) */
 .mart.mis { background-size: 2000% 100%; background-position: calc(var(--mi) * 100% / 19) 0; }

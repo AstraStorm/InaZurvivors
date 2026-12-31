@@ -19,7 +19,7 @@ export const THANKS_EVENT = {
 };
 
 /** ranks whose runs give Fichas de evento */
-export const THANKS_RANKS: Rank[] = ['S', 'X', 'Z'];
+export const THANKS_RANKS: Rank[] = ['S', 'X', 'Z', 'O'];
 
 const DAY = 86_400_000;
 export const thanksStart = () => Date.parse(THANKS_EVENT.start);

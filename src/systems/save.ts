@@ -1,5 +1,6 @@
 import { sanitizeSkins, type SkinSave } from './skins';
 import { sanitizeCoinShop, type CoinShopSave } from './coinShop';
+import { sanitizeNy, type NySave } from './newYear';
 import { RARITY_ORDER, type Rarity } from '../data/manifest';
 import { PENNANT_BY_ID } from '../data/pennants';
 import type { AutoPick } from './autoPick';
@@ -105,6 +106,8 @@ export interface SaveData {
   eventTokens?: number;
   /** 3.42: free ×10 of the Victory Road machine left (GRACIAS300, systems/thanks300.ts) */
   vrMultis?: number;
+  /** 3.3: el evento de Año Nuevo, su moneda propia, lo comprado en su tienda y los Tickets de evento (newYear.ts) */
+  ny?: NySave;
   /** (author) runs won while InaZurvivors x BlueLock is open: 3 give its banner (collabEvent.ts) */
   blWins?: number;
   /** 2.9: the same for InaZurvivors x Desafío Sendokai */
@@ -216,7 +219,8 @@ export interface SaveData {
   progressEpoch?: number;
 }
 
-export type Rank = 'C' | 'B' | 'A' | 'S' | 'X' | 'Z';
+/** 3.3: 'O' is Rango Ω (Omega), above Z; shown as «Ω», stored as O */
+export type Rank = 'C' | 'B' | 'A' | 'S' | 'X' | 'Z' | 'O';
 
 /** 2.1: a season pass in the save (systems/seasonPass.ts) */
 export interface SeasonSave {
@@ -509,6 +513,8 @@ export function validate(s: SaveData): SaveData {
   if (cshop) s.coinShop = cshop; else delete s.coinShop;
   const sk = sanitizeSkins(s.skins);
   if (sk) s.skins = sk; else delete s.skins;
+  const ny = sanitizeNy(s.ny);
+  if (ny) s.ny = ny; else delete s.ny;
   const al = sanitizeAliusState(s.alius);
   if (al) s.alius = al; else delete s.alius;
   syncAliusOwned(s);
@@ -516,7 +522,7 @@ export function validate(s: SaveData): SaveData {
   if (!obj(s.upgrades)) s.upgrades = {};
   if (!Array.isArray(s.missions?.claimed)) s.missions = emptyMissions();
   s.squad = Array.isArray(s.squad) ? [...new Set(s.squad.filter((id) => Number.isInteger(id) && owned[String(id)]))].slice(0, 7) : [];
-  if (!['C', 'B', 'A', 'S', 'X', 'Z'].includes(s.difficulty)) s.difficulty = 'C';
+  if (!['C', 'B', 'A', 'S', 'X', 'Z', 'O'].includes(s.difficulty)) s.difficulty = 'C';
   if (!Array.isArray(s.seenItems)) s.seenItems = [];
   if (!Array.isArray(s.gachaHistory)) s.gachaHistory = [];
   if (!obj(s.clearedRanks)) s.clearedRanks = {};

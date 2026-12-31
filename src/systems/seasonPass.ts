@@ -51,7 +51,7 @@ export const LEVELS = 125;
 export const LEVEL_XP = 140;
 /** EXP per minute played, before the rank */
 export const XP_PER_MIN = 30;
-export const RANK_XP: Record<Rank, number> = { C: 1, B: 1.2, A: 1.45, S: 1.75, X: 2.1, Z: 2.5 };
+export const RANK_XP: Record<Rank, number> = { C: 1, B: 1.2, A: 1.45, S: 1.75, X: 2.1, Z: 2.5, O: 3 };
 export const NORMAL_KEY_PRICE = 15_000;
 /** chance per rival knocked out of the Llave dorada (0,005%); ×2 in co-op */
 export const GOLD_KEY_CHANCE = 0.00005;

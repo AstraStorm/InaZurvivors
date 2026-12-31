@@ -1,0 +1,48 @@
+/* 3.3 evento de Año Nuevo: su pantalla con la tienda, la Pool de colaboraciones, la confirmación del ticket y su línea en
+   los resultados (ui/app.ts nyScreen, nyPool, nyConfirm, results). Noche azul y dorado, como los fuegos de la plaza. */
+.ny-ico { image-rendering: pixelated; vertical-align: middle; }
+.ny-screen { display: flex; flex-direction: column; gap: 10px; }
+.ny-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 16px;
+  background: radial-gradient(circle at 85% 15%, #ffd23f33, transparent 40%), radial-gradient(circle at 12% 80%, #ff4f8b22, transparent 40%), linear-gradient(180deg, #13205e, #070a24);
+  border: 2px solid #ffd23f88; }
+.ny-title { display: grid; gap: 2px; }
+.ny-title small { font-size: 8px; letter-spacing: 1px; color: #ffd23f; }
+.ny-title b { font-size: 20px; color: #fff; text-shadow: 0 0 12px #ffd23f88, 2px 2px 0 #06051e; }
+.ny-title span { font-size: 9px; color: #c8d0ff; }
+.ny-wallet { display: flex; gap: 12px; margin-left: auto; }
+.ny-wallet > span { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 6px; padding: 6px 10px; border-radius: 8px; background: #06051ecc; border: 1px solid #ffd23f55; }
+.ny-wallet b { font-size: 16px; color: #ffe27a; }
+.ny-wallet small { grid-column: 1 / -1; font-size: 7px; color: #aab4e8; }
+.ny-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.ny-how { margin: 0 4px; }
+.ny-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.ny-item { display: grid; justify-items: center; gap: 4px; padding: 10px 8px; text-align: center; border-radius: 10px;
+  background: linear-gradient(180deg, #1a2468, #0b0f30); border: 2px solid #3a4ad8; transition: transform .15s, border-color .15s; }
+.ny-item:hover { transform: translateY(-2px); border-color: #ffd23f; }
+.ny-item b { font-size: 10px; color: #fff; }
+.ny-item small { font-size: 7px; color: #aab4e8; min-height: 2.6em; }
+.ny-item .ny-stock { font-size: 7px; color: #ffd23f; }
+.ny-item.sold { opacity: .55; filter: grayscale(.5); }
+.ny-art { height: 48px; display: grid; place-items: center; }
+.ny-art .ny-coins { font-size: 30px; color: #ffd23f; text-shadow: 0 0 10px #ffd23f88; }
+.ny-art .ny-pn svg, .ny-art .ny-pn img { max-width: 52px; max-height: 52px; }
+.ny-art .ny-fr { width: 52px; height: 52px; display: grid; place-items: center; }
+.ny-top { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; border: 2px solid #ffd23f88; box-shadow: 0 0 24px #ffd23f33; }
+.ny-sub { margin: 8px 4px 0; color: #ffd23f; font-size: 11px; }
+.ny-pns { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.m5-ny .m5-nytop { width: min(100%, 360px); border-radius: 10px; border: 2px solid #ffd23f; box-shadow: 0 0 18px #ffd23f66; }
+.ny-series h3 { margin: 6px 4px; color: #ffd23f; font-size: 11px; }
+.ny-pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.ny-pc { display: grid; justify-items: center; gap: 3px; padding: 8px 6px; border-radius: 10px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, #1a2468, #0b0f30); border: 2px solid var(--rc, #3a4ad8); transition: transform .15s, box-shadow .15s; }
+.ny-pc:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 0 14px var(--rc, #ffd23f); }
+.ny-pc:disabled { cursor: default; opacity: .6; }
+.ny-pc b { font-size: 8px; }
+.ny-pc small { font-size: 7px; color: #c8d0ff; }
+.ny-confirm .panel { max-width: 380px; text-align: center; background: linear-gradient(180deg, #13205e, #070a24); border: 3px solid #ffd23f; }
+.ny-confirm h2 { color: #ffe27a; }
+.ny-cwho { display: grid; justify-items: center; gap: 4px; margin: 8px 0; }
+.ny-cwho small { color: #c8d0ff; font-size: 8px; }
+.rewards.nyr .total td { color: #ffe27a; }
+.m5-ny { display: flex; align-items: flex-end; gap: 4px; }
+@media (max-width: 640px) { .ny-wallet { margin-left: 0; } .ny-shop { grid-template-columns: repeat(2, 1fr); } }

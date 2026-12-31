@@ -95,12 +95,12 @@ describe('Evento Inazuma Rogue: economía', () => {
 });
 
 describe('apertura del evento (autor: el 1 de enero)', () => {
-  it('cerrado para los jugadores hasta las 10:00 de España, sin atajos en la dirección', async () => {
+  it('cerrado para los jugadores hasta las 12:00 de España, sin atajos en la dirección', async () => {
     const { rogueVisible } = await import('../src/data/rogue');
     const at = (s: string) => new Date(s);
     for (const qa of [null, 'rogue', 'cerrado']) {
-      expect(rogueVisible(false, qa, at('2027-01-01T09:59:59+01:00')), String(qa)).toBe(false);
-      expect(rogueVisible(false, qa, at('2027-01-01T10:00:00+01:00')), String(qa)).toBe(true);
+      expect(rogueVisible(false, qa, at('2027-01-01T11:59:59+01:00')), String(qa)).toBe(false);
+      expect(rogueVisible(false, qa, at('2027-01-01T12:00:00+01:00')), String(qa)).toBe(true);
     }
     expect([rogueVisible(true, null, at('2026-12-27T12:00:00+01:00')), rogueVisible(true, 'cerrado', at('2026-12-27T12:00:00+01:00'))]).toEqual([true, false]);
   });

@@ -40,7 +40,7 @@ export function coachRequirement(save: SaveData, roster: RosterEntry[], index: n
       case 1088: return { ok: ownedIn(save, roster, /claustro/i) >= 3, label: tr('Ten 3 futbolistas del Claustro Sagrado') };
       case 1089: return { ok: ownedIn(save, roster, /fauxshore/i) >= 3, label: tr('Ten 3 futbolistas del Fauxshore') };
       case 1090: return { ok: ownedIn(save, roster, /mary/i) >= 3, label: tr('Ten 3 futbolistas del Mary Times') };
-      default: return { ok: anyRank('A') || anyRank('S') || anyRank('X') || anyRank('Z'), label: tr('Gana una arena en rango A o superior') };
+      default: return { ok: anyRank('A') || anyRank('S') || anyRank('X') || anyRank('Z') || anyRank('O'), label: tr('Gana una arena en rango A o superior') };
     }
   })();
   return SAME_COACH[index] && hasCoach(save, SAME_COACH[index]) ? { ...r, ok: true } : r;

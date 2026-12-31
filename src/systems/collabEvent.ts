@@ -101,7 +101,7 @@ export const GTA_WINS_FOR_BANNER = 3;
  * The collab's mini event, «Golpe en Leonida»: while it is open, win GTA_HEIST.wins runs on rank A or higher with Jason and
  * Lucia both in Mi Equipo (the duo pulls the job). The Vice City frame and GTA_HEIST.tokens Fichas de evento, once.
  */
-export const GTA_HEIST = { wins: 5, ranks: ['A', 'S', 'X', 'Z'] as string[], tokens: 150 };
+export const GTA_HEIST = { wins: 5, ranks: ['A', 'S', 'X', 'Z', 'O'] as string[], tokens: 150 };
 export const gtaDuo = (s: SaveData) => GTA_EVENT.players.every((id) => (s.squad ?? []).includes(id));
 /** a won run: the banner's count, and the heist's when the duo is in the team. True the moment the heist is done */
 export function recordGtaWin(s: SaveData, rank: string | undefined, now: number | Date): boolean {

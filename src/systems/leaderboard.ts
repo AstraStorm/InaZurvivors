@@ -8,9 +8,9 @@ import type { SaveData } from './save';
 export interface Mark { map: string; rank: string; time: number; damage: number; captainId: number; at: string }
 export type Order = 'score' | 'time' | 'damage' | 'rank';
 
-export const RANK_TIERS = ['C', 'B', 'A', 'S', 'X', 'Z'] as const;
+export const RANK_TIERS = ['C', 'B', 'A', 'S', 'X', 'Z', 'O'] as const;
 /** points multiplier of each rank: an average X run beats the best C run, and Z is above everything */
-export const RANK_MULT: Record<string, number> = { C: 1, B: 1.6, A: 2.4, S: 3.4, X: 4.8, Z: 7 };
+export const RANK_MULT: Record<string, number> = { C: 1, B: 1.6, A: 2.4, S: 3.4, X: 4.8, Z: 7, O: 10 }; // 3.3: Ω (O) ×10
 
 /** (author) the arena counts too: its step on the path (data/maps.json `tier`), +5% per step, so the last arena is ×1.85.
  *  Same table as private.map_mult in supabase/migrations/20261110000200_new_arenas.sql (tests/leaderboard.test.ts checks it). */

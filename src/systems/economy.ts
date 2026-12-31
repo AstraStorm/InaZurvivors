@@ -5,6 +5,8 @@ import { tr } from '../i18n/i18n';
 
 export interface RunResult {
   mapId: string;
+  /** 3.3: Monedas de Año Nuevo recogidas en el Partido de Año Nuevo */
+  nyCoins?: number;
   /** difficulty rank (C when absent, e.g. runs from older versions) */
   rank?: import('./save').Rank;
   victory: boolean;
@@ -115,7 +117,7 @@ export function mapTierScale(tier = 1) {
 export function trainingRewards(r: RunResult, newRankClear: boolean): Reward[] {
   const out: Reward[] = [];
   if (r.victory) out.push({ label: tr('Victoria'), coins: 1 });
-  if (r.bossDefeated && (r.rank === 'A' || r.rank === 'S' || r.rank === 'X' || r.rank === 'Z')) out.push({ label: tr('Jefe en rango alto'), coins: 1 });
+  if (r.bossDefeated && (r.rank === 'A' || r.rank === 'S' || r.rank === 'X' || r.rank === 'Z' || r.rank === 'O')) out.push({ label: tr('Jefe en rango alto'), coins: 1 });
   if (newRankClear) out.push({ label: tr('Rango superado por primera vez'), coins: 2 });
   if ((r.endlessSec ?? 0) >= 300) out.push({ label: tr('Supervivencia infinita'), coins: Math.floor((r.endlessSec ?? 0) / 300) });
   return out;
@@ -126,8 +128,11 @@ export function trainingRewards(r: RunResult, newRankClear: boolean): Reward[] {
 export const EG_X_WIN = 1;
 /** (author) Rango Z pays more: 3 Fichas EG per map beaten */
 export const EG_Z_WIN = 3;
+/** 3.3: Rango Ω pays the most: 5 per map beaten */
+export const EG_O_WIN = 5;
 export function egRewards(r: RunResult, _newRankClear: boolean): Reward[] {
   if (!r.victory || !r.bossDefeated) return [];
+  if (r.rank === 'O') return [{ label: tr('Mapa superado en rango Ω'), coins: EG_O_WIN }];
   if (r.rank === 'Z') return [{ label: tr('Mapa superado en rango Z'), coins: EG_Z_WIN }];
   return r.rank === 'X' ? [{ label: tr('Mapa superado en rango X'), coins: EG_X_WIN }] : [];
 }

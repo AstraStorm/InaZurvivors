@@ -5,7 +5,7 @@ import { duelOpen, setDuelAdmin } from '../systems/duel/open';
 import { DUEL_BY_ID, DUEL_PLAYERS } from '../systems/duel/cards';
 import { DISCORD_ART, DISCORD_ID, DUEL_ONLY_ENTRIES } from '../systems/duel/discordPlayer';
 import type Phaser from 'phaser';
-import { rankMark, zEmblem } from './rankZ';
+import { omegaEmblem, rankMark, zEmblem } from './rankZ';
 import type { Manifest, MapInfo, Rarity, RosterEntry, Technique } from '../data/manifest';
 import { ICON, RARITY_LABEL, RARITY_ORDER } from '../data/manifest';
 import { uiIcon, type UiIconName } from './uiIcons';
@@ -44,7 +44,7 @@ import { SAGAS, sagaOf, setTeamLabels, setTeamSagas, teamLabel, teamNames } from
 import { canClaim, claimAllTeamRewards, claimTeamReward, grantFavorite, hasCrest, hasKit, teamCaptain, teamMembers, teamProgress, type TeamRewardKind } from '../systems/teamRewards';
 import { buyOffer, isBought as isOfferBought, msToNextDay, msToNextWeek, PRICE, rerollDaily, rollDaily, type Offer } from '../systems/dailyShop';
 import { AMULET_BONUS, BOOSTS, BOOST_STOCK_MAX, EXCHANGE, REROLL_MAX, boostOn, boostStock, buyBoost, buyExchange, exchangeLeft, rerollCost, takeBoosts, toggleBoost, type BoostId, type ExchangeId } from '../systems/coinShop';
-import { rankDef, RANKS, RANK_ORDER, rankZDaysLeft, rankZLeftMs, rankZOpen } from '../systems/difficulty';
+import { rankDef, rankLetter, RANKS, RANK_ORDER, RANK_O_OPENS, rankOLeftMs, rankOOpen, rankZDaysLeft, rankZLeftMs, rankZOpen } from '../systems/difficulty';
 import { squadCombos, COMBOS, COMBO_MAX_LEVEL, comboDamage, playsAs } from '../systems/combos';
 /** machines paid with Fichas de evento */
 const EVENT_PAID: BannerId[] = ['evento', 'bluelock', 'sendokai', 'gta'];
@@ -108,6 +108,8 @@ import { aliusState, aliusStones, aliusTier, aliusTierUp, awardAliusStones, orig
 import { applyCoachPerks, COACH_BY_ID, COACH_PULL_CHANCE, COACHES, coachesOfMachine, rewardCoachesDue, coachRun, PASSIVE_ICON, passiveText as coachPassiveText, type CoachDef } from '../data/coaches';
 import { NAVIDAD_EXCLUSIVE, NAVIDAD_PLAYERS, navidadHidden } from '../systems/navidad';
 import { REYES_COACH, REYES_EXCLUSIVE } from '../systems/reyes';
+import { NEWYEAR, NY_DROPS, NY_ITEM, NY_POOL_SERIES, NY_SHOP, awardNyCoins, inNyPool, nyActive, nyBuy, nyCanBuy, nyCoins, nyLeft, nyLeftMs, nyShopLeftMs, nyShopOpen, nySpendTicket, nyTickets, nyUpcoming, type NyItemId } from '../systems/newYear';
+import { newyearBuy } from '../online/client';
 import { REYES_GIFT, claimReyesGift, reyesGiftClaimed, reyesGiftMissing, reyesGiftNext, reyesGiftOpen, reyesHidden } from '../systems/reyesGift';
 import { clashWith } from '../systems/identity';
 import { applyGtsLedger, canLeave, gtsBanned, gtsError, gtsSlots, gtsSpare, type GtsRow } from '../systems/gts';
@@ -330,7 +332,8 @@ export class App {
     window.setTimeout(() => prefetchRunArt(m, (save.squad ?? []).map((id) => this.byId.get(id)?.head.texture ?? '').filter(Boolean), m.kits?.[save.kit]?.field ?? null), 1500);
     // 1.93: the clan arena is only for the Juegos del Clan: out of the arena path, the training field and the lists
     this.clanMap = m.maps.find((x) => x.clanOnly) ?? null;
-    m.maps = m.maps.filter((x) => !x.clanOnly);
+    this.nyMap = m.maps.find((x) => x.eventOnly && x.id === NEWYEAR.map) ?? null; // 3.3: the Partido de Año Nuevo's arena
+    m.maps = m.maps.filter((x) => !x.clanOnly && !x.eventOnly);
     for (const f of Object.values(mugFrames)) { const s = f.sheet ?? 0; this.mugW[s] = Math.max(this.mugW[s] ?? 0, f.frame.x + f.frame.w); }
     this.iconW = Math.max(...Object.values(iconFrames).map((f) => f.frame.x + f.frame.w));
     this.captainId = save.captainId;
@@ -1763,7 +1766,7 @@ export class App {
             ${this.artLogo()}<div class="sub">${tr('ROGUELITE DE FÚTBOL · FANGAME')} <span class="ver-badge">${esc(VERSION_LABEL)}</span></div></div>
           <div class="m4-main">
             <button class="m4-play" data-go="play"><i class="m4-shine"></i><span class="m4-play-ic">${uiIcon('play')}</span>
-              <span class="m4-tx"><b>${tr('JUGAR')}</b><small>${squad[0] ? tr('Capitán: {x1} · Rango {difficulty}', { x1: esc(squad[0].name), difficulty: this.save.difficulty }) : tr('Prepara tu equipo')}</small></span></button>
+              <span class="m4-tx"><b>${tr('JUGAR')}</b><small>${squad[0] ? tr('Capitán: {x1} · Rango {difficulty}', { x1: esc(squad[0].name), difficulty: rankLetter(this.save.difficulty) }) : tr('Prepara tu equipo')}</small></span></button>
             <button class="m4-team" data-go="squad"><span class="m4-tx"><b>${tr('MI EQUIPO')}</b><small>${tr('{squadLength}/{SQUAD_SIZE} candidatos', { squadLength: squad.length, SQUAD_SIZE })}</small>${this.teamChips(squad)}</span>
               <span class="m4-faces">${squad.length ? this.teamFaces(squad) : uiIcon('team')}</span></button>
           </div>
@@ -1778,6 +1781,7 @@ export class App {
             + (newYearOpen(serverNow()) ? (() => { const n = newYearDue(this.save, serverNow()).length; return tile('newyear', 'gift', tr('AÑO NUEVO'), n === 1 ? tr('¡Tienes un regalo por abrir!') : n ? tr('¡{n} regalos por abrir!', { n }) : tr('Regalos hasta el 1 de enero'), n, !!n, tr('EVENTO')); })() : '')
             // 3.41 (author: «haz que haya un sitio para ver el billete ... en el menu donde sale el bingo»): the Inaz-Lotería
             + (lotteryShown(serverNow()) ? tile('loteria', 'ticket', tr('LOTERÍA'), this.save.lottery ? tr('Tu billete: {n}', { n: lotteryNumber(this.save.lottery.number) }) : lotteryCodeOpen(serverNow()) ? tr('Código LOTERIA: ¡tu billete gratis!') : tr('Sorteo de Navidad'), this.save.lottery ? 0 : 1, !this.save.lottery && lotteryCodeOpen(serverNow()), tr('EVENTO')) : '')
+            + (nyShopOpen(serverNow()) || nyTickets(this.save) ? tile('anonuevo', 'ticket', tr('Evento de Año Nuevo'), nyTickets(this.save) ? tr('{n} tickets para la Pool', { n: nyTickets(this.save) }) : tr('{n} Monedas de Año Nuevo', { n: nyCoins(this.save) }), nyTickets(this.save), nyActive(serverNow()) || !!nyTickets(this.save), tr('EVENTO')) : '')
             + (seasonNow ? (() => { const st = seasonOf(this.save, seasonNow), n = claimable(st, 'normal').length + claimable(st, 'premium').length;
               return tile('season', 'star', tr('TEMPORADA'), n ? tr('¡Premios por reclamar!') : tr('Pase · nivel {levelOf}', { levelOf: levelOf(st.xp) }), n, !!n); })() : ''))}
           ${group('g-club', 'perks', tr('HAZ MÁS FUERTE A TU EQUIPO'), tile('collection', 'cards', tr('COLECCIÓN'), claims ? tr('¡Recompensas!') : tr('Asciende y pon estrellas'), claims, !!claims)
@@ -1878,6 +1882,7 @@ export class App {
       if (go === 'awaken') this.awakenPicker(); // 2.8
       if (go === 'vote') this.voteModal(); // (author) the community banner
       if (go === 'loteria') void this.lotteryScreen(); // 3.41 Inaz-Lotería
+      if (go === 'anonuevo') this.nyScreen(); // 3.3 evento de Año Nuevo
       if (go === 'gts') void this.gts(); // 1.8
       if (go === 'coop') this.coopLobby(); // pre-2.0
       if (go === 'friends') void this.friendsScreen();
@@ -2126,7 +2131,7 @@ export class App {
     if (+now < Date.parse(NY_SOON_END)) slides.unshift({ kicker: '', title: tr('Evento de Año Nuevo'), text: '',
       cta: tr('Evento de Año Nuevo'), color: '#ffd23f', art: `<span class="m5-full m5-full-ny"><img class="m5-full-bg" src="art/anonuevo/banner-top.webp" alt=""></span>`,
       act: () => (newYearOpen(serverNow()) ? this.newYearLogin() : this.toast(tr('El evento de Año Nuevo llega muy pronto.'))) });
-    if (!this.rogueOn()) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 1 DE ENERO'), title: tr('InaZurvivors x Inazuma Rogue'), text: tr("Colaboración con Inazuma Rogue: se abre el 1 de enero a las 10:00 (hora de España)."),
+    if (!this.rogueOn()) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 1 DE ENERO'), title: tr('InaZurvivors x Inazuma Rogue'), text: tr("Colaboración con Inazuma Rogue: se abre el 1 de enero a las 12:00 (hora de España)."),
       cta: tr('Ver el teaser'), color: '#7ad83a', tag: tr('MUY PRONTO'), art: `<span class="m5-full m5-full-rogue"><img class="m5-full-bg" src="art/rogue/banner.webp" alt=""><span class="m5-full-logos"><img src="art/logo/logo.png" alt="InaZurvivors"><i>×</i><img src="art/rogue/logo.webp" alt="Inazuma Rogue"></span></span>`,
       act: () => this.devlog('teaser-inazuma-rogue') });
     if (vrIsNew(now)) slides.unshift({ kicker: tr('NUEVO · VICTORY ROAD'), title: tr('InaZurvivors 3.4 · Victory Road'), text: tr('Los diez futbolistas de Victory Road ya están en su máquina, con Niké y el Animador como Espíritus Guerreros y Destin de entrenador.'),
@@ -2137,6 +2142,12 @@ export class App {
       text: this.save.lottery ? tr('Tu billete: {n}. Juega con el Sorteo de Navidad del 22 de diciembre.', { n: lotteryNumber(this.save.lottery.number) }) : tr('Canjea el código LOTERIA: un billete gratis con un número al azar que juega con el Sorteo de Navidad.'),
       cta: this.save.lottery ? tr('Ver mi billete') : tr('¡Quiero mi billete!'), color: '#ffd23f', tag: '3.41', art: `<span class="m5-full m5-full-lot"><img class="m5-full-bg" src="art/loteria/panel.webp" alt=""></span>`,
       act: () => void this.lotteryScreen() });
+    // 3.94: Rango Ω, a week of «Nuevo» like the Z had
+    if (rankOOpen(now) && +now - Date.parse(RANK_O_OPENS) < 7 * 86_400_000) slides.unshift({ kicker: tr('NUEVO RANGO'), title: tr('Rango Ω'), text: tr('Por encima del Z. Recompensas ×4,5, 100 fichas la primera victoria por arena, 5 Fichas EG por mapa y ×10 de puntos en el ranking.'),
+      cta: tr('¡Atrévete!'), color: '#ffd23f', tag: tr('NUEVO'), art: `<span class="m5-big m5-rz">${omegaEmblem()}</span>`, act: () => { this.save.difficulty = 'O'; this.persist(); this.mapSelect(); } });
+    // 3.3: el evento de Año Nuevo, mientras se juega su partido
+    if (nyActive(now)) slides.unshift({ kicker: tr('EVENTO · AÑO NUEVO'), title: tr('¡Feliz 2027!'), text: tr('Partido especial en la estación de Inazuma: gana Monedas de Año Nuevo y cámbialas por Piedras Alius, Fichas EG, una Moneda de Despertar y tickets para elegir colaboradores. Termina en {x1}.', { x1: this.leftText(nyLeftMs(now)) }),
+      cta: tr('¡A jugar!'), color: '#ffd23f', tag: tr('EVENTO'), art: `<span class="m5-full m5-full-ny"><img class="m5-full-bg" src="art/anonuevo/banner-top.webp" alt=""></span>`, act: () => this.nyScreen() });
     if (!vrOpen(now)) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 22 DIC 12:00'), title: tr('InaZurvivors 3.4 · Victory Road'), text: tr('Diez futbolistas de Victory Road con su propia máquina, Niké y el Animador como Espíritus Guerreros y Destin de entrenador. Faltan {x1}.', { x1: this.leftText(vrLeftMs(now)) }),
       cta: tr('Ver la noticia'), color: '#19c3b4', tag: '3.4', art: `<span class="m5-full m5-full-vr"><img class="m5-full-bg" src="art/vr/banner.webp" alt=""></span>`,
       act: () => this.devlog('version-3.4') });
@@ -2211,6 +2222,9 @@ export class App {
   private clanMatch = false;
   /** evento Inazuma Rogue: la partida en juego y a quién devolverle el resultado */
   private rogueMatch: { n: number; end: (r: RogueMatchEnd) => void } | null = null;
+  /** 3.3: the Partido de Año Nuevo: its arena and whether the run being played is one */
+  private nyMap: MapInfo | null = null;
+  private nyMatch = false;
   private clanData: MyClan | null | undefined;
   private clanTab: 'clan' | 'juegos' | 'ranking' | 'tienda' | 'mejoras' | 'admin' = 'clan';
   private clanQuery = '';
@@ -2384,7 +2398,7 @@ export class App {
     const mp = this.clanMap;
     body.innerHTML = `<div class="cl-grid">
       <div class="panel cl-games"><div class="cl-games-art">${mp?.minimapTexture ? `<img src="${mp.minimapTexture}" alt="">` : ''}<span><small>${tr('ARENA EXCLUSIVA DE CLANES')}</small><b>${esc(mp?.name ?? tr('Juegos del Clan'))}</b></span></div>
-        <p>${tr('{x1} Juegas con <b>{x2}</b> ({x3}) y tu Rango actual (<b>{difficulty}</b>{x4}', { x1: esc(mp?.blurb ?? ''), x2: tr('la equipación del clan'), x3: esc(c.kit ? teamLabel(c.kit) : 'Raimon'), difficulty: this.save.difficulty, x4: tr('): cuanto más alto, más puntos.') })}</p>
+        <p>${tr('{x1} Juegas con <b>{x2}</b> ({x3}) y tu Rango actual (<b>{difficulty}</b>{x4}', { x1: esc(mp?.blurb ?? ''), x2: tr('la equipación del clan'), x3: esc(c.kit ? teamLabel(c.kit) : 'Raimon'), difficulty: rankLetter(this.save.difficulty), x4: tr('): cuanto más alto, más puntos.') })}</p>
         <div class="cl-left"><span class="cl-dots big">${Array.from({ length: CLAN_RUNS_PER_DAY }, (_x, i) => `<i class="${i < c.runsToday ? 'on' : ''}"></i>`).join('')}</span><b>${left ? tr('Te queda tu partida de hoy') : tr('Ya has jugado tu partida de hoy: vuelve mañana')}</b></div>
         <button class="btn big cl-play" id="clplay" ${left && squad.length && mp ? '' : 'disabled'}>${tr('{x1}¡Jugar por el clan!', { x1: uiIcon('play') })}</button>
         <p class="note">${tr('Puntos: rivales derrotados, tiempo aguantado, daño y +300 por ganar, por el Rango (C ×1 · B ×1,25 · A ×1,5 · S ×1,8 · X ×2,2 · Z ×2,8). La partida da sus monedas y fichas normales y, además, objetos del clan.')}</p></div>
@@ -2533,6 +2547,111 @@ export class App {
     if (!squad.length) { this.captainSelect(); return; }
     this.clanMatch = true;
     this.startRun(this.clanMap.id, [squad[0]], squad);
+  }
+
+  // ---- 3.3 (author): el evento de Año Nuevo (systems/newYear.ts): su partido, su tienda y la Pool de colaboraciones
+  private nyCoinIcon(size = 16) { return `<img class="ny-ico" src="art/anonuevo/moneda.png" alt="${tr('Monedas de Año Nuevo')}" style="width:${size}px;height:${size}px">`; }
+  private nyTicketIcon(size = 16) { return `<img class="ny-ico" src="art/anonuevo/ticket.png" alt="${tr('Ticket de evento')}" style="height:${size}px;width:auto">`; }
+  /** el Partido de Año Nuevo: el equipo de siempre en la plaza de la estación de Inazuma */
+  private nyPlay() {
+    const now = serverNow();
+    if (!nyActive(now) || !this.nyMap) { this.toast(nyUpcoming(now) ? tr('El evento de Año Nuevo empieza el 31 de diciembre a las 12:00.') : tr('El Partido de Año Nuevo ha terminado.')); return; }
+    const squad = squadOf(this.save, this.byId);
+    if (!squad.length) { this.captainSelect(); return; }
+    this.nyMatch = true;
+    this.startRun(this.nyMap.id, [squad[0]], squad);
+  }
+  /** end of the New Year match: the normal results with its coins on top (results() reads nyMatch) */
+  private nyEnd(r: RunResult & { level: number }) {
+    try { this.results(r); } finally { this.nyMatch = false; }
+  }
+  private nyItemArt(id: NyItemId) {
+    switch (id) {
+      case 'alius': return this.stoneIcon(34);
+      case 'eg': return this.egIcon(34);
+      case 'awaken': return '<img class="ny-ico" src="art/anonuevo/despertar.png" alt="" style="width:46px;height:46px">';
+      case 'coins': return '<b class="ny-coins">◉</b>';
+      case 'ticket': return this.nyTicketIcon(36);
+    }
+    const pn = NY_ITEM.get(id)?.pennant ?? '';
+    return pn.startsWith('marco-') ? `<span class="ny-pn ny-fr">${frameSvg(pn, !hasFrameArt(pn))}</span>` : `<span class="ny-pn">${pennantSvg(pn, 46)}</span>`;
+  }
+  /** la pantalla del evento: el partido, las monedas y los tickets, la tienda y la Pool */
+  private nyScreen() {
+    const now = serverNow();
+    if (!nyShopOpen(now) && !nyTickets(this.save)) { this.toast(nyUpcoming(now) ? tr('El evento de Año Nuevo empieza el 31 de diciembre a las 12:00.') : tr('El evento de Año Nuevo ha terminado.')); return; }
+    const open = nyActive(now), shop = nyShopOpen(now);
+    const card = (it: (typeof NY_SHOP)[number]) => {
+      const left = nyLeft(this.save, it.id), err = nyCanBuy(this.save, it.id, now);
+      return `<div class="ny-item${left ? '' : ' sold'}"><span class="ny-art">${this.nyItemArt(it.id)}</span><b>${esc(it.label)}</b><small>${esc(it.desc)}</small>
+        <span class="ny-stock">${left ? tr('Quedan {n} de {m}', { n: left, m: it.stock }) : tr('Agotado')}</span>
+        <button class="btn small${err === 'monedas' ? ' blue' : ''}" data-nybuy="${it.id}"${err ? ' disabled' : ''}>${left ? `${this.nyCoinIcon(14)} ${it.price}` : '✔'}</button></div>`;
+    };
+    const items = NY_SHOP.filter((it) => !it.pennant).map(card).join('');
+    const pns = NY_SHOP.filter((it) => it.pennant).map(card).join('');
+    this.show(`<div class="screen ny-screen">${this.titlebar(tr('Año Nuevo'), 'Menú')}
+      <img class="ny-top" src="art/anonuevo/banner-top.webp" alt="${tr('Evento de Año Nuevo')}">
+      <div class="panel ny-head"><div class="ny-title"><small>${tr('EVENTO · 31 DE DICIEMBRE → 4 DE ENERO')}</small><b>${tr('¡Feliz 2027!')}</b>
+        <span>${open ? tr('El partido termina en {x1}', { x1: this.leftText(nyLeftMs(now)) }) : shop ? tr('Partido terminado · la tienda cierra en {x1}', { x1: this.leftText(nyShopLeftMs(now)) }) : tr('Evento terminado · aún te quedan tickets')}</span></div>
+        <div class="ny-wallet"><span>${this.nyCoinIcon(26)}<b>${nyCoins(this.save)}</b><small>${tr('Monedas de Año Nuevo')}</small></span><span>${this.nyTicketIcon(22)}<b>${nyTickets(this.save)}</b><small>${tr('Tickets de evento')}</small></span></div>
+        <div class="ny-acts"><button class="btn big" id="nyplay"${open ? '' : ' disabled'}>${tr('▶ Partido de Año Nuevo')}</button><button class="btn blue" id="nypool">${tr('Pool de colaboraciones')}</button></div></div>
+      <p class="note ny-how">${tr('Juega en la plaza de la estación de Inazuma: los rivales sueltan Monedas de Año Nuevo (cada minijefe {m} y el jefe {b}) y ganar suma {w}. Solo sirven en esta tienda, que sigue abierta un día más que el partido.', { m: NY_DROPS.miniboss, b: NY_DROPS.boss, w: NY_DROPS.win })}</p>
+      ${shop ? `<div class="ny-shop">${items}</div><h3 class="ny-sub">${tr('Banners y marcos de festividades')}</h3><div class="ny-shop ny-pns">${pns}</div>` : ''}</div>`, 'ny-mode');
+    this.on('[data-back]', 'click', () => this.mainMenu());
+    document.getElementById('nyplay')?.addEventListener('click', () => this.nyPlay());
+    document.getElementById('nypool')?.addEventListener('click', () => this.nyPool());
+    this.on('[data-nybuy]', 'click', (_e, el) => { (el as HTMLButtonElement).disabled = true; void this.nyBuyItem(el.dataset.nybuy as NyItemId); });
+  }
+  /** una compra: las monedas y las piedras se apuntan antes en el servidor (si no, el tope de la nube las recortaría) */
+  private async nyBuyItem(id: NyItemId) {
+    const it = NY_ITEM.get(id);
+    if (!it || nyCanBuy(this.save, id, serverNow())) { this.nyScreen(); return; }
+    if (it.server && onlineConfigured() && signedIn()) {
+      const res = await newyearBuy(NEWYEAR.id, id as 'coins' | 'alius').catch(() => null);
+      if (res && !res.paid) { this.toast(tr('Tu cuenta ya ha comprado todas las de la tienda.')); this.nyScreen(); return; }
+    }
+    const err = nyBuy(this.save, id, serverNow());
+    this.persist();
+    if (!err) { sfx('buy'); this.toast(tr('¡Comprado: {x1}!', { x1: it.label })); }
+    this.nyScreen();
+  }
+  /** la Pool de colaboraciones: un Ticket de evento por futbolista, el que tú elijas (repetir suma una copia) */
+  private nyPool() {
+    const t = nyTickets(this.save);
+    const groups = Object.entries(NY_POOL_SERIES).map(([ex, name]) => {
+      const ps = this.m.roster.filter((p) => p.exclusive === ex && inNyPool(p));
+      if (!ps.length) return '';
+      return `<section class="ny-series"><h3>${esc(name)}</h3><div class="ny-pgrid">${ps.map((p) => { const o = this.save.owned[String(p.id)];
+        return `<button class="ny-pc" data-nypick="${p.id}" style="--rc:${RARITY_COLOR[p.rarity]}"${t ? '' : ' disabled'}>${this.mug(p.id, 64)}<b>${esc(p.name)}</b><small>${esc(RARITY_LABEL[p.rarity])} · ${o ? tr('Tienes {n}', { n: o.copies }) : tr('Nuevo')}</small></button>`; }).join('')}</div></section>`;
+    }).join('');
+    this.show(`<div class="screen ny-screen ny-poolscr">${this.titlebar(tr('Pool de colaboraciones'), 'Año Nuevo')}
+      <div class="panel ny-head"><div class="ny-wallet"><span>${this.nyTicketIcon(22)}<b>${t}</b><small>${tr('Tickets de evento')}</small></span></div>
+        <p class="note">${t ? tr('Elige a quién te llevas: un ticket por futbolista. Puedes repetir para sumar copias y ascenderlo. Un ticket gastado no se devuelve.') : tr('No te quedan tickets: se compran en la tienda de Año Nuevo.')}</p></div>
+      ${groups}</div>`, 'ny-mode');
+    this.on('[data-back]', 'click', () => this.nyScreen());
+    this.on('[data-nypick]', 'click', (_e, el) => this.nyConfirm(Number(el.dataset.nypick)));
+  }
+  /** (author) «antes de comprarlos te piden confirmación» */
+  private nyConfirm(id: number) {
+    const p = this.byId.get(id);
+    if (!p || !nyTickets(this.save) || document.querySelector('.ny-confirm')) return;
+    const box = document.createElement('div');
+    box.className = 'tut-modal ny-confirm';
+    box.innerHTML = `<div class="panel"><h2>${tr('¿Gastar un ticket?')}</h2><div class="ny-cwho">${this.mug(p.id, 96)}<b>${esc(p.name)}</b><small>${esc(RARITY_LABEL[p.rarity])}</small></div>
+      <p>${this.save.owned[String(p.id)] ? tr('Ya lo tienes: te llevas una copia más para ascenderlo.') : tr('Se une a tu club.')} ${tr('El ticket no se devuelve.')}</p>
+      <div class="tut-nav"><button class="btn small blue" id="nyno">${tr('Cancelar')}</button><span class="spacer"></span><button class="btn" id="nyyes">${tr('Gastar 1 ticket')} ${this.nyTicketIcon(14)}</button></div></div>`;
+    box.querySelector('#nyno')!.addEventListener('click', () => box.remove());
+    box.querySelector('#nyyes')!.addEventListener('click', () => {
+      box.remove();
+      const got = nySpendTicket(this.save, p);
+      if (!got) return;
+      this.persist();
+      sfx('legend'); confetti(40);
+      this.toast(got.isNew ? tr('¡{x1} se une a tu club!', { x1: p.name }) : got.refund ? tr('{x1} repetido: +{n} monedas', { x1: p.name, n: got.refund }) : tr('{x1}: una copia más para ascenderlo', { x1: p.name }), 4000);
+      this.nyPool();
+    });
+    document.body.appendChild(box);
+    sfx('reveal');
   }
 
   /** end of a clan match: the normal results (half coins and fichas), then the points sent and the items found */
@@ -2853,7 +2972,7 @@ export class App {
       ${online ? this.rankSeasonStrip() : ''}
       <div class="rk-filters">
         <div class="rk-fg"><small>${tr('{x1}Ordenar', { x1: uiIcon('target') })}</small>${chips('order', [['score', tr('Puntos')], ['rank', tr('Rango')], ['time', tr('Tiempo')], ['damage', tr('Daño')]], q.order)}</div>
-        <div class="rk-fg"><small>${tr('{x1}Rango', { x1: uiIcon('crown') })}</small>${chips('rank', [['', tr('Todos')], ...RANK_ORDER.map((r) => [r, r] as [string, string])], q.rank ?? '')}</div>
+        <div class="rk-fg"><small>${tr('{x1}Rango', { x1: uiIcon('crown') })}</small>${chips('rank', [['', tr('Todos')], ...RANK_ORDER.map((r) => [r, rankLetter(r)] as [string, string])], q.rank ?? '')}</div>
         <div class="rk-fg wide"><small>${tr('{x1}Arena', { x1: uiIcon('pitch') })}</small>${chips('map', [['', tr('Todas')], ...this.m.maps.map((mp) => [mp.id, `${mp.name} ${multTxt(mp.id)}`] as [string, string])], q.map ?? '')}</div></div>
       <div class="rank-list" id="rlist"><div class="note">${tr('Cargando…')}</div></div><div id="rme" class="rk-me"></div></div>`);
     this.on('[data-back]', 'click', () => this.mainMenu());
@@ -3027,7 +3146,7 @@ export class App {
     // 1.81: a code's banner is only listed for whoever owns it
     const list = PENNANTS.filter((d) => visiblePennant(this.save, d));
     const eq = this.save.pennants?.equipped, owned = list.filter((d) => hasPennant(this.save, d.id)).length;
-    const how = (d: PennantDef) => d.source === 'tienda' ? tr('Tienda · {x1} ◉', { x1: d.price?.toLocaleString(locale()) }) : d.source === 'logro' ? tr('Logro: {how}', { how: d.how }) : d.source === 'codigo' ? (d.how ?? tr('Código')) : d.source === 'clan' ? tr('Tienda del clan') : d.source === 'colab' ? tr('Colaboración BlueLock: {how}{x1}', { how: d.how, x1: d.id === 'colab-bluelock' && !hasPennant(this.save, d.id) ? ` (${Math.min(this.save.blWins ?? 0, BLUELOCK_WINS_FOR_BANNER)}/${BLUELOCK_WINS_FOR_BANNER})` : '' }) : tr('Evento por tiempo limitado');
+    const how = (d: PennantDef) => d.source === 'tienda' ? tr('Tienda · {x1} ◉', { x1: d.price?.toLocaleString(locale()) }) : d.source === 'logro' ? tr('Logro: {how}', { how: d.how }) : d.source === 'codigo' ? (d.how ?? tr('Código')) : d.source === 'clan' ? tr('Tienda del clan') : d.source === 'anonuevo' ? (d.how ?? '') : d.source === 'colab' ? tr('Colaboración BlueLock: {how}{x1}', { how: d.how, x1: d.id === 'colab-bluelock' && !hasPennant(this.save, d.id) ? ` (${Math.min(this.save.blWins ?? 0, BLUELOCK_WINS_FOR_BANNER)}/${BLUELOCK_WINS_FOR_BANNER})` : '' }) : tr('Evento por tiempo limitado');
     return `<div class="panel pf-pennants"><h3>${tr('{x1}Banners', { x1: uiIcon('crown') })} <small>${owned}/${list.length}</small></h3>
       <p class="note">${tr('Tu banner sale junto a tu nombre en el ranking y en tu perfil, también cuando otros lo abren.')}</p>
       <div class="pn-grid">${list.map((d) => { const own = hasPennant(this.save, d.id);
@@ -4431,7 +4550,7 @@ export class App {
         <div class="cp-vs">${this.coopCard(me, true)}
           <div class="cp-mid"><b class="cp-hands">${uiIcon('team')}</b><span class="cp-chip" id="cpping">${tr('Ping…')}</span><span class="cp-chip" id="cproute"></span><small>${tr('Sala {code}', { code: esc(link.code) })}</small></div>
           ${pa ? this.coopCard(pa, false) : `<div class="cp-pc them wait"><i class="cp-dots"><b></b><b></b><b></b></i><span>${tr('Preparando a {partner}…', { partner: esc(link.partner) })}</span></div>`}</div>
-        ${link.role === 'host' ? `<div class="panel cp-panel"><h3>${tr('{x1}Elige la arena', { x1: uiIcon('pitch') })} <small>${tr('con tu rango {difficulty}', { difficulty: esc(this.save.difficulty) })}</small></h3>
+        ${link.role === 'host' ? `<div class="panel cp-panel"><h3>${tr('{x1}Elige la arena', { x1: uiIcon('pitch') })} <small>${tr('con tu rango {difficulty}', { difficulty: esc(rankLetter(this.save.difficulty)) })}</small></h3>
             <div class="cp-maps">${maps.map((mp) => `<button class="cp-map-card${mp.id === this.coopMap ? ' on' : ''}" data-cpmap="${esc(mp.id)}"><small>${uiIcon('clock')}${fmtTime(mp.durationSec)}</small><b>${esc(mp.name)}</b>${mp.boss !== null ? `<span class="cp-boss">${this.mug(mp.boss, 40)}</span>` : ''}</button>`).join('')}</div>
             <button class="btn big cp-go" id="cpgo" ${pa ? '' : 'disabled'}>${pa ? tr('¡A jugar juntos! ▶') : tr('Esperando el equipo de tu compañero…')}</button></div>`
           : `<div class="panel cp-panel cp-waitpanel"><i class="cp-dots"><b></b><b></b><b></b></i><p>${pa ? `${tr('Esperando a que <b>{partner}</b> elija la arena y empiece…', { partner: esc(link.partner) })}` : 'Preparando…'}</p></div>`}
@@ -6104,7 +6223,7 @@ export class App {
       <section class="sp-head">${finale != null ? `<span class="sp-hero" aria-hidden="true">${this.mug(finale, 160)}</span>` : ''}<div class="sp-lv"><small>${tr('NIVEL')}</small><b>${lv}</b><em>/ ${LEVELS}</em></div>
         <div class="sp-info"><small>${tr('{x1} · TERMINA EN {x2}', { x1: esc(def.name.toUpperCase()), x2: esc(this.leftText(left)) })}</small><b>${esc(def.subtitle)}</b>
           <div class="sp-xp"><i style="width:${(levelProgress(st.xp) * 100).toFixed(1)}%"></i><span>${lv >= LEVELS ? tr('¡Pase completo!') : `${st.xp % LEVEL_XP} / ${LEVEL_XP} EXP`}</span></div>
-          <span class="sp-how">${tr('EXP por minuto jugado ({XP_PER_MIN}/min) × rango: {x1}', { XP_PER_MIN, x1: (['C', 'B', 'A', 'S', 'X', 'Z'] as Rank[]).map((k) => `${k} ×${RANK_XP[k].toLocaleString(locale())}`).join(' · ') })}</span></div>
+          <span class="sp-how">${tr('EXP por minuto jugado ({XP_PER_MIN}/min) × rango: {x1}', { XP_PER_MIN, x1: RANK_ORDER.map((k) => `${rankLetter(k)} ×${RANK_XP[k].toLocaleString(locale())}`).join(' · ') })}</span></div>
         <div class="sp-keys">${keyCard('normal')}${keyCard('dorada')}</div></section>
       <section class="sp-show">${showcase}</section>
       <div class="sp-bar"><span class="sp-next">${nextTxt}</span><button class="btn small" id="spall" ${ready ? '' : 'disabled'}>${tr('Reclamar todo{x1}', { x1: ready ? ` (${ready})` : '' })}</button></div>
@@ -6558,7 +6677,7 @@ export class App {
     const mate = squad[1] ?? this.unlockedRoster()[1];
     const mugs = squad.slice(0, 5).map((p, i) => `<span class="tut-pop" style="--i:${i}">${this.mug(p.id, 40)}</span>`).join('');
     const altars = ['entrenamiento', 'cofre', 'minijefe', 'defensa'] as const;
-    const rankHue: Record<string, string> = { C: '#5ee05a', B: '#4fb3ff', A: '#ffb020', S: '#ff5a1f', X: '#ff2a6a', Z: '#b04aff' };
+    const rankHue: Record<string, string> = { C: '#5ee05a', B: '#4fb3ff', A: '#ffb020', S: '#ff5a1f', X: '#ff2a6a', Z: '#b04aff', O: '#ffc83a' };
     const field = tr('EN EL CAMPO'), club = tr('EN EL MENÚ');
     const slides: { kicker: string; title: string; text: string; art: string }[] = [
       { kicker: field, title: tr('Sobrevive y gana'), text: tr('Aguanta las oleadas de rivales hasta que llegue el jefe y derrótalo. Solo tu capitán recibe daño: los compañeros son invulnerables y atacan por su cuenta. Si su vida llega a cero, pierdes (pero te quedas las monedas).'),
@@ -6578,8 +6697,8 @@ export class App {
         art: `<div class="tut-altar"><i></i><i></i><b>${ALTAR_ICON.cofre}</b></div><div class="tut-row">${altars.map((a, i) => `<span class="tut-chip tut-pop" style="--i:${i};--ac:#${ALTAR_COLOR[a].toString(16).padStart(6, '0')}">${ALTAR_ICON[a]} ${esc(ALTAR_LABEL[a])}</span>`).join('')}</div>` },
       { kicker: field, title: tr('Objetos y experiencia'), text: tr('Chispa verde, balón azul y rayo dorado dan experiencia (de menos a más). La comida cura y los objetos especiales te ayudan un rato.'),
         art: `<div class="tut-row"><span class="orb o0 tut-pop" style="--i:0"></span><span class="orb o1 tut-pop" style="--i:1"></span><span class="orb o2 tut-pop" style="--i:2"></span>${this.icon(206, 3)}${this.icon(303, 3)}</div>` },
-      { kicker: field, title: tr('Rangos de dificultad'), text: tr('Antes de cada partida eliges arena y rango. C es el más fácil y Z el más difícil: cuanto más alto, más monedas y fichas. Ganar en X o Z da Fichas EG para los Espíritus. Gana una arena para abrir la siguiente.'),
-        art: `<div class="tut-row tut-ranks">${RANK_ORDER.map((r, i) => `<span class="tut-rank tut-pop" style="--i:${i};--rk:${rankHue[r]}">${rankMark(r)}</span>`).join('')}</div><div class="tut-row"><span class="tut-chip">${tr('X · Z → {x1} Fichas EG', { x1: this.egIcon(14) })}</span></div>` },
+      { kicker: field, title: tr('Rangos de dificultad'), text: tr('Antes de cada partida eliges arena y rango. C es el más fácil y Ω el más difícil: cuanto más alto, más monedas y fichas. Ganar en X, Z o Ω da Fichas EG para los Espíritus. Gana una arena para abrir la siguiente.'),
+        art: `<div class="tut-row tut-ranks">${RANK_ORDER.map((r, i) => `<span class="tut-rank tut-pop" style="--i:${i};--rk:${rankHue[r]}">${rankMark(r)}</span>`).join('')}</div><div class="tut-row"><span class="tut-chip">${tr('X · Z · Ω → {x1} Fichas EG', { x1: this.egIcon(14) })}</span></div>` },
       { kicker: club, title: tr('Tu club te espera'), text: tr('Entre partidas está el menú: allí fichas, haces a tu equipo más fuerte para siempre y compites con todo el mundo. ¿Te enseñamos dónde está cada cosa?'),
         art: `<div class="tut-row">${mugs}</div><div class="tut-row"><span class="tut-chip big tut-pop" style="--i:3">${uiIcon('team')}${tr('TU CLUB')}</span><span class="tut-chip big tut-pop" style="--i:4">${uiIcon('capsule')}${tr('FICHAJES')}</span><span class="tut-chip big tut-pop" style="--i:5">${uiIcon('crown')}${tr('COMPETICIÓN')}</span></div>` },
     ];
@@ -7645,14 +7764,15 @@ export class App {
         <span class="mp-name">${esc(mp.name)}</span>
         <span class="mp-pips">${RANK_ORDER.map((id) => `<i class="${done.includes(id) ? 'on' : ''}"></i>`).join('')}</span></button>`;
     }).join('');
+    if (this.save.difficulty === 'O' && !rankOOpen(serverNow())) this.save.difficulty = 'Z'; // 3.3: Ω isn't open yet
     const rk = this.save.difficulty;
-    const zShut = !rankZOpen(serverNow());
+    const zShut = !rankZOpen(serverNow()), oShut = !rankOOpen(serverNow());
     const ranks = RANK_ORDER.map((id) => {
-      const R = RANKS[id], shut = id === 'Z' && zShut;
-      return `<button class="rk4 r-${id}${id === rk ? ' on' : ''}${shut ? ' rk4-shut' : ''}" data-rank="${id}"${shut ? ` title="${tr('El Rango Z llega el martes a las 12:00')}"` : ''}><span class="rk4-l${id === 'Z' && !shut ? ' rk4-z' : ''}">${shut ? '🔒' : id === 'Z' ? zEmblem() : id}</span><small>${shut ? this.rankZCountdown() : `×${R.reward}`}</small></button>`;
+      const R = RANKS[id], shut = (id === 'Z' && zShut) || (id === 'O' && oShut);
+      return `<button class="rk4 r-${id}${id === rk ? ' on' : ''}${shut ? ' rk4-shut' : ''}" data-rank="${id}"${shut ? ` title="${id === 'O' ? tr('El Rango Ω llega el 31 de diciembre a las 12:00') : tr('El Rango Z llega el martes a las 12:00')}"` : ''}><span class="rk4-l${id === 'Z' && !shut ? ' rk4-z' : id === 'O' ? ' rk4-z rk4-o' : ''}">${shut ? '🔒' : id === 'Z' ? zEmblem() : id === 'O' ? omegaEmblem() : id}</span><small>${shut ? (id === 'O' ? this.leftShort(rankOLeftMs(serverNow())) : this.rankZCountdown()) : `×${R.reward}`}</small></button>`;
     }).join('');
     this.show(`<div class="screen ms-screen mp-screen">${this.titlebar(tr('Camino de arenas'), tr('Mi Equipo'))}
-      <div class="ms-diff r-${rk}"><div class="ms-dl"><small>${tr('DIFICULTAD')}</small><b>${tr('Rango {x1}', { x1: rk === 'Z' ? zEmblem('z-inl') : rk })}</b><p>${tr('{x1} Recompensas ×{x2}.', { x1: esc(rankDef(rk).blurb), x2: RANKS[rk].reward })}</p></div><div class="ms-ranks">${ranks}</div></div>
+      <div class="ms-diff r-${rk}"><div class="ms-dl"><small>${tr('DIFICULTAD')}</small><b>${tr('Rango {x1}', { x1: rk === 'Z' ? zEmblem('z-inl') : rk === 'O' ? omegaEmblem('z-inl') : rk })}</b><p>${tr('{x1} Recompensas ×{x2}.', { x1: esc(rankDef(rk).blurb), x2: RANKS[rk].reward })}</p></div><div class="ms-ranks">${ranks}</div></div>
       <div class="ms-team"><span><small>${tr('TU EQUIPO')}</small><b>${tr('{x1} (capitán) · {squadOfLength}/{SQUAD_SIZE}', { x1: esc(squadOf(this.save, this.byId)[0]?.name ?? '—'), squadOfLength: squadOf(this.save, this.byId).length, SQUAD_SIZE })}</b></span>
         <span class="m4-faces">${squadOf(this.save, this.byId).slice(0, 7).map((p) => { const ae = this.auraEntryOf(p.id); return `<span class="m4-face${ae ? ' with-aura' : ''}" style="--rc:${RARITY_COLOR[effectiveRarity(this.save, p)]}" title="${esc(p.name)}${ae ? ` · Aura: ${esc(ae.name)}` : ''}">${this.mug(p.id, 38)}${ae ? `<i class="ms-aura">${this.mug(ae.id, 40)}</i>` : ''}</span>`; }).join('')}</span>
         <button class="btn small" id="toteam">${tr('{x1} Cambiar equipo', { x1: uiIcon('team') })}</button></div>
@@ -7685,7 +7805,7 @@ export class App {
           ${mp.blurb ? `<p class="mp-blurb">${esc(mp.blurb)}</p>` : ''}
           <div class="mp-boss">${mp.boss !== null ? this.mug(mp.boss, 52) : ''}<div><small>${tr('JEFE FINAL')}</small><b>${esc(bossName)}</b></div></div>
           <div class="mc4-chips"><span>${uiIcon('clock')}${fmtTime(mp.durationSec)}</span><span>${tr('{x1}{enemiesLength} rivales', { x1: uiIcon('team'), enemiesLength: mp.enemies.length })}</span><span title="${tr('Multiplicador de puntos del ranking por la dificultad de la arena')}">${tr('{x1}Ranking ×{x2}', { x1: uiIcon('crown'), x2: String(+mapMult(mp.id).toFixed(2)).replace('.', ',') })}</span>${tier > 1 ? `<span class="hard">${tr('{x1}Rivales +{x2}% vida · +{x3}% daño', { x1: uiIcon('fire'), x2: Math.round((sc.hp - 1) * 100), x3: Math.round((sc.damage - 1) * 100) })}</span>` : ''}</div>
-          <div class="m4-ranks mc4-ranks">${RANK_ORDER.map((id) => `<i class="${done.includes(id) ? 'on' : ''} r-${id}">${id}</i>`).join('')}<small>${tr('{doneLength}/{RANK_ORDERLength} rangos', { doneLength: done.length, RANK_ORDERLength: RANK_ORDER.length })}</small></div>
+          <div class="m4-ranks mc4-ranks">${RANK_ORDER.map((id) => `<i class="${done.includes(id) ? 'on' : ''} r-${id}">${rankLetter(id)}</i>`).join('')}<small>${tr('{doneLength}/{RANK_ORDERLength} rangos', { doneLength: done.length, RANK_ORDERLength: RANK_ORDER.length })}</small></div>
           <button class="btn mp-go" data-map="${mp.id}" ${st === 'locked' ? 'disabled' : ''}>${st === 'locked' ? '🔒 Bloqueada' : tr('¡Saltar al campo! ▶')}</button>
         </div>`;
       this.on('[data-map]', 'click', () => {
@@ -7705,10 +7825,16 @@ export class App {
     document.querySelector('.mp-node.sel')?.scrollIntoView({ block: 'nearest' });
     document.getElementById('toteam')?.addEventListener('click', () => this.captainSelect());
     this.on('[data-rank]', 'click', (_e, el) => {
+      if (el.dataset.rank === 'O' && !rankOOpen(serverNow())) { this.toast(tr('El Rango Ω llega el 31 de diciembre a las 12:00 · faltan {x1}', { x1: this.leftText(rankOLeftMs(serverNow())) }), 3000); return; }
       if (el.dataset.rank === 'Z' && !rankZOpen(serverNow())) { this.toast(tr('El Rango Z llega el martes 10 a las 12:00 · {rankZCountdown}', { rankZCountdown: this.rankZCountdown(true) }), 3000); return; }
       this.save.difficulty = el.dataset.rank as Rank; this.persist(); this.mapSelect();
     });
     this.on('[data-back]', 'click', () => this.captainSelect());
+  }
+  /** 3.3: days, or hours on the last day, of a countdown (the locked rank buttons) */
+  private leftShort(ms: number) {
+    const h = Math.ceil(ms / 3_600_000);
+    return h <= 24 ? `${h} h` : tr('{d} días', { d: Math.ceil(ms / 86_400_000) });
   }
   /** days (or hours, on the last day) until Rango Z opens; `long` for a sentence */
   private rankZCountdown(long = false) {
@@ -9650,7 +9776,8 @@ export class App {
   startRun(mapId: string, team: RosterEntry[], candidates: RosterEntry[] = team, training?: TrainingSetup, coop?: CoopRun & { rank: Rank }) {
     // 2.2 Sector Quinto: in a plain solo match of the event, a member of a side meets Zabel's decree first (accept or
     // rebel); every plain match of the event gets the weekly decree and SEED rivals
-    const plain = !training && !coop && !this.roadMatch && !this.clanMatch && !this.rogueMatch;
+    if (mapId !== this.nyMap?.id || training || coop) this.nyMatch = false; // 3.3: only nyPlay() starts a New Year match
+    const plain = !training && !coop && !this.roadMatch && !this.clanMatch && !this.rogueMatch && !this.nyMatch;
     const side = this.save.sector?.side;
     if (plain && side && sectorOpen(serverNow()) && !this.sectorChoice) {
       const decree = matchDecree(Date.now());
@@ -9664,7 +9791,7 @@ export class App {
     this.runSectorCredit = plain && !!side && !!this.runSector ? { rebel: choice?.rebel ?? false } : null;
     this.lastRunTraining = !!training;
     // evento Inazuma Rogue: su versión de la arena (3 minutos, su jefe, su dificultad), sin tocar la original
-    const found = (this.rogueMatch && rogueMap(this.m, this.rogueMatch.n)) || (this.m.maps.find((x) => x.id === mapId) ?? (this.clanMap?.id === mapId ? this.clanMap : undefined)!);
+    const found = (this.rogueMatch && rogueMap(this.m, this.rogueMatch.n)) || (this.m.maps.find((x) => x.id === mapId) ?? (this.clanMap?.id === mapId ? this.clanMap : this.nyMap?.id === mapId ? this.nyMap : undefined)!);
     const kitKey = this.clanMatch ? (this.clanData?.kit ?? '') : this.save.kit; // 1.93: the Juegos del Clan are played in the clan's kit
     const map = this.roadMatch ? { ...found, durationSec: roadMatchSec(this.roadMatch.level) } : found; // 1.91: road matches of 1 to 5 minutes
     this.coopRunActive = !!coop; // pre-2.0: co-op runs never go to the ranking
@@ -9710,7 +9837,7 @@ export class App {
       if (b) { e.preventDefault(); e.stopPropagation(); this.arena()?.requestUlt(Number(b.dataset.ult)); }
     });
     const init: ArenaInit = {
-      rank: coop?.rank ?? (this.roadMatch ? ROAD_BY_ID.get(this.roadMatch.diff)!.rank : this.save.difficulty),
+      rank: coop?.rank ?? (this.roadMatch ? ROAD_BY_ID.get(this.roadMatch.diff)!.rank : this.save.difficulty === 'O' && !rankOOpen(serverNow()) ? 'Z' : this.save.difficulty), // 3.3: Ω from 31-12
       road: !!this.roadMatch,
       coop: coop ? { role: coop.role, link: coop.link, partner: coop.partner } : undefined,
       onPickup: (id, label, info) => {
@@ -9728,6 +9855,7 @@ export class App {
       // 2.1: the season pass's Llave dorada (×2 in co-op), only while a season is open and the key isn't owned
       goldKey: training ? undefined : { chance: goldKeyChance(this.save, serverNow(), !!coop), texture: this.m.pase?.dorada ?? null },
       sector: this.runSector, // 2.2
+      newYear: this.nyMatch ? { ...NY_DROPS, coin: 'art/anonuevo/moneda-s.png' } : undefined, // 3.3
       // 2.02: recorded for the author (Ajustes > «Compartir mis partidas»); the upload happens in results()
       rogue: this.rogueMatch ? rogueArena(this.rogueMatch.n) : undefined,
       record: !training && !coop && !this.rogueMatch && this.save.settings.shareReplays !== false && onlineConfigured() && signedIn() ? { kit: kitKey || null, version: PUBLIC_VERSION } : undefined,
@@ -9747,10 +9875,10 @@ export class App {
           clearRunCheckpoint();
           // evento Inazuma Rogue: el resultado vuelve al evento (sin pase, ranking ni premios del juego normal)
           if (this.rogueMatch) { const rm = this.rogueMatch; this.rogueMatch = null; const out = { victory: r.victory, timeSec: r.timeSec, kills: r.kills, runId: r.runId ?? `rogue-${rm.n}-${Date.now()}`, bossDefeated: r.bossDefeated }; window.setTimeout(() => { this.game.scene.stop('Arena'); setMusicContext('menu'); this.mainMenu(); rm.end(out); }, 0); return; }
-          this.seasonRunXp(r); if (this.roadMatch) this.roadEnd(r); else if (this.clanMatch) this.clanEnd(r); else this.results(r);
+          this.seasonRunXp(r); if (this.roadMatch) this.roadEnd(r); else if (this.clanMatch) this.clanEnd(r); else if (this.nyMatch) this.nyEnd(r); else this.results(r);
         },
         // BUG-1BDD9F9B: the rewards so far, paid by recoverRun() if the page dies before the run ends (not road/clan/co-op)
-        checkpoint: (r) => { if (!training && !coop && !this.roadMatch && !this.clanMatch && !this.rogueMatch) saveRunCheckpoint(r); },
+        checkpoint: (r) => { if (!training && !coop && !this.roadMatch && !this.clanMatch && !this.rogueMatch && !this.nyMatch) saveRunCheckpoint(r); },
         goldKey: () => this.goldKeyDropped(), // 2.1
         pause: () => this.pauseModal(),
         bossDown: () => this.bossDownModal(),
@@ -10568,6 +10696,8 @@ export class App {
     const effects = perkEffects(this.save);
     // 1.93: the Juegos del Clan paid half; full since the 1-a-day limit; 3.2: the Premio upgrade adds 5 % a level
     const clanMul = this.clanMatch ? CLAN_REWARD_MULT * (1 + 0.05 * clanUpg(this.save, 'premio')) : 1;
+    // 3.3: the New Year arena is never «superada» (removed again below), so it must not pay a first win every match
+    if (this.nyMatch) { if (!this.save.clearedMaps.includes(r.mapId)) this.save.clearedMaps.push(r.mapId); this.save.clearedRanks[r.mapId] = [...RANK_ORDER]; }
     const { rewards, total: total0, records, tokens, tokenTotal: tokens0, training, trainTotal, eg, egTotal: eg0 } = applyRun(this.save, r, effects.coinMult, effects.rewardMult * clanMul, effects.extraTokens, effects.egChance, undefined, this.lastRunTraining ? undefined : { mult: boostOf('coins', serverNow()), label: boostLabel() });
     let tokenTotal = tokens0;
     // Tienda: the Amuleto de la fortuna spent at the start of this match (coinShop.ts)
@@ -10585,6 +10715,9 @@ export class App {
       eg.length = 0;
       if (this.save.clearedRanks) delete this.save.clearedRanks[r.mapId];
     }
+    // 3.3: the Partido de Año Nuevo: its coins (picked up + the win), and its arena is never «superada»
+    const nyGot = this.nyMatch ? awardNyCoins(this.save, r.nyCoins ?? 0, r.victory, serverNow()) : 0;
+    if (this.nyMatch) { this.save.clearedMaps = this.save.clearedMaps.filter((x) => x !== r.mapId); if (this.save.clearedRanks) delete this.save.clearedRanks[r.mapId]; }
     // 1.75: Rango S / X while the Banner de agradecimiento is open; 3.2: ×1,25 at Christmas
     const evTokens = Math.floor(thanksTokens(r.rank, tokenTotal, serverNow()) * boostOf('eventTokens', serverNow()));
     addThanksTokens(this.save, evTokens);
@@ -10611,7 +10744,7 @@ export class App {
     recordMastery(this.save, r.techById ?? {});
     const runId = r.runId ?? `${Date.now()}`;
     // Fix 1.51 (author): only a completed run (the arena won, endless survival after it included) counts for the ranking
-    const coopRun = this.coopRunActive || !!this.roadMatch || this.clanMatch;
+    const coopRun = this.coopRunActive || !!this.roadMatch || this.clanMatch || this.nyMatch; // 3.3: the New Year match isn't ranked either
     this.coopRunActive = false;
     const best = r.victory && !coopRun && recordBest(this.save, runId, { map: r.mapId, rank: r.rank ?? 'C', time: Math.floor(r.timeSec), damage: r.damage ?? 0, captainId: r.captainId ?? 0, at: new Date().toISOString() });
     if (best) records.push('ranking');
@@ -10634,7 +10767,7 @@ export class App {
     }
     this.persist();
     const pending = pendingClaims(this.save);
-    const map = this.m.maps.find((x) => x.id === r.mapId) ?? this.clanMap!;
+    const map = this.m.maps.find((x) => x.id === r.mapId) ?? (this.nyMap?.id === r.mapId ? this.nyMap : this.clanMap!);
     window.setTimeout(() => this.game.scene.stop('Arena'), 0);
     setMusicContext('menu');
     // what the run was: everything here comes from the result already saved above, the animation only shows it
@@ -10663,11 +10796,12 @@ export class App {
         <tr class="rrow total" style="--d:${1000 + rewards.length * 110}ms"><td><b>${tr('Monedas')}</b></td><td><b id="tcoins">+0</b></td></tr></table>
       <table class="rewards tok">${tokens.map((x, i) => `<tr class="rrow" style="--d:${1000 + i * 110}ms"><td>${esc(x.label)}</td><td>+${x.coins}</td></tr>`).join('')}
         <tr class="rrow total" style="--d:${1000 + tokens.length * 110}ms"><td><b>${tr('Fichas de Fichaje')}</b></td><td><b id="ttokens">+0</b></td></tr>
-        ${evTokens ? `<tr class="rrow total ev-tok" style="--d:${1100 + tokens.length * 110}ms"><td><b>${tr('Fichas de evento')}</b></td><td><b>+${evTokens}</b></td></tr>` : ''}</table>
+        ${evTokens ? `<tr class="rrow total ev-tok" style="--d:${1100 + tokens.length * 110}ms"><td><b><img class="ny-ico" src="art/anonuevo/ficha-evento.png" alt="" style="width:16px;height:16px"> ${tr('Fichas de evento')}</b></td><td><b>+${evTokens}</b></td></tr>` : ''}</table>
       ${trainTotal ? `<table class="rewards trn">${training.map((x, i) => `<tr class="rrow" style="--d:${1000 + i * 110}ms"><td>${esc(x.label)}</td><td>+${x.coins}</td></tr>`).join('')}
         <tr class="rrow total" style="--d:${1000 + training.length * 110}ms"><td><b>${tr('Fichas de entrenamiento')}</b></td><td><b>+${trainTotal}</b></td></tr></table>` : ''}
       ${eg.length ? `<table class="rewards egr">${eg.map((x, i) => `<tr class="rrow" style="--d:${1100 + i * 110}ms"><td>${esc(x.label)}</td><td>+${x.coins}</td></tr>`).join('')}
         <tr class="rrow total" style="--d:${1100 + eg.length * 110}ms"><td><b>${tr('{egIcon} Fichas EG', { egIcon: this.egIcon(14) })}</b></td><td><b>+${eg.reduce((a, x) => a + x.coins, 0)}</b></td></tr></table>` : ''}
+      ${nyGot ? `<table class="rewards nyr"><tr class="rrow total" style="--d:1250ms"><td><b><img class="ny-ico" src="art/anonuevo/moneda.png" alt=""> ${tr('Monedas de Año Nuevo')}</b></td><td><b>+${nyGot}</b></td></tr></table>` : ''}
       ${aliusGot ? `<table class="rewards alr"><tr class="rrow total" style="--d:1200ms"><td><b>${this.stoneIcon(14)} ${tr('Piedras Alius')}</b></td><td><b>+${aliusGot}</b></td></tr></table>` : ''}</div>
       <div class="result-wallet"><span class="tokens">${this.save.tokens - tokenTotal}</span><span class="coins">${this.save.coins - total}</span></div>
       <p class="note">${tr('Colección: {owned} de {rosterLength} futbolistas · Una tirada cuesta {PULL_COST} fichas', { owned, rosterLength: this.m.roster.length, PULL_COST })}</p>

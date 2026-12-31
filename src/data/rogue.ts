@@ -5,7 +5,7 @@
  * en rogueScript.ts, para poder reescribirlo sin tocar el motor. La lógica (guardado, recompensas, compras) es
  * systems/rogue.ts; las pantallas, ui/rogue/*.
  *
- * Se abre solo (autor): el 1 de enero de 2027 a las 10:00, hora de España (`ROGUE_EVENT.opensAt`). Hasta entonces solo se ve en
+ * Se abre solo (autor): el 1 de enero de 2027 a las 12:00, hora de España (`ROGUE_EVENT.opensAt`). Hasta entonces solo se ve en
  * desarrollo (`import.meta.env.DEV`; con `?qa=cerrado`, como lo ven los jugadores antes de la fecha).
  */
 
@@ -16,7 +16,7 @@ export const ROGUE_EVENT = {
   id: 'rogue',
   name: 'InaZurvivors × Inazuma Rogue',
   /** el evento no existe para los jugadores hasta esta hora (reloj del servidor) */
-  opensAt: '2027-01-01T10:00:00+01:00',
+  opensAt: '2027-01-01T12:00:00+01:00',
   /** fechas (autor: del 1 al 15 de enero de 2027, dos semanas como mínimo), como se leen; null = sin fecha. Las del vínculo
    *  con Inazuma Rogue las decide el servidor (private.ir_events) */
   start: '1 de enero' as string | null,

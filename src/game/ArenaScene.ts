@@ -18,7 +18,7 @@ import { applyCard, drawCards, MAX_TEAM, newMemberState, type Card, type TeamMem
 import { baseMods, modDef } from '../systems/runmods';
 import { altarFx, type AltarFx } from './fxAltar';
 import { ALTAR_EVERY_SEC, ALTAR_ICON, ALTAR_INFO, ALTAR_WAIT_SEC, ALTAR_LABEL, ALTAR_MODE, ALTAR_RADIUS, ALTAR_COLOR, ALTAR_REWARD, ALTAR_TASK, ALTAR_TYPES, FIRST_ALTAR_SEC, createAltar, stepAltar, type Altar } from '../systems/altars';
-import { ALTAR_TOKENS, DUEL_TOKENS, ENDLESS_TOKENS, FICHA_DROP, BAG_COINS, CHEST_COINS, DROPS, MAGNET_GAP_SEC, MAX_PICKUPS, MAX_REVIVES, rollDrop, rollXpTier, SHIELD_REDUCTION, XP_TIERS, type BuffId, type DropDef } from '../systems/items';
+import { ALTAR_TOKENS, DUEL_TOKENS, ENDLESS_TOKENS, FICHA_DROP, BAG_COINS, CHEST_COINS, DROPS, NY_COIN_DROP, MAGNET_GAP_SEC, MAX_PICKUPS, MAX_REVIVES, rollDrop, rollXpTier, SHIELD_REDUCTION, XP_TIERS, type BuffId, type DropDef } from '../systems/items';
 import { evolutionLabel, evolvesAt, comboLabel } from '../systems/evolution';
 import { starBonus } from '../systems/gacha';
 import { canStartGuardedMove, GUARD_LOCKOUT_SEC } from '../systems/combat';
@@ -241,6 +241,8 @@ export interface ArenaInit {
   sector?: SectorRun | null;
   /** 3.0: the Piedra Alius passives of this run (systems/alius.ts aliusRun; game/aliusEngine.ts) */
   alius?: AliusRunCfg;
+  /** 3.3: el Partido de Año Nuevo (systems/newYear.ts NY_DROPS): sus monedas y los fuegos artificiales */
+  newYear?: { killChance: number; kill: number; miniboss: number; boss: number; coin: string };
 }
 
 /** v1.6: what the training field puts on the pitch: each footballer's active techniques with their levels, and combos */
@@ -380,6 +382,9 @@ export class ArenaScene extends Phaser.Scene {
   private taken: Record<string, number> = {};
   private buffs = new Map<BuffId, { until: number; total: number }>();
   private bonusCoins = 0;
+  /** 3.3: Monedas de Año Nuevo recogidas, y el próximo cohete del cielo */
+  private nyCoins = 0;
+  private nextFirework = 0;
   private lastUpgrade: HudState['upgraded'] = null;
   private techUses: Record<string, number> = {};
   /** v1.5: inherited techniques fired and combined techniques with an Aura taking part (achievements) */
@@ -491,7 +496,7 @@ export class ArenaScene extends Phaser.Scene {
     this.bossSpawned = false; this.bossWarned = false; this.ended = false; this.nextCheckpoint = 10; this.rerolls = 2 + data.perks.extraRerolls; this.levelingUp = false;
     this.formation = data.formation; this.formationChangedAt = -10; this.hurtAt = -10; this.healAt = -10; this.regenShown = 0; this.regenAt = 0; this.heading = 0; this.capVx = 0; this.capVy = 0; this.invulnUntil = 0; this.hitsTaken = {}; this.lastHit = null; this.reviveCharges = 0; this.hitSrc = { by: '', attack: '' };
     this.rng = new Phaser.Math.RandomDataGenerator([String(data.seed ?? Date.now())]);
-    this.mods = baseMods(); this.taken = {}; this.buffs = new Map(); this.bonusCoins = 0; this.lastUpgrade = null; this.techUses = {}; this.auraTechUses = 0; this.auraCombos = 0; this.guardBlocks = 0;
+    this.mods = baseMods(); this.taken = {}; this.buffs = new Map(); this.bonusCoins = 0; this.nyCoins = 0; this.nextFirework = 2; this.lastUpgrade = null; this.techUses = {}; this.auraTechUses = 0; this.auraCombos = 0; this.guardBlocks = 0;
     this.padHeld = {}; this.xpCombo = 0; this.xpComboUntil = 0; this.techById = {};
     this.rank = rankDef(data.rank); this.shots = []; this.hazards = []; this.nextHazardAt = 20; this.wavePhase = ''; this.stretchAnnounced = false; this.combos = new Map(); this.slowmoUntil = 0; this.hitstopUntil = 0; this.nextHitstop = 0; this.recentKills = []; this.nextSweepCheer = 0; this.endless = null; this.secondWindUsed = false; this.altarsDone = 0; this.damageDealt = 0; this.dismissed = new Set();
     this.rec = null; this.ultLog = new Map(); this.ultWin = null; this.goldChance = data.goldKey?.chance ?? 0;
@@ -545,6 +550,8 @@ export class ArenaScene extends Phaser.Scene {
     // the combined techniques they could make together have drawings of their own (tecScene.ts)
     const combined = COMBOS.filter((d) => d.needs.every((n) => cast.some((p) => p.name.includes(n.player)))).map((d) => ({ name: '', techniques: [d] }));
     tecFx.loadNames(this, new Set([...tecFxFor([...cast, ...combined]), ...aliusTecSheets((this.aliusIds = cast.map((p) => p.id)))])); // pixel art of the moves these footballers have
+    const ny = this.cfg.newYear?.coin; // 3.3
+    if (ny && !this.textures.exists('ny:coin')) this.load.image('ny:coin', ny);
   }
 
   // ------------------------------------------------------------- 3.0 Piedra Alius
@@ -995,6 +1002,9 @@ export class ArenaScene extends Phaser.Scene {
     this.setupNoah();
     this.setupIrForm();
     this.setupRgObj();
+    // 3.3: Nochevieja en la plaza: un velo nocturno sobre el suelo y los futbolistas, por debajo de los efectos (los cohetes
+    // del cielo brillan encima)
+    if (this.cfg.newYear) this.add.rectangle(0, 0, this.arena.widthPx, this.arena.heightPx, 0x2a3a8a, 1).setOrigin(0).setBlendMode(Phaser.BlendModes.MULTIPLY).setDepth(7990).setAlpha(0.55);
     setLowPower(false); setNatureLowPower(false); this.lowFps = 0; this.synergySeen.clear();
     this.xp = Math.floor(this.xpNext() * this.cfg.perks.startXpFrac); // «Ventaja inicial»
     this.cameras.main.setBounds(0, 0, this.arena.widthPx, this.arena.heightPx).setZoom(this.zoomFor()).setBackgroundColor(map.ambience);
@@ -1285,6 +1295,7 @@ export class ArenaScene extends Phaser.Scene {
     const dt = Math.min(dtRaw, 50) * (nowMs < this.hitstopUntil ? 0.08 : nowMs < this.slowmoUntil ? 0.2 : 1);
     this.runTime += dt / 1000;
     if (this.cfg.training) { this.hp = this.maxHp; this.invulnUntil = this.runTime + 1; } // v1.6: nobody gets hurt in training
+    this.fireworks(); // 3.3
     if (!this.down) { // pre-2.0: a downed captain and his team stand still until the partner lifts them
       this.moveTeam(dt);
       this.runTechniques(dt);
@@ -4198,6 +4209,8 @@ export class ArenaScene extends Phaser.Scene {
     const away = Math.sign(e.knockX || (x - this.members[0].f.x)) || 1;
     if (e.kind === 'boss') this.tweens.add({ targets: sp, x: sp.x + away * 60, y: sp.y - 46, angle: away * 520, alpha: 0, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => sp.destroy() });
     else this.tweens.add({ targets: sp, x: sp.x + away * 14, y: sp.y - 10, angle: away * 70, alpha: 0, duration: 240, ease: 'Quad.easeOut', onComplete: () => sp.destroy() });
+    if (this.cfg.newYear) this.dropNyCoin(x, y, e.kind === 'boss' ? this.cfg.newYear.boss : e.kind === 'miniboss' ? this.cfg.newYear.miniboss
+      : this.rng.frac() < this.cfg.newYear.killChance * (e.variant === 'elite' ? 3 : 1) ? this.cfg.newYear.kill : 0);
     if (e.kind === 'miniboss') {
       this.minibossesKilled++;
       this.dropXp(x, y, XP_TIERS[2]);
@@ -4241,6 +4254,26 @@ export class ArenaScene extends Phaser.Scene {
     this.coop?.onDrop({ pid: id, k: 'item', v: 0, tex: drop.texture, d: drop.id, x: Math.round(x), y: Math.round(y) });
   }
 
+  /** 3.3: una Moneda de Año Nuevo en el suelo (las de minijefe y jefe valen varias y salen más grandes) */
+  private dropNyCoin(x: number, y: number, value: number) {
+    if (value <= 0) return;
+    const img = this.add.image(x - 8, y + 2, 'ny:coin').setDepth(y - 1).setScale(value > 1 ? 1.4 : 1);
+    this.pickups.push({ id: this.nextPickupId++, img, kind: 'item', value, drop: NY_COIN_DROP, pulled: false, x: x - 8, y: y + 2, speed: 0, born: this.runTime });
+  }
+
+  /** 3.3: cohetes en el cielo de la plaza mientras dura el Partido de Año Nuevo */
+  private fireworks() {
+    if (!this.cfg.newYear || this.runTime < this.nextFirework) return;
+    this.nextFirework = this.runTime + 0.9 + this.rng.frac() * 1.6;
+    const v = this.cameras.main.worldView, x = v.x + v.width * (0.1 + this.rng.frac() * 0.8), y = v.y + v.height * (0.08 + this.rng.frac() * 0.35);
+    const colors = [0xffd23f, 0xff4f8b, 0x4fb3ff, 0x7fe08a, 0xffffff, 0xff7a3a], c = colors[Math.floor(this.rng.frac() * colors.length)];
+    const flash = this.add.circle(x, y, 10, 0xffffff, 0.9).setBlendMode(Phaser.BlendModes.ADD).setDepth(8850);
+    this.tweens.add({ targets: flash, scale: 2.6, alpha: 0, duration: 260, onComplete: () => flash.destroy() });
+    this.fx.rays(x, y, 16, 60 + this.rng.frac() * 40, c, 900);
+    this.fx.ring(x, y, 46 + this.rng.frac() * 26, c, 800, 3);
+    if (this.rng.frac() < 0.5) this.fx.rays(x, y, 8, 30, 0xffffff, 600);
+  }
+
   private collect(p: Pickup) {
     const c = this.members[0].f;
     if (p.kind === 'xp') {
@@ -4268,13 +4301,17 @@ export class ArenaScene extends Phaser.Scene {
       sfx('pickup');
     } else if (d.id === 'iman') {
       // IDEA-C16CF5D6: with «Imán de botín» the coin bags, fichas and chests come too
-      const loot = (o: Pickup) => this.cfg.perks.lootMagnet && o.kind === 'item' && (o.drop?.id === 'bolsa' || o.drop?.id === 'ficha' || o.drop?.id === 'cofre');
+      const loot = (o: Pickup) => (this.cfg.perks.lootMagnet && o.kind === 'item' && (o.drop?.id === 'bolsa' || o.drop?.id === 'ficha' || o.drop?.id === 'cofre')) || o.drop?.id === 'anonuevo'; // 3.3: the New Year coins always
       for (const o of this.pickups) if (o.kind === 'xp' || loot(o)) { o.pulled = true; o.speed = Math.max(o.speed, 300); }
       this.fx.ring(c.x, c.y - 10, 90, 0xe23a3a, 500, 3);
       this.fx.ring(c.x, c.y - 10, 160, 0xffffff, 700, 2);
       this.fx.rays(c.x, c.y - 10, 12, 110, 0xe23a3a, 420);
       this.banner(tr('¡IMÁN!'), '#ff6a6a');
       sfx('magnet');
+    } else if (d.id === 'anonuevo') {
+      this.nyCoins += p.value;
+      this.fx.label(c.x, c.y - 34, `+${p.value} 🎆`, '#ffd23f');
+      sfx('buy', 1.25);
     } else if (d.id === 'bolsa') {
       this.bonusCoins += BAG_COINS;
       this.fx.label(c.x, c.y - 34, tr('+{BAG_COINS} monedas', { BAG_COINS }));
@@ -4931,7 +4968,7 @@ export class ArenaScene extends Phaser.Scene {
   private result(victory: boolean, death: boolean): RunResult & { level: number } {
     const lost = !(victory || this.endless);
     return { death: death && (lost || (this.endless && this.hp <= 0)) && this.lastHit ? { ...this.lastHit } : undefined, mapId: this.cfg.map.id, rank: this.rank.id, victory: victory || !!this.endless, endlessSec: this.endless ? this.runTime - this.endless.since : 0, endlessPhase: this.endless ? endlessPhase(this.endlessMin()).name : undefined, endlessBosses: this.endless?.bosses ?? 0, endlessCoins: this.endless?.coins ?? 0, endlessTokens: this.endless?.tokens ?? 0, altars: this.altarsDone, damage: Math.round(this.damageDealt), runId: this.runId, captainId: this.members[0].entry.id, teamIds: this.members.map((m) => m.entry.id), timeSec: this.runTime, kills: this.kills, level: this.level,
-      minibosses: this.minibossesKilled, bossDefeated: (victory || !!this.endless) && this.bossSpawned, reachedBoss: this.bossSpawned, bonusCoins: this.bonusCoins, bonusTokens: this.bonusTokens,
+      minibosses: this.minibossesKilled, bossDefeated: (victory || !!this.endless) && this.bossSpawned, reachedBoss: this.bossSpawned, bonusCoins: this.bonusCoins, bonusTokens: this.bonusTokens, nyCoins: this.nyCoins,
       formation: this.formation, techUses: this.techUses, techById: this.techById, auraTechUses: this.auraTechUses, auraCombos: this.auraCombos, withAuras: this.members.some((m) => !!m.entry.aura),
       maxTechLevel: Math.max(...this.members.flatMap((m) => Object.values(m.state.levels))), combos: [...this.combos.keys()] };
   }
