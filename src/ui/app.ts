@@ -2025,7 +2025,7 @@ export class App {
     const sdArt = () => sendokaiLineup().map((id, i) => `<span class="m5-who${id === SENDOKAI_EVENT.star ? ' sd-main' : ''}" style="--i:${i};--aura:${SENDOKAI_EVENT.aura[id] ?? '#ffb02e'}">${this.mug(id, 128 as 64)}</span>`).join('');
     const slides: { kicker: string; title: string; text: string; cta: string; color: string; art: string; tag?: string; act: () => void }[] = [];
     // evento Inazuma Rogue (solo si está visible): banner con los dos logos, aviso de evento especial e información
-    if (this.rogueOn()) slides.push({ kicker: tr('EVENTO ESPECIAL'), title: 'InaZurvivors × Inazuma Rogue', text: ROGUE_EVENT.description, cta: rogueOf(this.save).started ? tr('Continuar') : tr('¡Jugar evento!'), color: '#4a5a3a', tag: tr('NUEVO'),
+    if (this.rogueOn()) slides.push({ kicker: +now < Date.parse(ROGUE_EVENT.opensAt) + 12 * 3600_000 ? tr('HOY · YA DISPONIBLE') : tr('EVENTO ESPECIAL'), title: 'InaZurvivors × Inazuma Rogue', text: ROGUE_EVENT.description, cta: rogueOf(this.save).started ? tr('Continuar') : tr('¡Jugar evento!'), color: '#4a5a3a', tag: tr('NUEVO'),
       art: `<span class="m5-rogue">${IZ_LOGO_HTML}<b>×</b><img src="${ROGUE_EVENT.art.logoRogue}" alt=""></span>`, act: () => this.rogueEvent('hub') });
     const news = allNews(true, serverNow())[0];
     // Navidad y Reyes: the Kings' gift, first while it can be collected
@@ -2147,9 +2147,9 @@ export class App {
     if (+now < Date.parse(NY_SOON_END)) slides.unshift({ kicker: '', title: tr('Evento de Año Nuevo'), text: '',
       cta: tr('Evento de Año Nuevo'), color: '#ffd23f', art: `<span class="m5-full m5-full-ny"><img class="m5-full-bg" src="art/anonuevo/banner-top.webp" alt=""></span>`,
       act: () => (newYearOpen(serverNow()) ? this.newYearLogin() : this.toast(tr('El evento de Año Nuevo llega muy pronto.'))) });
-    if (!this.rogueOn()) slides.unshift({ kicker: tr('PRÓXIMAMENTE · 1 DE ENERO'), title: tr('InaZurvivors x Inazuma Rogue'), text: tr("Colaboración con Inazuma Rogue: se abre el 1 de enero a las 12:00 (hora de España)."),
-      cta: tr('Ver el teaser'), color: '#7ad83a', tag: tr('MUY PRONTO'), art: `<span class="m5-full m5-full-rogue"><img class="m5-full-bg" src="art/rogue/banner.webp" alt=""><span class="m5-full-logos"><img src="art/logo/logo.png" alt="InaZurvivors"><i>×</i><img src="art/rogue/logo.webp" alt="Inazuma Rogue"></span></span>`,
-      act: () => this.devlog('teaser-inazuma-rogue') });
+    if (!this.rogueOn()) slides.unshift({ kicker: tr('HOY · A LAS 12:00'), title: tr('InaZurvivors x Inazuma Rogue'), text: tr("Colaboración con Inazuma Rogue: se abre hoy a las 12:00 (hora de España)."),
+      cta: tr('Ver el tráiler'), color: '#7ad83a', tag: tr('HOY'), art: `<span class="m5-full m5-full-rogue"><img class="m5-full-bg" src="art/rogue/banner.webp" alt=""><span class="m5-full-logos"><img src="art/logo/logo.png" alt="InaZurvivors"><i>×</i><img src="art/rogue/logo.webp" alt="Inazuma Rogue"></span></span>`,
+      act: () => { window.open(ROGUE_EVENT.trailer, '_blank', 'noopener,noreferrer'); } });
     if (vrIsNew(now)) slides.unshift({ kicker: tr('NUEVO · VICTORY ROAD'), title: tr('InaZurvivors 3.4 · Victory Road'), text: tr('Los diez futbolistas de Victory Road ya están en su máquina, con Niké y el Animador como Espíritus Guerreros y Destin de entrenador.'),
       cta: tr('¡Fichar ahora!'), color: '#19c3b4', tag: tr('NUEVO'), art: `<span class="m5-full m5-full-vr"><img class="m5-full-bg" src="art/vr/banner.webp" alt=""></span>`,
       act: () => { this.gachaBanner = 'vr'; this.gacha(); } });

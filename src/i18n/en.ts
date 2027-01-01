@@ -6012,4 +6012,10 @@ export const EN: Record<string, string> = {
   "Pequeños ajustes antes de empezar 2027.": "Small tweaks before 2027 begins.",
   "Premios de la Inaz-Lotería": "Inaz-Lottery prizes",
   "Si tu billete tiene premio, verás «Lotería» en el menú: entra y cóbralo antes del 7 de enero. Si no lo ves, esta vez no ha habido suerte.": "If your ticket has a prize, you'll see «Lottery» in the menu: collect it before 7 January. If it isn't there, no luck this time.",
+  "HOY · YA DISPONIBLE": "TODAY · OUT NOW",
+  "HOY · A LAS 12:00": "TODAY · AT 12:00",
+  "Ver el tráiler": "Watch the trailer",
+  "Colaboración con Inazuma Rogue: se abre hoy a las 12:00 (hora de España).": "Inazuma Rogue collaboration: it opens today at 12:00 (Spain time).",
+  "InaZurvivors x Inazuma Rogue: el tráiler": "InaZurvivors x Inazuma Rogue: the trailer",
+  "Mira el tráiler de la colaboración con Inazuma Rogue. Se abre el 1 de enero a las 12:00 (hora de España).": "Watch the trailer of the Inazuma Rogue collaboration. It opens on 1 January at 12:00 (Spain time).",
 };

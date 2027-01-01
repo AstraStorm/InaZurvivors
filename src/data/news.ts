@@ -20,6 +20,7 @@
  *   accent   the cover's colour (CSS), else the kind's
  *   announce true: the first time the menu opens after it is out, it comes as a «special edition» over the menu (once)
  */
+import { ROGUE_EVENT } from './rogue';
 import { DISCORD_URL, PUBLIC_RELEASES, ROGUE_SOCIALS, type PublicRelease } from './release';
 import { tr } from '../i18n/i18n';
 
@@ -45,12 +46,12 @@ export const AUTHOR_NEWS: NewsItem[] = [
   // 3.4 (author: «tengo un video teaser del evento del rogue, ponlo en un anuncio aparte con el video que se pueda ver ...
   // y ponga tmb en el anuncio del inazuma rogue sus redes sociales»)
   {
-    id: 'teaser-inazuma-rogue', kind: 'evento', date: '2026-12-21', icon: '🧟', pinned: true, from: '2026-12-21T00:00:00+01:00', accent: '#7ad83a', banner: 'art/rogue/banner.webp',
-    title: tr("InaZurvivors x Inazuma Rogue: el teaser"),
-    summary: tr("Mira el teaser de la colaboración con Inazuma Rogue. Se abre el 1 de enero a las 12:00 (hora de España)."),
+    id: 'trailer-inazuma-rogue', kind: 'evento', date: '2027-01-01', icon: '🧟', pinned: true, from: '2026-12-21T00:00:00+01:00', accent: '#7ad83a', banner: 'art/rogue/banner.webp',
+    title: tr("InaZurvivors x Inazuma Rogue: el tráiler"),
+    summary: tr("Mira el tráiler de la colaboración con Inazuma Rogue. Se abre el 1 de enero a las 12:00 (hora de España)."),
     blocks: [
       { callout: 'nuevo', text: tr("**InaZurvivors x Inazuma Rogue** se abre el **1 de enero a las 12:00** (hora de España).") },
-      { video: 'art/rogue/teaser.mp4', poster: 'art/rogue/banner.webp' },
+      { link: ROGUE_EVENT.trailer, label: tr('Ver el tráiler') },
       ...(ROGUE_SOCIALS.length ? [{ h: tr("Sigue a Inazuma Rogue"), icon: '📣' } as NewsBlock, ...ROGUE_SOCIALS.map((s) => ({ link: s.url, label: s.label }) as NewsBlock)] : []),
     ],
   },
