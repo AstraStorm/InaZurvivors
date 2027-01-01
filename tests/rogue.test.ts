@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ROGUE_BOXES, ROGUE_GOODS, ROGUE_CHARS, ROGUE_MATCHES, ROGUE_PRICES, ROGUE_SHOP_ORDER, ROGUE_STAGES, rogueMatchSec, roguePaceSec } from '../src/data/rogue';
 import { ROGUE_SCENES, SCENE_BY_ID } from '../src/data/rogueScript';
 import { PENNANT_BY_ID } from '../src/data/pennants';
-import { rogueArena } from '../src/ui/rogue/setup';
+import { existsSync } from 'node:fs';
+import { ROGUE_BOSS_UNIT, rogueArena, rogueSetup } from '../src/ui/rogue/setup';
+import type { Manifest } from '../src/data/manifest';
 import {
   buyGood, goodsLeft, matchOf, matchReward, noteLoss, rogueHelp, takeBoxes,
   buyRogue, grantWin, matchOpen, mergeRogue, newRogue, nextMatch, rogueBalance, rogueBudget, rogueRecovered, rogueSamples, shopState, wonCount,
@@ -176,6 +178,23 @@ describe('Evento Inazuma Rogue: cajas, suministros, Pesadilla y ayuda (31-12)', 
       expect(Math.max(...a.density.map(([t]) => t))).toBeLessThan(roguePaceSec(m));
       expect(Math.max(...a.zombies.map((z) => z.from))).toBeLessThan(roguePaceSec(m));
       if (m.objective === 'mantener') expect(a.objective!.goal).toBeLessThan(sec(m.n));
+    }
+  });
+});
+
+describe('Evento Inazuma Rogue: jefes', () => {
+  it('cada jefe sale con su propio minisprite de zombi, y de frente cuando baja', () => {
+    const frames = (cells: number[]) => cells.map((c) => ({ b: c, h: c, hf: false, d: 4 }));
+    const m = {
+      roster: [], units: Object.values(ROGUE_BOSS_UNIT).map((b) => ({ id: b.from, name: 'x', texture: 'otro.png', animations: [] })),
+      bodies: { field: { rig: { animations: [{ index: 4, mirror: false, frames: frames([0, 1, 2, 3]) }, { index: 12, mirror: false, frames: frames([21, 20, 21, 1, 22, 23, 22, 1]) }] } } },
+    } as unknown as Manifest;
+    rogueSetup(m);
+    for (const [key, b] of Object.entries(ROGUE_BOSS_UNIT)) {
+      const u = m.units.find((x) => x.id === b.id)!;
+      expect(u.texture).toBe(`art/rogue/sprite/${key}-zombi.png`);
+      expect(existsSync(`public/${u.texture}`), key).toBe(true);
+      expect(u.animations.find((a) => a.index === 12)!.frames.map((f) => f.f)).toEqual([20, 21, 22, 23]);
     }
   });
 });
