@@ -41,7 +41,12 @@ export const nyLeftMs = (now: number | Date) => Math.max(0, Date.parse(NEWYEAR.t
 export const nyShopLeftMs = (now: number | Date) => Math.max(0, Date.parse(NEWYEAR.shopUntil) - +now);
 
 /** lo que da el partido: probabilidad de que un rival normal suelte una moneda, y lo que valen minijefe, jefe y victoria */
-export const NY_DROPS = { killChance: 0.05, kill: 1, miniboss: 8, boss: 25, win: 20 } as const;
+export const NY_DROPS = { killChance: 0.05, kill: 2, miniboss: 20, boss: 40, win: 360 } as const;
+/** (autor: «que se pillen en 3-5 partidas») lo máximo de un partido, victoria incluida: la supervivencia infinita daba miles y
+ *  vaciaba la tienda (2.270) de una vez, y un partido normal apenas 120. Ganando salen de 450 a 600 */
+export const NY_MATCH_MAX = 760;
+/** lo que se puede recoger dentro del partido */
+export const NY_PICK_MAX = NY_MATCH_MAX - NY_DROPS.win;
 
 export interface NySave { coins: number; tickets: number; bought: Partial<Record<NyItemId, number>> }
 export const nyState = (s: SaveData): NySave => (s.ny ??= { coins: 0, tickets: 0, bought: {} });
@@ -51,7 +56,7 @@ export const nyTickets = (s: SaveData) => s.ny?.tickets ?? 0;
 /** las monedas de un partido: las recogidas y el premio de la victoria (nada fuera del evento) */
 export function awardNyCoins(s: SaveData, picked: number, victory: boolean, now: number | Date): number {
   if (!nyActive(now)) return 0;
-  const n = Math.max(0, Math.floor(picked)) + (victory ? NY_DROPS.win : 0);
+  const n = Math.min(NY_PICK_MAX, Math.max(0, Math.floor(picked))) + (victory ? NY_DROPS.win : 0);
   if (n) nyState(s).coins += n;
   return n;
 }

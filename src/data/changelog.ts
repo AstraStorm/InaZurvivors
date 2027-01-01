@@ -15,6 +15,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.42', date: '2027-01-01', title: '4.01: Monedas de Año Nuevo en 3-5 partidos y el imán sin tirones',
+    features: [], visuals: [],
+    fixes: ['Con el imán, cada orbe y cada moneda creaba su texto, su anillo y su aviso: ahora un solo «+N» cada cuarto de segundo.', 'Las monedas del jefe de Año Nuevo se perdían si terminabas la partida al vencerlo: van directas.'],
+    balance: ['(autor) Partido de Año Nuevo: 760 monedas como mucho (la infinita daba miles) y 450-600 en una victoria normal (antes unas 120): ganar 360, rival 2, minijefe 20, jefe 40.'],
+  },
+  {
     version: '17.41', date: '2027-01-01', title: '4.01: la transformación de Igno y Volt ya no congela la partida',
     features: [], fixes: ['(pacoolr._) Al transformarse Igno o Volt (100 derribos) la partida se congelaba: `rogueFx` perdía su `this`.', 'La pantalla del código para vincular dice dónde se escribe en Inazuma Rogue (Cuenta → Conectar con InaZurvivors).'],
     visuals: [], balance: [],

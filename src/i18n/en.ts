@@ -5938,6 +5938,8 @@ export const EN: Record<string, string> = {
   "¡Feliz 2027!": "Happy 2027!",
   "Partido especial en la estación de Inazuma: gana Monedas de Año Nuevo y cámbialas por Piedras Alius, Fichas EG, una Moneda de Despertar y tickets para elegir colaboradores. Termina en {x1}.": "Special match at Inazuma station: earn New Year Coins and trade them for Alius Stones, EG Tokens, an Awakening Coin and tickets to pick collab players. Ends in {x1}.",
   "Monedas de Año Nuevo": "New Year Coins",
+  "Cada partido da {n} como mucho.": "Each match gives {n} at most.",
+  "¡Máximo de Monedas de Año Nuevo!": "New Year Coins maxed out!",
   "El evento de Año Nuevo empieza el 31 de diciembre a las 12:00.": "The New Year event starts on 31 December at 12:00.",
   "El Partido de Año Nuevo ha terminado.": "The New Year Match is over.",
   "El evento de Año Nuevo ha terminado.": "The New Year event is over.",

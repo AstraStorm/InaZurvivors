@@ -108,7 +108,7 @@ import { aliusState, aliusStones, aliusTier, aliusTierUp, awardAliusStones, orig
 import { applyCoachPerks, COACH_BY_ID, COACH_PULL_CHANCE, COACHES, coachesOfMachine, rewardCoachesDue, coachRun, PASSIVE_ICON, passiveText as coachPassiveText, type CoachDef } from '../data/coaches';
 import { NAVIDAD_EXCLUSIVE, NAVIDAD_PLAYERS, navidadHidden } from '../systems/navidad';
 import { REYES_COACH, REYES_EXCLUSIVE } from '../systems/reyes';
-import { NEWYEAR, NY_DROPS, NY_ITEM, NY_POOL_SERIES, NY_SHOP, awardNyCoins, inNyPool, nyActive, nyBuy, nyCanBuy, nyCoins, nyLeft, nyLeftMs, nyShopLeftMs, nyShopOpen, nySpendTicket, nyTickets, nyUpcoming, type NyItemId } from '../systems/newYear';
+import { NEWYEAR, NY_DROPS, NY_ITEM, NY_MATCH_MAX, NY_PICK_MAX, NY_POOL_SERIES, NY_SHOP, awardNyCoins, inNyPool, nyActive, nyBuy, nyCanBuy, nyCoins, nyLeft, nyLeftMs, nyShopLeftMs, nyShopOpen, nySpendTicket, nyTickets, nyUpcoming, type NyItemId } from '../systems/newYear';
 import { newyearBuy } from '../online/client';
 import { REYES_GIFT, claimReyesGift, reyesGiftClaimed, reyesGiftMissing, reyesGiftNext, reyesGiftOpen, reyesHidden } from '../systems/reyesGift';
 import { clashWith } from '../systems/identity';
@@ -2624,7 +2624,7 @@ export class App {
         <span>${open ? tr('El partido termina en {x1}', { x1: this.leftText(nyLeftMs(now)) }) : shop ? tr('Partido terminado · la tienda cierra en {x1}', { x1: this.leftText(nyShopLeftMs(now)) }) : tr('Evento terminado · aún te quedan tickets')}</span></div>
         <div class="ny-wallet"><span>${this.nyCoinIcon(26)}<b>${nyCoins(this.save)}</b><small>${tr('Monedas de Año Nuevo')}</small></span><span>${this.nyTicketIcon(22)}<b>${nyTickets(this.save)}</b><small>${tr('Tickets de evento')}</small></span></div>
         <div class="ny-acts"><button class="btn big" id="nyplay"${open ? '' : ' disabled'}>${tr('▶ Partido de Año Nuevo')}</button><button class="btn blue" id="nypool">${tr('Pool de colaboraciones')}</button></div></div>
-      <p class="note ny-how">${tr('Juega en la plaza de la estación de Inazuma: los rivales sueltan Monedas de Año Nuevo (cada minijefe {m} y el jefe {b}) y ganar suma {w}. Solo sirven en esta tienda, que sigue abierta un día más que el partido.', { m: NY_DROPS.miniboss, b: NY_DROPS.boss, w: NY_DROPS.win })}</p>
+      <p class="note ny-how">${tr('Juega en la plaza de la estación de Inazuma: los rivales sueltan Monedas de Año Nuevo (cada minijefe {m} y el jefe {b}) y ganar suma {w}. Solo sirven en esta tienda, que sigue abierta un día más que el partido.', { m: NY_DROPS.miniboss, b: NY_DROPS.boss, w: NY_DROPS.win })} ${tr('Cada partido da {n} como mucho.', { n: NY_MATCH_MAX })}</p>
       ${shop ? `<div class="ny-shop">${items}</div><h3 class="ny-sub">${tr('Banners y marcos de festividades')}</h3><div class="ny-shop ny-pns">${pns}</div>` : ''}</div>`, 'ny-mode');
     this.on('[data-back]', 'click', () => this.mainMenu());
     document.getElementById('nyplay')?.addEventListener('click', () => this.nyPlay());
@@ -9901,7 +9901,7 @@ export class App {
       // 2.1: the season pass's Llave dorada (×2 in co-op), only while a season is open and the key isn't owned
       goldKey: training ? undefined : { chance: goldKeyChance(this.save, serverNow(), !!coop), texture: this.m.pase?.dorada ?? null },
       sector: this.runSector, // 2.2
-      newYear: this.nyMatch ? { ...NY_DROPS, coin: 'art/anonuevo/moneda-s.png' } : undefined, // 3.3
+      newYear: this.nyMatch ? { ...NY_DROPS, max: NY_PICK_MAX, coin: 'art/anonuevo/moneda-s.png' } : undefined, // 3.3
       // 2.02: recorded for the author (Ajustes > «Compartir mis partidas»); the upload happens in results()
       rogue: this.rogueMatch ? rogueArena(this.rogueMatch.n, this.rogueMatch.help) : undefined,
       record: !training && !coop && !this.rogueMatch && this.save.settings.shareReplays !== false && onlineConfigured() && signedIn() ? { kit: kitKey || null, version: PUBLIC_VERSION } : undefined,

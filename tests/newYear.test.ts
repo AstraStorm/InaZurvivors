@@ -1,6 +1,6 @@
 /** 3.3 evento de Año Nuevo (systems/newYear.ts): fechas, monedas del partido, la tienda con sus existencias, los tickets y la Pool */
 import { describe, expect, it } from 'vitest';
-import { NEWYEAR, NY_DROPS, NY_FESTIVIDADES, NY_SHOP, awardNyCoins, inNyPool, nyActive, nyBuy, nyCanBuy, nyCoins, nyLeft, nyShopOpen, nySpendTicket, nyState, nyTickets, sanitizeNy } from '../src/systems/newYear';
+import { NEWYEAR, NY_MATCH_MAX, NY_PICK_MAX, NY_DROPS, NY_FESTIVIDADES, NY_SHOP, awardNyCoins, inNyPool, nyActive, nyBuy, nyCanBuy, nyCoins, nyLeft, nyShopOpen, nySpendTicket, nyState, nyTickets, sanitizeNy } from '../src/systems/newYear';
 import { hasPennant } from '../src/systems/pennants';
 import { newSave, validate } from '../src/systems/save';
 
@@ -21,6 +21,17 @@ describe('evento de Año Nuevo', () => {
     expect(awardNyCoins(s, 3, false, OPEN)).toBe(3);
     expect(awardNyCoins(s, 9, true, SHOP_ONLY)).toBe(0);
     expect(nyCoins(s)).toBe(10 + NY_DROPS.win);
+  });
+  it('(autor) la tienda entera sale en 3-5 partidos ganados, por mucho que se alargue la supervivencia infinita', () => {
+    const all = NY_SHOP.reduce((a, it) => a + it.price * it.stock, 0), s = newSave([], null);
+    expect(awardNyCoins(s, 99999, true, OPEN)).toBe(NY_MATCH_MAX);
+    expect(Math.ceil(all / NY_MATCH_MAX)).toBe(3);
+    // un partido normal: 600 derribos con un equipo flojo, 1.800 con uno fuerte, dos minijefes y el jefe
+    for (const kills of [600, 1800]) {
+      const picked = kills * NY_DROPS.killChance * NY_DROPS.kill + 2 * NY_DROPS.miniboss + NY_DROPS.boss;
+      const each = Math.min(NY_PICK_MAX, picked) + NY_DROPS.win;
+      expect(Math.ceil(all / each)).toBeGreaterThanOrEqual(3); expect(Math.ceil(all / each)).toBeLessThanOrEqual(5);
+    }
   });
   it('la tienda cobra, da lo comprado y respeta las existencias por cuenta', () => {
     const s = rich(), coins0 = s.coins;

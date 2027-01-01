@@ -244,7 +244,7 @@ export interface ArenaInit {
   /** 3.0: the Piedra Alius passives of this run (systems/alius.ts aliusRun; game/aliusEngine.ts) */
   alius?: AliusRunCfg;
   /** 3.3: el Partido de Año Nuevo (systems/newYear.ts NY_DROPS): sus monedas y los fuegos artificiales */
-  newYear?: { killChance: number; kill: number; miniboss: number; boss: number; coin: string };
+  newYear?: { killChance: number; kill: number; miniboss: number; boss: number; coin: string; /** lo máximo que se recoge en un partido */ max: number };
 }
 
 /** v1.6: what the training field puts on the pitch: each footballer's active techniques with their levels, and combos */
@@ -386,6 +386,8 @@ export class ArenaScene extends Phaser.Scene {
   private bonusCoins = 0;
   /** 3.3: Monedas de Año Nuevo recogidas, y el próximo cohete del cielo */
   private nyCoins = 0;
+  /** lo recogido que aún no se ha enseñado: un solo «+N» cada cuarto de segundo (con el imán llegan cientos a la vez) */
+  private popXp = 0; private popNy = 0; private nextPop = 0;
   private nextFirework = 0;
   private lastUpgrade: HudState['upgraded'] = null;
   private techUses: Record<string, number> = {};
@@ -498,7 +500,7 @@ export class ArenaScene extends Phaser.Scene {
     this.bossSpawned = false; this.bossWarned = false; this.ended = false; this.nextCheckpoint = 10; this.rerolls = 2 + data.perks.extraRerolls; this.levelingUp = false;
     this.formation = data.formation; this.formationChangedAt = -10; this.hurtAt = -10; this.healAt = -10; this.regenShown = 0; this.regenAt = 0; this.heading = 0; this.capVx = 0; this.capVy = 0; this.invulnUntil = 0; this.hitsTaken = {}; this.lastHit = null; this.reviveCharges = 0; this.hitSrc = { by: '', attack: '' };
     this.rng = new Phaser.Math.RandomDataGenerator([String(data.seed ?? Date.now())]);
-    this.mods = baseMods(); this.taken = {}; this.buffs = new Map(); this.bonusCoins = 0; this.nyCoins = 0; this.nextFirework = 2; this.lastUpgrade = null; this.techUses = {}; this.auraTechUses = 0; this.auraCombos = 0; this.guardBlocks = 0;
+    this.mods = baseMods(); this.taken = {}; this.buffs = new Map(); this.bonusCoins = 0; this.nyCoins = 0; this.popXp = 0; this.popNy = 0; this.nextPop = 0; this.nextFirework = 2; this.lastUpgrade = null; this.techUses = {}; this.auraTechUses = 0; this.auraCombos = 0; this.guardBlocks = 0;
     this.padHeld = {}; this.xpCombo = 0; this.xpComboUntil = 0; this.techById = {};
     this.rank = rankDef(data.rank); this.shots = []; this.hazards = []; this.nextHazardAt = 20; this.wavePhase = ''; this.stretchAnnounced = false; this.combos = new Map(); this.slowmoUntil = 0; this.hitstopUntil = 0; this.nextHitstop = 0; this.recentKills = []; this.nextSweepCheer = 0; this.endless = null; this.secondWindUsed = false; this.altarsDone = 0; this.damageDealt = 0; this.rgDmg = []; this.rgWon = false; this.dismissed = new Set();
     this.rec = null; this.ultLog = new Map(); this.ultWin = null; this.goldChance = data.goldKey?.chance ?? 0;
@@ -4231,7 +4233,9 @@ export class ArenaScene extends Phaser.Scene {
     const away = Math.sign(e.knockX || (x - this.members[0].f.x)) || 1;
     if (e.kind === 'boss') this.tweens.add({ targets: sp, x: sp.x + away * 60, y: sp.y - 46, angle: away * 520, alpha: 0, duration: 1100, ease: 'Cubic.easeOut', onComplete: () => sp.destroy() });
     else this.tweens.add({ targets: sp, x: sp.x + away * 14, y: sp.y - 10, angle: away * 70, alpha: 0, duration: 240, ease: 'Quad.easeOut', onComplete: () => sp.destroy() });
-    if (this.cfg.newYear) this.dropNyCoin(x, y, e.kind === 'boss' ? this.cfg.newYear.boss : e.kind === 'miniboss' ? this.cfg.newYear.miniboss
+    // las del jefe van directas: quien termina la partida en ese momento no llegaba a recogerlas
+    if (this.cfg.newYear && e.kind === 'boss') this.gainNy(this.cfg.newYear.boss);
+    else if (this.cfg.newYear) this.dropNyCoin(x, y, e.kind === 'miniboss' ? this.cfg.newYear.miniboss
       : this.rng.frac() < this.cfg.newYear.killChance * (e.variant === 'elite' ? 3 : 1) ? this.cfg.newYear.kill : 0);
     if (e.kind === 'miniboss') {
       this.minibossesKilled++;
@@ -4278,9 +4282,28 @@ export class ArenaScene extends Phaser.Scene {
 
   /** 3.3: una Moneda de Año Nuevo en el suelo (las de minijefe y jefe valen varias y salen más grandes) */
   private dropNyCoin(x: number, y: number, value: number) {
-    if (value <= 0) return;
+    if (value <= 0 || this.nyCoins >= this.cfg.newYear!.max) return;
     const img = this.add.image(x - 8, y + 2, 'ny:coin').setDepth(y - 1).setScale(value > 1 ? 1.4 : 1);
     this.pickups.push({ id: this.nextPickupId++, img, kind: 'item', value, drop: NY_COIN_DROP, pulled: false, x: x - 8, y: y + 2, speed: 0, born: this.runTime });
+  }
+
+  /** suma Monedas de Año Nuevo hasta el máximo del partido (systems/newYear.ts NY_PICK_MAX) */
+  private gainNy(v: number) {
+    const max = this.cfg.newYear?.max ?? 0, got = Math.min(v, max - this.nyCoins);
+    if (got <= 0) return;
+    this.nyCoins += got; this.popNy += got;
+    if (this.nyCoins >= max) this.banner(tr('¡Máximo de Monedas de Año Nuevo!'), '#ffd23f');
+  }
+  /** lo recogido desde la última vez, en un solo texto y un solo anillo */
+  private flushPops() {
+    if ((!this.popXp && !this.popNy) || this.runTime < this.nextPop) return;
+    const c = this.members[0].f, xp = this.popXp, big = xp >= 20;
+    this.nextPop = this.runTime + 0.25; this.popXp = 0;
+    if (xp) {
+      this.fx.ring(c.x, c.y - 10, big ? 26 : 16, big ? 0xffc83a : 0x4fb3ff, 240, 2);
+      this.fx.label(c.x, c.y - 26, `+${xp} EXP`, big ? '#ffe24a' : '#8fd8ff');
+    }
+    if (this.popNy) { this.fx.label(c.x, c.y - 38, `+${this.popNy} 🎆`, '#ffd23f'); this.popNy = 0; }
   }
 
   /** 3.3: cohetes en el cielo de la plaza mientras dura el Partido de Año Nuevo */
@@ -4304,13 +4327,11 @@ export class ArenaScene extends Phaser.Scene {
       this.xpComboUntil = this.runTime + 0.7;
       this.gainXp(p.value);
       sfx('pickup', 1 + Math.min(this.xpCombo, 16) * 0.05);
-      if (p.value >= 5) {
-        this.fx.ring(c.x, c.y - 10, p.value >= 20 ? 26 : 16, p.value >= 20 ? 0xffc83a : 0x4fb3ff, 240, 2);
-        this.fx.label(c.x, c.y - 26, `+${p.value} EXP`, p.value >= 20 ? '#ffe24a' : '#8fd8ff');
-      }
+      if (p.value >= 5) this.popXp += p.value; // flushPops
       return;
     }
     const d = p.drop!;
+    if (d.id === 'anonuevo' && this.nyCoins) { this.gainNy(p.value); sfx('buy', 1.25); return; } // la primera pasa por el aviso de objeto nuevo
     // IDEA-C16CF5D6: the power-up says what it really gives with the upgrades bought
     const boost = d.id === 'dano' ? Math.round((this.cfg.perks.damageBuff ?? 0.5) * 100) : d.id === 'recarga' ? Math.round((this.cfg.perks.cooldownBuff ?? 0.4) * 100) : 0;
     const label = this.boostLabel(d.id) ?? d.label;
@@ -4331,8 +4352,7 @@ export class ArenaScene extends Phaser.Scene {
       this.banner(tr('¡IMÁN!'), '#ff6a6a');
       sfx('magnet');
     } else if (d.id === 'anonuevo') {
-      this.nyCoins += p.value;
-      this.fx.label(c.x, c.y - 34, `+${p.value} 🎆`, '#ffd23f');
+      this.gainNy(p.value);
       sfx('buy', 1.25);
     } else if (d.id === 'bolsa') {
       this.bonusCoins += BAG_COINS;
@@ -4402,6 +4422,7 @@ export class ArenaScene extends Phaser.Scene {
       p.img.setDepth(p.y - 1);
     }
     this.pickups = this.pickups.filter((p) => p.value >= 0);
+    this.flushPops();
   }
 
   /** First boss: choose to finish or keep surviving. Later bosses (endless) pay a reward and the run goes on. */

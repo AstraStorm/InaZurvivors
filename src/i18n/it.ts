@@ -5939,6 +5939,8 @@ export const IT: Record<string, string> = {
   "¡Feliz 2027!": "Buon 2027!",
   "Partido especial en la estación de Inazuma: gana Monedas de Año Nuevo y cámbialas por Piedras Alius, Fichas EG, una Moneda de Despertar y tickets para elegir colaboradores. Termina en {x1}.": "Partita speciale alla stazione di Inazuma: guadagna Monete di Capodanno e scambiale con Pietre Alius, Gettoni EG, una Moneta del Risveglio e ticket per scegliere calciatori delle collaborazioni. Termina tra {x1}.",
   "Monedas de Año Nuevo": "Monete di Capodanno",
+  "Cada partido da {n} como mucho.": "Ogni partita ne dà al massimo {n}.",
+  "¡Máximo de Monedas de Año Nuevo!": "Massimo di Monete di Capodanno!",
   "El evento de Año Nuevo empieza el 31 de diciembre a las 12:00.": "L'evento di Capodanno inizia il 31 dicembre alle 12:00.",
   "El Partido de Año Nuevo ha terminado.": "La partita di Capodanno è finita.",
   "El evento de Año Nuevo ha terminado.": "L'evento di Capodanno è finito.",
