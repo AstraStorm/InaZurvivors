@@ -157,7 +157,7 @@ import { LOW_FX } from '../systems/perf';
 import { openRogue, type RogueMatchEnd } from './rogue/screens';
 import { rogueArena, rogueMap } from './rogue/setup';
 import { ROGUE_RANK } from '../data/rogue';
-import { IZ_LOGO_HTML, ROGUE_BY_ID, ROGUE_EVENT, ROGUE_INFECTED, ROGUE_SURVIVORS, rogueVisible } from '../data/rogue';
+import { IZ_LOGO_HTML, ROGUE_BY_ID, ROGUE_CODE, ROGUE_EVENT, ROGUE_INFECTED, ROGUE_SURVIVORS, rogueVisible } from '../data/rogue';
 import { canAfford, nextMatch, rogueOf, rogueRecovered } from '../systems/rogue';
 import { winterOn } from '../systems/winter';
 import { fireworksOn, menuFireworks } from './fireworks';
@@ -854,7 +854,7 @@ export class App {
         status = r.status; reward = r.reward ?? undefined;
         if (status === 'ok' && reward) applyReward(this.save, code, reward, this.byId, serverNow());
         if (status === 'used' && !hasRedeemed(this.save, code)) (this.save.redeemedCodes ??= []).push(code);
-      } else ({ status, reward } = redeemLocal(this.save, code, this.m.roster));
+      } else ({ status, reward } = redeemLocal(this.save, code, this.m.roster, Math.random, serverNow()));
     } catch { status = 'error'; }
     this.thanks300Busy = false;
     if (status === 'used') { this.persist(); this.toast(tr('Ya has recogido este regalo.')); if (this.screenKey === 'menu-mode') this.mainMenu(); return; }
@@ -946,7 +946,7 @@ export class App {
   }
 
   /** Fix 1.12: promotional codes. Online the server decides (once per account); guests redeem on this device. */
-  codesModal() {
+  codesModal(prefill = '', back: () => void = () => this.mainMenu()) {
     document.querySelector('.codes-modal')?.remove();
     const box = document.createElement('div');
     box.className = 'tut-modal codes-modal';
@@ -960,7 +960,8 @@ export class App {
     document.body.appendChild(box);
     const input = box.querySelector('#code-in') as HTMLInputElement, msg = box.querySelector('#code-msg') as HTMLElement, go = box.querySelector('#code-go') as HTMLButtonElement;
     const say = (text: string, ok = false) => { msg.textContent = text; msg.className = `code-msg ${ok ? 'ok' : 'bad'}`; };
-    box.querySelector('#code-close')!.addEventListener('click', () => { box.remove(); this.mainMenu(); });
+    box.querySelector('#code-close')!.addEventListener('click', () => { box.remove(); back(); });
+    input.value = prefill;
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go.click(); });
     input.focus();
     go.addEventListener('click', async () => {
@@ -975,7 +976,7 @@ export class App {
           status = r.status; reward = r.reward ?? undefined;
           if (status === 'ok' && reward) applyReward(this.save, code, reward, this.byId, serverNow());
           if (status === 'used' && !hasRedeemed(this.save, code)) (this.save.redeemedCodes ??= []).push(code);
-        } else ({ status, reward } = redeemLocal(this.save, code, this.m.roster));
+        } else ({ status, reward } = redeemLocal(this.save, code, this.m.roster, Math.random, serverNow()));
       } catch { status = 'error'; }
       go.disabled = false;
       if (status === 'invalid') { sfx('error'); return say(tr('Ese código no existe.')); }
@@ -993,10 +994,16 @@ export class App {
       if (got.length) {
         box.remove();
         await this.capsuleShow(got.map((p) => { const o = this.save.owned[String(p.id)]; return { player: p, isNew: o?.copies === 1, stars: o?.stars ?? 0, refund: 0 }; }), code === 'ASTRA17' ? tr('¡Regalo de bienvenida ASTRA17!') : tr('Código {code}', { code }));
-        this.toast(tr('+{tokens} fichas · +{coins} monedas{x1}', { tokens: reward.tokens, coins: reward.coins, x1: gifts.length ? tr(' · banner y marco en tu Perfil') : '' }), 3500);
-        this.mainMenu();
+        if (reward.tokens || reward.coins || gifts.length) this.toast(tr('+{tokens} fichas · +{coins} monedas{x1}', { tokens: reward.tokens, coins: reward.coins, x1: gifts.length ? tr(' · banner y marco en tu Perfil') : '' }), 3500);
+        back();
       }
     });
+  }
+  /** (autor: «que en la máquina salga el código para que se pueda canjear») */
+  private rogueCodeBox() {
+    if (+serverNow() >= Date.parse(ROGUE_CODE.until)) return '';
+    const used = hasRedeemed(this.save, ROGUE_CODE.code);
+    return `<div class="iz-rcode${used ? ' used' : ''}"><div><small>${tr('CÓDIGO DE REGALO')}</small><b>${ROGUE_CODE.code}</b><span>${tr('Igno y Volt, uno de cada, una vez por cuenta')}</span></div>${used ? `<em>✓ ${tr('Canjeado')}</em>` : `<button class="btn" id="rgcode">${tr('Canjear')}</button>`}</div>`;
   }
 
   /** The reserved global name is the profile name on every device. */
@@ -3428,6 +3435,7 @@ export class App {
       rosterName: (id) => this.byId.get(id)?.name ?? '',
       itemIcon: (code, scale) => this.icon(code, scale),
       toast: (msg) => this.toast(msg),
+      gacha: () => { this.gachaBanner = 'rogue'; this.gacha(); },
       give: (id) => { const p = this.byId.get(id); if (p) addCopy(this.save, { id, rarity: p.rarity }); },
       prize: (p) => {
         const s = this.save;
@@ -8643,6 +8651,8 @@ export class App {
 
   private gachaBanner: BannerId = 'evento'; // the special banner opens first
   private gachaTeam = '';
+  /** la máquina de Igno y Volt: se abre al terminar la historia del evento */
+  private rogueGacha() { return this.rogueShown && !!this.save.rogue?.done; }
   private whereQ = '';
   private tabScroll = 0;
   /** 1.88: a pull is only in progress while its knob turns or its capsule is on screen; a lost one frees the machine */
@@ -8656,6 +8666,8 @@ export class App {
     if (this.gachaBanner === 'comunidad' && !cmOpen) this.gachaBanner = 'ff'; // the Banner de la comunidad, its week
     const vrIsOpen = vrOpen(serverNow());
     if (this.gachaBanner === 'vr' && !vrIsOpen) this.gachaBanner = 'ff'; // 3.4: Victory Road, from the 22nd at 12:00
+    const rgOpen = this.rogueGacha();
+    if (this.gachaBanner === 'rogue' && !rgOpen) this.gachaBanner = 'ff'; // Inazuma Rogue: al terminar su historia
     const banner = BANNERS[this.gachaBanner];
     const collab = banner.id === 'bluelock' || banner.id === 'sendokai' || banner.id === 'gta' ? banner.id : null;
     const ev = banner.id === 'evento' || !!collab, wallet = ev ? this.save.eventTokens ?? 0 : this.save.tokens, unit = ev ? tr('fichas de evento') : 'fichas';
@@ -8667,7 +8679,7 @@ export class App {
     const each = perPlayerOdds(pool, banner.id, hot);
     const price = bannerPrice(pool, banner.id); // Fix 1.31: by how many Míticos the machine holds
     const PULL_COST = price.cost, MULTI_COST = price.multiCost, HUNDRED_COST = MULTI_COST * 10; // 2.01: ×100 = ten ×10
-    const isOpen = (b: BannerId) => (b !== 'evento' || thanksOpen) && (b !== 'bluelock' || blOpen) && (b !== 'sendokai' || sdOpen) && (b !== 'gta' || gtOpen) && (b !== 'comunidad' || cmOpen) && (b !== 'vr' || vrIsOpen);
+    const isOpen = (b: BannerId) => (b !== 'evento' || thanksOpen) && (b !== 'bluelock' || blOpen) && (b !== 'sendokai' || sdOpen) && (b !== 'gta' || gtOpen) && (b !== 'comunidad' || cmOpen) && (b !== 'vr' || vrIsOpen) && (b !== 'rogue' || rgOpen);
     const tabs = BANNER_ORDER.filter(isOpen).map((b) => {
       const bp = bannerPool(this.m.roster, b, this.gachaTeam);
       const pr = b === 'equipo' ? { cost: BANNERS.equipo.cost } : bannerPrice(bp, b);
@@ -8678,7 +8690,7 @@ export class App {
     }).join('');
     const teamSel = banner.id === 'equipo' ? `<label class="team-sel">${tr('Equipo:')} <select id="gteam">${teams.map((t) => `<option value="${esc(t.team)}" ${t.team === this.gachaTeam ? 'selected' : ''}>${esc(teamLabel(t.team))} (${t.size})</option>`).join('')}</select></label>` : '';
     // the special banner shows all its stars
-    const featList = banner.id === 'comunidad' ? pool.slice(0, COMMUNITY_BANNER.players.length) : featured(pool, ev ? pool.filter((p) => p.exclusive).length : 5); // the 10 voted, by votes
+    const featList = banner.id === 'comunidad' ? pool.slice(0, COMMUNITY_BANNER.players.length) : featured(pool, ev || banner.id === 'rogue' ? pool.filter((p) => p.exclusive).length : 5); // the 10 voted, by votes
     if (collab === 'sendokai') featList.sort((a, b) => Number(b.id === SENDOKAI_EVENT.star) - Number(a.id === SENDOKAI_EVENT.star)); // 2.9: Zak first, the main one
     const feat = featList.map((p) => { const main = collab === 'sendokai' && p.id === SENDOKAI_EVENT.star;
       return `<span class="feat r-${p.rarity}${main ? ' sd-main' : ''}" style="--rc:${RARITY_COLOR[p.rarity]}${collab === 'sendokai' ? `;--aura:${SENDOKAI_EVENT.aura[p.id] ?? '#ffb02e'}` : ''}" title="${esc(p.name)}">${this.mug(p.id, collab === 'sendokai' ? 96 : 48)}<small>${esc(p.name)}</small></span>`; }).join('');
@@ -8707,7 +8719,7 @@ export class App {
         <span class="bt-tx"><b>Victory Road</b><small>${esc(this.m.vrTeaser.filter((p) => p.rarity === 'leyenda').map((p) => p.nickname).join(', '))}…</small></span><em class="bt-price">${uiIcon('lock')}</em></button>` : ''}</div>
       <div class="banner-head bh4${collab ? ' bh-bl' : ''}${collab === 'sendokai' ? ' bh-sd' : ''}" style="--bc:${banner.color}"><div class="bh-tx"><small>${collab ? tr('COLABORACIÓN') : tr('MÁQUINA')}</small>${collab ? this.collabLogo(collab) : `<b>${esc(banner.label)}</b>`}<span>${tr('{tagline} · {poolLength} futbolistas', { tagline: esc(banner.tagline), poolLength: pool.length })}</span> ${teamSel}
           <div class="bh-chips"><span>${uiIcon('capsule')}×1 · <b>${PULL_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×10 · <b>${MULTI_COST}</b>${ev ? tr(' de evento') : ''}</span><span>${uiIcon('capsule')}×100 · <b>${HUNDRED_COST}</b>${ev ? tr(' de evento') : ''}</span>${ev ? `<span>${tr('Termina en')} <b>${this.leftText(banner.id === 'bluelock' ? bluelockLeftMs(serverNow()) : banner.id === 'sendokai' ? sendokaiLeftMs(serverNow()) : banner.id === 'gta' ? gtaLeftMs(serverNow()) : thanksLeftMs(serverNow()))}</b></span>` : ''}<span class="ok">${tr('×10: Épico o mejor asegurado')}</span>${hot ? `<span class="hot">${tr('★ Destacada hoy: Épico ×{x1} · Legendario, Mítico y Leyenda ×{x2}', { x1: String(FEATURED_BOOST.epico).replace('.', ','), x2: String(FEATURED_BOOST.legendario).replace('.', ',') })}</span>` : ''}</div>
-          ${freeBtn ? `<div class="g300-row">${freeBtn}</div>` : ''}<details class="rk-how"><summary>${tr('{x1}Precio y reglas', { x1: uiIcon('help') })}</summary><div>${ev ? tr('Los futbolistas especiales solo salen aquí, con {x1} Comunes, Raros y Épicos de relleno. Se paga con fichas de evento: cada partida en Rango S o X te da tantas como fichas normales mientras dura el evento.', { x1: pool.filter((p) => !p.exclusive).length }) : banner.id === 'equipo' ? tr('Solo futbolistas del equipo elegido; las rarezas altas tienen un tope por jugador.') : tr('Cada futbolista sale en una sola máquina: la de la primera saga en la que aparece. Precio según sus Míticos ({mythics}): sin estrellas 5 · sin Míticos 10 · de 1 a 5 Míticos 15 · 6 o más 20.', { mythics: price.mythics })}</div></details>${banner.id === 'bluelock' ? this.blRewards() : banner.id === 'sendokai' ? this.sdRewards() : banner.id === 'gta' ? this.gtaRewards() : banner.id === 'comunidad' ? this.communityNote() : ''}</div>
+          ${banner.id === 'rogue' ? this.rogueCodeBox() : ''}${freeBtn ? `<div class="g300-row">${freeBtn}</div>` : ''}<details class="rk-how"><summary>${tr('{x1}Precio y reglas', { x1: uiIcon('help') })}</summary><div>${ev ? tr('Los futbolistas especiales solo salen aquí, con {x1} Comunes, Raros y Épicos de relleno. Se paga con fichas de evento: cada partida en Rango S o X te da tantas como fichas normales mientras dura el evento.', { x1: pool.filter((p) => !p.exclusive).length }) : banner.id === 'equipo' ? tr('Solo futbolistas del equipo elegido; las rarezas altas tienen un tope por jugador.') : tr('Cada futbolista sale en una sola máquina: la de la primera saga en la que aparece. Precio según sus Míticos ({mythics}): sin estrellas 5 · sin Míticos 10 · de 1 a 5 Míticos 15 · 6 o más 20.', { mythics: price.mythics })}</div></details>${banner.id === 'bluelock' ? this.blRewards() : banner.id === 'sendokai' ? this.sdRewards() : banner.id === 'gta' ? this.gtaRewards() : banner.id === 'comunidad' ? this.communityNote() : ''}</div>
         <div class="feat-row"><small>${tr('DESTACADOS')}</small><div>${feat}</div></div>${this.machineCoaches(banner.id)}</div>
       <div class="ie3-machine">${has ? `<div class="ds-top"><img id="globe" src="${this.cap('globe0')}" alt=""></div>
         <div class="ds-bottom" style="background-image:url(${this.cap('panel_bottom')})">
@@ -8752,6 +8764,7 @@ export class App {
       pick(b);
       this.root.querySelector('.banner-head, .bnh-step')?.scrollIntoView({ block: 'start' });
     });
+    this.onTap('#rgcode', () => { if (!this.pullBusy()) this.codesModal(ROGUE_CODE.code, () => this.gacha()); });
     this.onTap('#thanksev', () => pick('evento'));
     this.onTap('#blev', () => pick('bluelock'));
     this.onTap('#sdev', () => pick('sendokai'));
@@ -8816,6 +8829,7 @@ export class App {
           w.pass ? tr('Sale en el pase de temporada.') : '',
           w.road ? tr('Es el premio de Road to Fútbol Frontier: completa Máxima 3 veces.') : '',
           w.altar ? tr('Se desbloquea en el Altar Alius.') : '',
+          w.rogue ? tr('Su máquina se abre al terminar la historia de Inazuma Rogue.') : '',
           w.kings ? tr('Se consigue con el Regalo de Reyes.') : '',
           w.shop ? tr('Puede aparecer en la Tienda por {x1} monedas.', { x1: w.shop.toLocaleString(locale()) }) : '',
         ].filter(Boolean);

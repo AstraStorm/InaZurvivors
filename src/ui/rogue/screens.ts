@@ -41,6 +41,8 @@ export interface RogueHost {
   rosterName(id: number): string;
   itemIcon(code: number, scale: number): string;
   toast(msg: string): void;
+  /** cierra el evento y abre la máquina de Igno y Volt */
+  gacha(): void;
   /** entrega un personaje a la colección (una copia) */
   give(id: number): void;
   /** lanza la partida n con ese equipo (capitán primero); `end` vuelve al evento */
@@ -187,6 +189,7 @@ class RogueEvent {
         ${tile('survivors', '🔥', 'Grupo', '5 expedientes')}
         ${tile('contain', '⛓', 'Contención', `${rec}/5 a salvo`)}
         ${tile('supplies', '📦', 'Cajas', `${(r.boxes ?? []).length}/5 premios`)}
+        ${tile('gacha', '🎰', 'Máquina', r.done ? 'Igno y Volt' : 'Acaba la historia', !!r.done)}
         ${tile('info', '📻', 'Radio', 'El evento')}
         ${this.h.link ? tile('link', '🔗', 'Vincular', 'Otro premio') : ''}
       </nav>`);
@@ -198,7 +201,7 @@ class RogueEvent {
         this.h.toast('Historia reiniciada: empieza el prólogo');
         void this.continueStory();
       },
-      '[data-exit]': () => this.exit(), '[data-story]': () => void this.continueStory(), '[data-chapters]': () => this.chapters(), '[data-shop]': () => this.shop(),
+      '[data-exit]': () => this.exit(), '[data-gacha]': () => { if (r.done) { this.close(); this.h.gacha(); } else this.h.toast('La máquina de Igno y Volt se abre al terminar la historia'); }, '[data-story]': () => void this.continueStory(), '[data-chapters]': () => this.chapters(), '[data-shop]': () => this.shop(),
       '[data-team]': () => this.teamScreen(), '[data-survivors]': () => this.survivors(), '[data-contain]': () => this.containment(), '[data-supplies]': () => this.supplies(), '[data-info]': () => this.info(), '[data-link]': () => void this.linkScreen(),
     });
   }

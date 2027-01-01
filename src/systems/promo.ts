@@ -14,6 +14,7 @@ import { aliusState } from './aliusSave';
 import type { SaveData } from './save';
 import { THANKS300 } from './thanks300';
 import { tr } from '../i18n/i18n';
+import { ROGUE_CODE, ROGUE_GUESTS } from '../data/rogue';
 import { NAVIDAD_EXCLUSIVE } from './navidad';
 import { REYES_EXCLUSIVE } from './reyes';
 import { giveTickets } from './skins';
@@ -25,7 +26,7 @@ export interface CodeReward { tokens: number; coins: number; player: number | nu
   /** 3.41: the Inaz-Lotería ticket, its number picked by the server (LOTERIA) */ lotteryTicket?: number;
   /** 3.42: free ×10 of the Victory Road machine (GRACIAS300) */ vrMultis?: number;
   /** 3.9: Tickets de skin (SKIN3.9) */ skinTickets?: number }
-export type RedeemStatus = 'ok' | 'used' | 'invalid' | 'error';
+export type RedeemStatus = 'ok' | 'used' | 'invalid' | 'closed' | 'error';
 
 /** 1.81: INA483's guaranteed footballer (the server migration 20261106000200_ina483.sql uses the same odds) */
 export const INA483_ODDS: Partial<Record<Rarity, number>> = { legendario: 80, mitico: 17, leyenda: 3 };
@@ -42,7 +43,7 @@ export function creatorGiftINA483(s: SaveData): boolean {
 /** Codes a guest can redeem without a connection (the same reward the server gives). */
 export const LOCAL_CODES: Record<string, { tokens: number; coins: number; legendary: boolean; label: string; eventTokens?: number; egTokens?: number;
   /** 1.81: chance of each rarity (percent) for the guaranteed footballer; without it, a Legendario */ odds?: Partial<Record<Rarity, number>>;
-  pennants?: string[]; players?: number[]; goldKey?: boolean; aliusStones?: number; vrMultis?: number; skinTickets?: number }> = {
+  pennants?: string[]; players?: number[]; goldKey?: boolean; aliusStones?: number; vrMultis?: number; skinTickets?: number; /** último momento para canjearlo */ until?: string }> = {
   // (author) 1.75: thanks to the 50+ people playing: a free ×10 of the Banner de agradecimiento and 10.000 coins
   GRACIAS: { tokens: 0, coins: 10000, eventTokens: 150, legendary: false, label: tr('Gracias por jugar: un ×10 gratis del Banner de agradecimiento y 10.000 monedas') },
   // (author) 1.81: 5 ×10 of the Banner de agradecimiento (750 fichas de evento), 20.000 coins, a Legendario or higher
@@ -68,6 +69,8 @@ export const LOCAL_CODES: Record<string, { tokens: number; coins: number; legend
   VICTORY10: { tokens: 1000, coins: 0, vrMultis: 3, legendary: false, label: tr('VICTORY10: 3 ×10 gratis de Victory Road y 1.000 fichas') },
   // (author) 3.9: 10 Tickets de skin, once
   'SKIN3.9': { tokens: 0, coins: 0, skinTickets: 10, legendary: false, label: tr('{n} tickets de skin', { n: 10 }) },
+  // (autor) INAROGUE: Igno y Volt, uno de cada, una vez por cuenta y hasta el final del evento
+  [ROGUE_CODE.code]: { tokens: 0, coins: 0, legendary: false, players: ROGUE_GUESTS.map((c) => c.id), until: ROGUE_CODE.until, label: tr('Igno y Volt, uno de cada, una vez por cuenta') },
 };
 
 /** the footballer a code guarantees: rarity by `odds` (Legendario when absent), never an event-only one */
@@ -105,10 +108,11 @@ export function applyReward(s: SaveData, code: string, r: CodeReward, roster?: M
 }
 
 /** Guest redemption on this device. The Legendario is drawn from the roster with `rng`. */
-export function redeemLocal(s: SaveData, code: string, roster: RosterEntry[], rng: () => number = Math.random): { status: RedeemStatus; reward?: CodeReward } {
+export function redeemLocal(s: SaveData, code: string, roster: RosterEntry[], rng: () => number = Math.random, now: number | Date = Date.now()): { status: RedeemStatus; reward?: CodeReward } {
   const c = normalizeCode(code), def = LOCAL_CODES[c];
   if (!def) return { status: 'invalid' };
   if (hasRedeemed(s, c)) return { status: 'used' };
+  if (def.until && +now >= Date.parse(def.until)) return { status: 'closed' };
   const pool = roster.filter((p) => p.rarity === 'legendario' && p.exclusive !== NAVIDAD_EXCLUSIVE && p.exclusive !== REYES_EXCLUSIVE); // Temporada 2 / Navidad y Reyes: never one of them
   const player = !def.legendary ? null : def.odds ? codePlayer(roster, def.odds, rng) : pool.length ? pool[Math.floor(rng() * pool.length)].id : null;
   const reward: CodeReward = { tokens: def.tokens, coins: def.coins, player, ...(def.eventTokens ? { eventTokens: def.eventTokens } : {}), ...(def.egTokens ? { egTokens: def.egTokens } : {}), ...(def.pennants ? { pennants: def.pennants } : {}),

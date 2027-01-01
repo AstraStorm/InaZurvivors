@@ -54,10 +54,13 @@ export function rarityUp(r: Rarity): Rarity {
   return RARITY_ORDER[RARITY_ORDER.indexOf(r) + 1] ?? r;
 }
 
+/** los del evento Inazuma Rogue no ascienden: con coste 0 se ascendían gratis, y un Superviviente acababa en Zombi */
+const isEventRarity = (r: Rarity) => r === 'superviviente' || r === 'zombi';
+
 export function effectiveRarity(save: SaveData, p: Pick<RosterEntry, 'id' | 'rarity'>): Rarity {
   // an ascension is the player's, not the roster's: the rarity it reached survives a later change of the base rarity
   const o = save.owned[String(p.id)];
-  if (!o?.ascMitico) return p.rarity;
+  if (!o?.ascMitico || isEventRarity(p.rarity)) return p.rarity;
   const reached = o.ascRarity ?? 'mitico'; // older saves: only Legendarios ascended, to Mítico
   return RARITY_ORDER.indexOf(reached) >= RARITY_ORDER.indexOf(p.rarity) ? reached : p.rarity;
 }
@@ -67,6 +70,7 @@ export const isHero = (save: SaveData, id: number) => !!save.owned[String(id)]?.
 /** Next ascension step and its cost, or null when the player can't ascend any further (or isn't owned). */
 export function nextStep(save: SaveData, p: Pick<RosterEntry, 'id' | 'rarity'>): { step: AscStep; cost: number } | null {
   if (isAliusId(p.id)) return null; // 3.0: an Alius plays with his original's progress: upgrades go to the original
+  if (isEventRarity(p.rarity)) return null;
   const o = save.owned[String(p.id)];
   if (!o) return null;
   // 1.8: a Leyenda climbs Campeón, Campeón+ and Campeón++ instead of HÉROE

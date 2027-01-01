@@ -19,6 +19,7 @@ export interface Where {
   /** price in the coin shop, where he may show up some day */
   shop: number | null;
   pass: boolean; road: boolean; altar: boolean; kings: boolean;
+  /** su máquina se abre al terminar la historia de Inazuma Rogue */ rogue: boolean;
 }
 
 /** A finder over this roster: the pools are built once, so typing stays quick. */
@@ -52,8 +53,9 @@ export function whereFinder(roster: RosterEntry[], mainTeams: string[], open: (b
       road: p.id === ROAD_PRIZE_ID,
       altar: p.exclusive === ALIUS_EXCLUSIVE,
       kings: reyesGiftOpen(now) && reyesGiftDue(now).includes(p.id),
+      rogue: !open('rogue') && machine('rogue').ids.has(p.id) && p.exclusive === 'rogue',
     };
-    if (p.exclusive && !machines.length && !w.pass && !w.road && !w.altar && !w.kings)
+    if (p.exclusive && !machines.length && !w.pass && !w.road && !w.altar && !w.kings && !w.rogue)
       w.past = BANNER_ORDER.filter((b) => b !== 'equipo' && !open(b) && machine(b).ids.has(p.id));
     return w;
   };

@@ -58,7 +58,7 @@ export interface RogueChar {
   /** id propio de la variante del evento (nunca el del original) y del original del que se clona */
   id: number; base: number; baseName: string;
   name: string; apodo: string;
-  /** invitado: personaje de Inazuma Rogue (Igno, Volt): no salen en el evento (se regalarán con un código, aún por hacer) */
+  /** invitado: personaje de Inazuma Rogue (Igno, Volt): Leyendas; no salen en la historia: uno de cada con el código INAROGUE y su máquina, que se abre al terminarla */
   side: 'superviviente' | 'infectado' | 'invitado';
   /** capítulo en el que aparece (0 = prólogo / introducción) */
   chapter: number;
@@ -198,6 +198,8 @@ export const ROGUE_BY_KEY = new Map(ROGUE_CHARS.map((c) => [c.key, c]));
 export const ROGUE_BY_ID = new Map(ROGUE_CHARS.map((c) => [c.id, c]));
 export const ROGUE_SURVIVORS = ROGUE_CHARS.filter((c) => c.side === 'superviviente');
 export const ROGUE_INFECTED = ROGUE_CHARS.filter((c) => c.side === 'infectado');
+/** (autor) el código que da uno de cada, una vez por cuenta, mientras dura el evento; se enseña en su máquina */
+export const ROGUE_CODE = { code: 'INAROGUE', until: '2027-01-16T00:00:00+01:00' };
 export const ROGUE_GUESTS = ROGUE_CHARS.filter((c) => c.side === 'invitado');
 
 /** secundarios de las cinemáticas: un sprite del juego como sustituto hasta tener los suyos (unit id del manifest o

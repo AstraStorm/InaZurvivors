@@ -15,6 +15,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.38', date: '2027-01-01', title: '4.0: Igno y Volt',
+    features: ['(autor) Igno y Volt son Leyendas: uno de cada con el código INAROGUE (hasta el 16-1) y en su máquina, que se abre al terminar la historia y enseña el código.', 'Tráiler al entrar y menú temático del evento.'],
+    fixes: ['Los Supervivientes e Infectados ascendían gratis, y un Superviviente ascendido pasaba a Zombi.'], visuals: [], balance: [],
+  },
+  {
     version: '17.37', date: '2026-12-31', title: '4.0: pulido del evento Inazuma Rogue',
     features: ['Cajas de capítulo, suministros para la cuenta, modo Pesadilla y ayuda tras las derrotas.', 'Banner y marco del evento.'],
     fixes: ['El precio y el botón de la tienda del evento no se veían.', 'Tras el jefe salía el aviso de supervivencia infinita.', 'En móvil vertical el minimapa tapaba el botón de pausa.', 'Saltar una escena podía tardar o quedarse parado.'],

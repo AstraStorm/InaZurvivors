@@ -84,3 +84,8 @@
 @media (max-width: 560px) { .pc-art .pc-logo { width: 170px; } }
 body.reduced-motion .pc-box, body.reduced-motion .pc-box * { animation: none; } body.reduced-motion .pc-ball { left: 26px; }
 @media (prefers-reduced-motion: reduce) { .pc-box, .pc-box * { animation: none; } .pc-ball { left: 26px; } }
+
+/* (autor) el código INAROGUE en la máquina de Igno y Volt */
+.iz-rcode { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 8px 0 4px; padding: 9px 12px; background: #1a0808d8; border: 2px dashed #ffb04a; }
+.iz-rcode > div { flex: 1 1 180px; min-width: 0; } .iz-rcode small, .iz-rcode b, .iz-rcode span { display: block; } .iz-rcode small { color: #ffb04a; font-size: 8px; } .iz-rcode b { margin: 4px 0; color: #fff; font-size: 18px; letter-spacing: 2px; } .iz-rcode span { color: #ffe0c0; font-size: 9px; line-height: 1.5; }
+.iz-rcode em { color: #8fff8a; font-style: normal; font-size: 10px; } .iz-rcode.used { border-style: solid; border-color: #4a8a4a; }

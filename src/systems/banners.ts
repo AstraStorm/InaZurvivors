@@ -15,11 +15,13 @@ import { REYES_EXCLUSIVE } from './reyes';
 import { COMMUNITY_BANNER } from './supportVote';
 
 // Fix 1.31: one machine per SAGA (author's request), priced by how likely its stars are; the eras stay for missions
-export type BannerId = 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad' | 'ff' | 'alius' | 'ffi' | 'go' | 'chrono' | 'galaxy' | 'ares' | 'orion' | 'vr' | 'fichatron' | 'equipo';
+export type BannerId = 'rogue' | 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad' | 'ff' | 'alius' | 'ffi' | 'go' | 'chrono' | 'galaxy' | 'ares' | 'orion' | 'vr' | 'fichatron' | 'equipo';
 export interface BannerDef { id: BannerId; label: string; tagline: string; cost: number; multiCost: number; color: string }
 
 /** cost/multiCost here are the defaults; the real price of a saga machine comes from bannerPrice() */
 export const BANNERS: Record<BannerId, BannerDef> = {
+  // (autor) se abre al terminar la historia de Inazuma Rogue: Igno y Volt, con fichas normales
+  rogue: { id: 'rogue', label: 'Inazuma Rogue', tagline: tr('Igno y Volt, Leyendas que solo salen aquí'), cost: 15, multiCost: 150, color: '#ff8a5a' },
   // (author) the special banner: every exclusive footballer (data/special_players.json) plus Común/Raro/Épico filler
   // (author) InaZurvivors x BlueLock: Nagi and Isagi, the same Fichas de evento (systems/collabEvent.ts)
   bluelock: { id: 'bluelock', label: tr('InaZurvivors x BlueLock'), tagline: tr('Seishiro Nagi y Yoichi Isagi, solo aquí y por tiempo limitado'), cost: 15, multiCost: 150, color: '#2a5ad8' },
@@ -44,7 +46,7 @@ export const BANNERS: Record<BannerId, BannerDef> = {
   fichatron: { id: 'fichatron', label: tr('Fichatrón'), tagline: tr('Fichajes sueltos de toda la serie'), cost: 5, multiCost: 50, color: '#9aa8c8' },
   equipo: { id: 'equipo', label: tr('Por equipo'), tagline: tr('Elige un equipo: solo sus futbolistas'), cost: 15, multiCost: 150, color: '#7dff9a' },
 };
-export const BANNER_ORDER: BannerId[] = ['vr', 'comunidad', 'gta', 'sendokai', 'bluelock', 'evento', 'ff', 'alius', 'ffi', 'go', 'chrono', 'galaxy', 'ares', 'orion', 'fichatron', 'equipo'];
+export const BANNER_ORDER: BannerId[] = ['rogue', 'vr', 'comunidad', 'gta', 'sendokai', 'bluelock', 'evento', 'ff', 'alius', 'ffi', 'go', 'chrono', 'galaxy', 'ares', 'orion', 'fichatron', 'equipo'];
 
 const GO = new Set(['GO', 'Chrono Stones', 'Galaxy']);
 const VR = new Set(['Ares', 'Orion', 'Victory Road']);
@@ -68,11 +70,11 @@ const SAGA_MACHINE: [string, BannerId][] = [['Fútbol Frontier', 'ff'], ['Invasi
 export const isMixi = (name: string) => /\+| MM$/.test(name);
 
 /** The one saga machine a character comes out of: his earliest story saga; scouts with no story team go to the Fichatrón. */
-export function machineOf(p: Pick<RosterEntry, 'teams' | 'name'> & { era?: RosterEntry['era'] }): Exclude<BannerId, 'equipo' | 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad'> {
+export function machineOf(p: Pick<RosterEntry, 'teams' | 'name'> & { era?: RosterEntry['era'] }): Exclude<BannerId, 'equipo' | 'rogue' | 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad'> {
   if (isMixi(p.name)) return 'chrono';
   const sagas = new Set(p.teams.map(sagaOf));
   const hit = SAGA_MACHINE.find(([s]) => sagas.has(s as never));
-  if (hit) return hit[1] as Exclude<BannerId, 'equipo' | 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad'>;
+  if (hit) return hit[1] as Exclude<BannerId, 'equipo' | 'rogue' | 'evento' | 'bluelock' | 'sendokai' | 'gta' | 'comunidad'>;
   if (p.era === 'go') return 'go';
   if (p.era === 'vr') return 'ares';
   return 'fichatron';
@@ -86,6 +88,8 @@ export const TEAM_MIN_PLAYERS = 8;
  */
 /** Fix 1.53 (author): the premium Chrono Stone machine has its own odds, far fewer Raros */
 const BANNER_WEIGHTS: Partial<Record<BannerId, Record<Rarity, number>>> = {
+  // sus únicas estrellas son dos Leyendas: la parte de Legendario, Mítico y Leyenda que les toca, como los Míticos de las colaboraciones
+  rogue: { comun: 50, raro: 33.1, epico: 15.6, legendario: 0, mitico: 0, leyenda: 1.3, alius: 0, superviviente: 0, zombi: 0 },
   chrono: { comun: 0, raro: 55, epico: 30, legendario: 11, mitico: 4, leyenda: 0, alius: 0, superviviente: 0, zombi: 0 },
 };
 
@@ -124,12 +128,13 @@ export function bluelockFiller(roster: RosterEntry[]): RosterEntry[] {
 export function bannerPool(roster: RosterEntry[], banner: BannerId, team?: string): RosterEntry[] {
   // pre-2.0: «road» exclusives (Jaden Evans) come only from Road to Fútbol Frontier, never from a machine
   // 2.02: «proximamente» footballers can't be got anywhere yet; 2.1: «pase» ones only from the season pass
-  if (banner === 'evento') return roster.filter((p) => (p.exclusive && p.exclusive !== 'road' && p.exclusive !== 'bluelock' && p.exclusive !== 'sendokai' && p.exclusive !== 'proximamente' && p.exclusive !== 'pase' && p.exclusive !== 'vr' && p.exclusive !== 'vinculo' && p.exclusive !== ALIUS_EXCLUSIVE && p.exclusive !== NAVIDAD_EXCLUSIVE && p.exclusive !== REYES_EXCLUSIVE && p.exclusive !== 'gta') || (EVENT_FILLER_IDS.includes(p.id) && EVENT_FILLER.includes(p.rarity)));
+  if (banner === 'evento') return roster.filter((p) => (p.exclusive && p.exclusive !== 'road' && p.exclusive !== 'bluelock' && p.exclusive !== 'sendokai' && p.exclusive !== 'proximamente' && p.exclusive !== 'pase' && p.exclusive !== 'vr' && p.exclusive !== 'vinculo' && p.exclusive !== ALIUS_EXCLUSIVE && p.exclusive !== NAVIDAD_EXCLUSIVE && p.exclusive !== REYES_EXCLUSIVE && p.exclusive !== 'gta' && p.exclusive !== 'rogue') || (EVENT_FILLER_IDS.includes(p.id) && EVENT_FILLER.includes(p.rarity)));
   // (author) InaZurvivors x BlueLock: its two footballers and the morralla
   if (banner === 'bluelock') return [...roster.filter((p) => p.exclusive === 'bluelock'), ...bluelockFiller(roster)];
   // 2.9: InaZurvivors x Desafío Sendokai, the same way
   if (banner === 'sendokai') return [...roster.filter((p) => p.exclusive === 'sendokai'), ...bluelockFiller(roster)];
   if (banner === 'gta') return [...roster.filter((p) => p.exclusive === 'gta'), ...bluelockFiller(roster)];
+  if (banner === 'rogue') return [...roster.filter((p) => p.exclusive === 'rogue' && p.rarity === 'leyenda'), ...bluelockFiller(roster)];
   // the 10 most voted (any machine, event ones included) and the same filler as the collabs
   if (banner === 'comunidad') { const voted = COMMUNITY_BANNER.players.map((id) => roster.find((p) => p.id === id)).filter((p): p is RosterEntry => !!p); return [...voted, ...bluelockFiller(roster).filter((p) => !voted.includes(p))]; }
   // 3.4 (author): Victory Road's own footballers (exclusive «vr») and the same filler as the collabs
@@ -156,7 +161,7 @@ export function bannerPrice(pool: RosterEntry[], banner: BannerId): { cost: numb
   const n = (r: Rarity) => pool.filter((p) => p.rarity === r).length;
   const mythics = n('mitico'), stars = n('legendario') + mythics + n('leyenda');
   // (author) the Banner de agradecimiento: 15 / 150 Fichas de evento
-  const cost = banner === 'evento' || banner === 'bluelock' || banner === 'sendokai' || banner === 'gta' || banner === 'comunidad' ? BANNERS[banner].cost : banner === 'fichatron' ? 5 : banner === 'equipo' ? 15 : banner === 'chrono' ? CHRONO_PRICE
+  const cost = banner === 'evento' || banner === 'bluelock' || banner === 'sendokai' || banner === 'gta' || banner === 'rogue' || banner === 'comunidad' ? BANNERS[banner].cost : banner === 'fichatron' ? 5 : banner === 'equipo' ? 15 : banner === 'chrono' ? CHRONO_PRICE
     : !stars ? 5 : mythics >= 6 ? 20 : mythics || n('leyenda') ? 15 : 10;
   return { cost, multiCost: cost * 10, mythics };
 }

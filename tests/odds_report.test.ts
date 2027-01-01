@@ -23,9 +23,9 @@ it.skipIf(!fs.existsSync(file))('banner odds: every pool sums to 100 and a rarer
     rows.push(`${name} (${pool.length}, ${bannerPrice(pool, b).cost} fichas): ` + present.map((r) => `${r} ${odds[r].toFixed(3)}% total / ${per[r].toFixed(4)}% c.u. (${pool.filter((p: { rarity: string }) => p.rarity === r).length})`).join(' · '));
   }
   // Fix 1.31: each character in exactly one saga machine, and every machine has players
-  const total = BANNER_ORDER.filter((b) => b !== 'equipo' && b !== 'evento' && b !== 'bluelock' && b !== 'sendokai' && b !== 'gta' && b !== 'comunidad' && b !== 'vr').reduce((a, b) => a + bannerPool(m.roster, b).length, 0);
+  const total = BANNER_ORDER.filter((b) => b !== 'equipo' && b !== 'evento' && b !== 'bluelock' && b !== 'sendokai' && b !== 'gta' && b !== 'comunidad' && b !== 'vr' && b !== 'rogue').reduce((a, b) => a + bannerPool(m.roster, b).length, 0);
   expect(total).toBe(m.roster.filter((p: { exclusive?: string }) => !p.exclusive).length); // special footballers only in their banner
-  expect(new Set(m.roster.filter((p: { exclusive?: string }) => !p.exclusive).map((p: never) => machineOf(p))).size).toBe(BANNER_ORDER.length - 7);
+  expect(new Set(m.roster.filter((p: { exclusive?: string }) => !p.exclusive).map((p: never) => machineOf(p))).size).toBe(BANNER_ORDER.length - 8);
   // 3.4: the Victory Road machine: its exclusive footballers and the morralla below them
   const vr = bannerPool(m.roster, 'vr');
   expect(vr.filter((p) => p.exclusive === 'vr').length).toBe(m.roster.filter((p: { exclusive?: string }) => p.exclusive === 'vr').length);

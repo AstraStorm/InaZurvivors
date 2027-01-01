@@ -20,7 +20,7 @@ describe('Modo Duelo: the 69 footballers', () => {
     for (const d of DUEL_PLAYERS) {
       const p = byId.get(d.id) as { name: string; rarity: string; exclusive?: string; baseRarity?: string } | undefined;
       expect(p, String(d.id)).toBeTruthy();
-      expect(['legendario', 'mitico', 'leyenda'], p!.name).toContain(p!.exclusive === 'rogue' ? p!.baseRarity : p!.rarity);
+      expect(['legendario', 'mitico', 'leyenda'], p!.name).toContain(p!.rarity);
       if (p!.exclusive) expect(['navidad', 'reyes', 'rogue'], p!.name).toContain(p!.exclusive);
     }
   });

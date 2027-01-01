@@ -1317,6 +1317,16 @@ describe('ALIUS10 and the Reto de la Piedra Alius (database)', () => {
     await db.query('insert into auth.users (id, email) values ($1, $2)', [ids.alius_a, 'alius_a@example.test']);
   });
 
+  it('INAROGUE is off until the client is published; then Igno and Volt, once per account, until the event ends', async () => {
+    const go = async () => ((await api('alius_a', `select public.redeem_code('inarogue') as r`)).rows[0] as { r: { status: string; reward?: { players?: number[] } } }).r;
+    expect((await go()).status).toBe('invalid');
+    await db.exec(`update private.promo_codes set active = true, rewards = rewards || '{"until":"2020-01-01T00:00:00+01:00"}' where code = 'INAROGUE'`);
+    expect((await go()).status).toBe('closed');
+    await db.exec(`update private.promo_codes set rewards = rewards || jsonb_build_object('until', now() + interval '1 day') where code = 'INAROGUE'`);
+    expect(await go()).toMatchObject({ status: 'ok', reward: { players: [970010, 970011] } });
+    expect((await go()).status).toBe('used');
+  });
+
   it('SKIN3.9 is off until the client is published; then 10 Tickets de skin, once per account', async () => {
     const go = async () => ((await api('alius_a', `select public.redeem_code('skin3.9') as r`)).rows[0] as { r: { status: string; reward?: { skinTickets?: number } } }).r;
     expect((await go()).status).toBe('invalid');

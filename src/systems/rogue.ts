@@ -230,7 +230,8 @@ export function addRogueRoster(m: Manifest): string[] {
     const entry: RosterEntry = {
       ...b, id: c.id, name: `${c.name} · ${c.apodo}`, nickname: c.apodo, exclusive: ROGUE_EVENT.exclusive, teams: [ROGUE_EVENT.teamTag], baseTeams: [...b.teams],
       // su rareza del evento (como la Alius); las estadísticas se construyen a la rareza del original
-      rarity: c.side === 'infectado' ? 'zombi' : 'superviviente', baseRarity: b.rarity,
+      // (autor) Igno y Volt son Leyendas de verdad: suben a Campeón con sus duplicados
+      ...(c.side === 'invitado' ? { rarity: 'leyenda' as const, baseRarity: undefined } : { rarity: c.side === 'infectado' ? 'zombi' as const : 'superviviente' as const, baseRarity: b.rarity }),
       techniques: rogueTechniques(c.key, b, techByName, problems), heroTech: b.heroTech ? { ...b.heroTech } : undefined,
       stats: b.stats ? { ...b.stats } : null, statFloor: b.statFloor ? { ...b.statFloor } : undefined,
       starter: false, startUnlocked: false,
