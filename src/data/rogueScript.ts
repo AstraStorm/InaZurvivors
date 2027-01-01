@@ -8,7 +8,7 @@
  * Coordenadas: en celdas de 32 px RELATIVAS al punto de aparición de la arena del escenario (`ROGUE_STAGES[x].arena`).
  * Direcciones: 0 arriba, 1 arriba-dcha, 2 dcha, 3 abajo-dcha, 4 abajo, 5 abajo-izda, 6 izda, 7 arriba-izda.
  */
-import { CARAVAN_SEATS, type RogueExpr, type RogueMood, type RogueMusicMood } from './rogue';
+import { type RogueExpr, type RogueMood, type RogueMusicMood } from './rogue';
 
 export type SayKind = 'normal' | 'narracion' | 'pensamiento' | 'grito' | 'radio' | 'emergencia' | 'tiempo' | 'silencio';
 /** quién: una clave de personaje del evento (julia, axel...), un secundario (`extra:cientifico`), un futbolista del roster
@@ -63,11 +63,7 @@ const party = (x: number, y: number): Step[] => [
 ];
 const PARTY = ['axel', 'julia', 'jude', 'nakata', 'dash'];
 const arrive = (x: number, y: number): Step => ({ do: 'group', ids: PARTY, to: [x, y], wait: true });
-/** dentro de la Caravana, como en el menú: Dash al volante y los demás sentados en los bancos */
-const seated = (): Step[] => [
-  { do: 'spawn', id: 'dash', who: 'dash', at: CARAVAN_SEATS.driver, face: 4, raw: true },
-  ...(['axel', 'julia', 'jude', 'nakata'] as const).map((k, i): Step => ({ do: 'spawn', id: k, who: k, at: CARAVAN_SEATS.seats[i], face: i % 2 ? 6 : 2, raw: true })),
-];
+
 
 // ---------------------------------------------------------------- prólogo e introducción
 
@@ -203,30 +199,10 @@ const C1: Scene[] = [
     { do: 'look', ids: ['axel', 'julia', 'jude', 'dash'], to: 'nakata' },
     prov('jude', 'Entonces no somos los únicos buscando respuestas.'),
   ]),
-  S('p2-antes', 'La entrada', 'lab-entrada', [
-    ...party(-7, 2), arrive(-2, 1),
-    say('axel', 'Hemos descubierto un laboratorio en el que intentaban encontrar información sobre el virus.', 'narracion'),
-    prov('axel', 'Despejemos la entrada antes de nada.'),
-  ]),
-  S('p2-despues', 'La puerta bloqueada', 'lab-entrada', [
-    ...party(-2, 1), { do: 'walk', id: 'dash', to: [2, -2], wait: true }, { do: 'face', id: 'dash', dir: 0 },
-    prov('dash', 'Está bloqueada por dentro... Dadme un segundo.'),
-    { do: 'sfx', name: 'unlock' }, { do: 'shake', ms: 200, amp: 1 },
-    prov('dash', 'Listo. Ya podemos pasar.', 'normal', { expr: 'determinado' }),
-  ]),
-  S('p3-antes', 'Pasillos interiores', 'laboratorio', [
-    ...party(0, 3), arrive(0, 0),
-    prov('julia', 'Qué silencio... no me gusta nada.', 'normal', { expr: 'asustado' }),
-    { do: 'sfx', name: 'growl' }, { do: 'look', ids: PARTY, to: 'julia' },
-    prov('axel', '¡Vienen por los pasillos! ¡Juntos!', 'grito'),
-  ]),
-  S('p3-despues', 'Documentos', 'lab-sala', [
-    ...party(0, 0), { do: 'walk', id: 'julia', to: [3, 2], wait: true }, { do: 'face', id: 'julia', dir: 4 },
-    say('axel', 'Solo encontramos papeles por el suelo y muebles tirados...', 'narracion'),
-    prov('julia', '¡Aquí! Hay documentos entre los muebles.', 'normal', { expr: 'sorprendido' }),
-  ]),
   S('p4-antes', 'Los documentos', 'lab-sala', [
     ...party(0, 0), { do: 'walk', id: 'jude', to: [1, -2], wait: true }, { do: 'face', id: 'jude', dir: 0 },
+    say('axel', 'Hemos descubierto un laboratorio en el que intentaban encontrar información sobre el virus.', 'narracion'),
+    say('axel', 'Solo encontramos papeles por el suelo y muebles tirados...', 'narracion'),
     prov('jude', 'Necesito unos minutos para leer todo esto. Cubridme.'),
     prov('axel', 'Nadie toca a Jude. ¡En posición!', 'grito'),
   ]),
@@ -252,15 +228,9 @@ const C1: Scene[] = [
 // ---------------------------------------------------------------- capítulo 2 · La farmacia (narra Nakata)
 
 const C2: Scene[] = [
-  S('p6-antes', 'Regreso a la ciudad', 'barrio', [
-    ...party(-8, 0), arrive(-3, 0),
+  S('p7-antes', 'El acceso', 'calle-campo', [...party(0, 0),
     say('nakata', 'Después de dejar a Hatch en la base, nos dirigimos a la antigua farmacia siguiendo las pistas que encontramos.', 'narracion'),
-    prov('dash', 'La zona está infestada. Hay que cruzarla sí o sí.'),
-  ]),
-  S('p6-despues', 'Barrio de Tiendas', 'barrio', [
-    ...party(-3, 0), arrive(1, 0), prov('nakata', 'Ahí está el Barrio de Tiendas. La farmacia debería estar al fondo.'),
-  ]),
-  S('p7-antes', 'El acceso', 'calle-campo', [...party(0, 0), prov('axel', 'Despejemos el acceso. No quiero sorpresas a la espalda.')]),
+    prov('axel', 'Despejemos el acceso. No quiero sorpresas a la espalda.')]),
   S('p7-despues', 'La puerta bloqueada', 'farmacia', [
     ...party(-6, 1), arrive(-2, 1),
     { do: 'walk', id: 'nakata', to: [1, -1], wait: true }, { do: 'face', id: 'nakata', dir: 0 },
@@ -269,18 +239,9 @@ const C2: Scene[] = [
     say('nakata', 'Julia está siendo una gran ayuda: con su pequeña estatura nos ayuda a desbloquear puertas entrando por pequeños huecos.', 'narracion'),
     prov('julia', '¡Hay un hueco aquí abajo! Yo quepo.', 'normal', { expr: 'determinado' }),
   ]),
-  S('p8-antes', 'La abertura', 'farmacia', [
-    ...party(-2, 1), { do: 'walk', id: 'julia', to: [3, -2], wait: true }, { do: 'hide', id: 'julia' },
-    prov('axel', 'Julia está dentro. ¡Que no se acerque nadie mientras abre!', 'grito'),
-  ]),
-  S('p8-despues', 'Dentro', 'farmacia', [
-    ...party(-3, 2), { do: 'hide', id: 'julia' }, { do: 'sfx', name: 'unlock' },
-    { do: 'spawn', id: 'julia2', who: 'julia', at: [2, -1], face: 4 },
-    prov('julia', '¡Abierto! Pasad, rápido.', 'normal', { expr: 'determinado' }),
-    { do: 'group', ids: ['axel', 'jude', 'nakata', 'dash'], to: [1, 0], wait: true },
-  ]),
   S('p9-antes', 'La farmacia', 'farmacia', [
     ...party(0, 0), { do: 'walk', id: 'nakata', to: [2, -2], wait: true }, { do: 'face', id: 'nakata', dir: 0 },
+    prov('julia', '¡Abierto! Pasad, rápido.', 'normal', { expr: 'determinado' }),
     prov('nakata', 'Informes, análisis... Recogedlo todo. Que no entre nadie.'),
   ]),
   S('p9-despues', '¡Solo los controla!', 'farmacia', [
@@ -309,22 +270,13 @@ const C2: Scene[] = [
 // ---------------------------------------------------------------- capítulo 3 · La carretera (narra Julia)
 
 const C3: Scene[] = [
-  S('p11-antes', 'La radio', 'carretera', [
-    ...party(-6, 0), arrive(-2, 0),
+  S('p13-antes', 'El punto de comunicación', 'carretera', [...party(0, 0),
     say('julia', 'Hemos conseguido capturar a 2 de los 5 amigos transformados. Nos faltan 3. Poquito a poco vamos consiguiéndolo.', 'narracion'),
-  ]),
-  S('p11-despues', 'Señal', 'carretera', [
-    ...party(-2, 0), { do: 'walk', id: 'jude', to: [1, -2], wait: true },
     say('julia', 'Después de conseguir la radio, mi hermanito y Jude estuvieron muy atentos a ella.', 'narracion'),
-    prov('jude', 'Aquí abajo no hay señal. Hay que subir.'),
-  ]),
-  S('p12-antes', 'Buscando señal', 'carretera', [...party(0, 0), prov('axel', 'Mantened la posición mientras Jude ajusta la radio.')]),
-  S('p12-despues', 'Contacto', 'carretera', [
-    ...party(0, 0), { do: 'sfx', name: 'radio' },
+    { do: 'sfx', name: 'radio' },
     say('extra:mascara', '...aquí... ¿hay alguien...?', 'radio'),
     say('julia', 'Conseguimos escuchar que los hombres raros no eran malos y solo querían ayudar.', 'narracion', { expr: 'sorprendido' }),
-  ]),
-  S('p13-antes', 'El punto de comunicación', 'carretera', [...party(0, 0), prov('jude', 'Si se corta ahora, perdemos el contacto. ¡Protegedla!', 'grito')]),
+    prov('jude', 'Si se corta ahora, perdemos el contacto. ¡Protegedla!', 'grito')]),
   S('p13-despues', 'Aliados', 'carretera', [
     ...party(0, 0),
     say('julia', 'Decidieron hablar con nosotros mientras íbamos de vuelta a casa.', 'narracion'),
@@ -354,22 +306,11 @@ const C3: Scene[] = [
 // ---------------------------------------------------------------- capítulo 4 · El acorazado (narra Jude) · PROVISIONAL
 
 const C4: Scene[] = [
-  S('p16-antes', 'Los médicos', 'refugio', [
-    ...party(0, 0),
+  S('p17-antes', 'El Raimon destruido', 'raimon', [...party(-2, 1),
     say('jude', 'Unos días después de comenzar a hablar con los hombres misteriosos, descubrimos que eran unos médicos que querían ayudar a todas las personas con heridas o enfermedades que les impedían jugar o hacer vida cotidiana.', 'narracion'),
     say('jude', 'Nos informaron de que otro de nuestros amigos transformados estaba cerca: era Bobby.', 'narracion', { expr: 'determinado' }),
-  ], 'noche'),
-  S('p16-despues', 'Rumbo al Raimon', 'caravana', [
-    ...seated(),
-    { do: 'shake', ms: 2400, amp: 0.6 },
-    prov('jude', 'Próxima parada: el Raimon... o lo que queda de él.', 'normal', { expr: 'triste' }),
-    prov('julia', '¿Y si Bobby ya no nos reconoce?', 'normal', { expr: 'preocupado' }),
-    prov('axel', 'Nos reconocerá. Le traeremos de vuelta, como a los demás.', 'normal', { expr: 'determinado' }),
-  ]),
-  S('p17-antes', 'El Raimon destruido', 'raimon', [...party(-2, 1), prov('axel', 'Despejemos la entrada.')]),
+    prov('axel', 'Despejemos la entrada.')]),
   S('p17-despues', 'Pasos pesados', 'raimon', [...party(0, 0), { do: 'sfx', name: 'stomp' }, { do: 'shake', ms: 300, amp: 1 }, prov('dash', '¿Lo habéis oído? Algo grande se mueve dentro.', 'normal', { expr: 'preocupado' })]),
-  S('p18-antes', 'Las instalaciones', 'raimon-club', [...party(0, 0), prov('jude', 'Exploremos las aulas. Con cuidado.')]),
-  S('p18-despues', 'Resistentes', 'raimon-club', [...party(0, 0), prov('nakata', 'Estos aguantan más golpes que los otros. Ojo.', 'normal', { expr: 'preocupado' })]),
   S('p19-antes', 'Los resistentes', 'raimon', [...party(0, 0), prov('axel', '¡Aguantad! Ya casi estamos.', 'grito')]),
   S('p19-despues', 'El Acorazado', 'raimon', [
     ...party(-3, 1),
@@ -392,25 +333,11 @@ const C4: Scene[] = [
 // ---------------------------------------------------------------- capítulo 5 · Paciente cero (narra Dash) · PROVISIONAL
 
 const C5: Scene[] = [
-  S('p21-antes', 'Hacia el hospital', 'caravana', [
-    ...seated(),
-    { do: 'shake', ms: 2400, amp: 0.6 },
-    prov('dash', 'Las instalaciones médicas están al otro lado. No paramos.'),
-    prov('nakata', 'Llevamos a los cuatro atados atrás. Que nadie abra esa puerta.', 'normal', { expr: 'preocupado' }),
-  ]),
-  S('p21-despues', 'Las instalaciones', 'hospital-ext', [
-    ...party(-6, 1), arrive(-2, 1),
-    { do: 'spawn', id: 'c1', who: 'extra:cientifico', at: [3, -2], face: 6 }, { do: 'spawn', id: 'c2', who: 'extra:medico', at: [5, 0], face: 6 },
-    { do: 'walk', id: 'c1', to: [1, -1] },
+  S('p23-antes', 'Los pasillos', 'hospital-sala', [...party(0, 0),
     say('dash', 'Cuando llegamos a las instalaciones de los médicos, nos informaron de todo lo que sabían más detalladamente.', 'narracion'),
-  ], 'apocalipsis'),
-  S('p22-antes', 'El acceso', 'hospital', [...party(0, 0), prov('axel', 'Que no entre ni uno. ¡Defended el acceso!', 'grito')], 'apocalipsis'),
-  S('p22-despues', 'El gen', 'hospital', [
-    ...party(0, 0), { do: 'spawn', id: 'c1', who: 'extra:cientifico', at: [3, -1], face: 6 },
     say('dash', 'Descubrimos que el agente biológico no afectaba de igual manera a las personas que a los animales: un gen humano hacía que las personas se transformaran.', 'narracion'),
     say('dash', 'Y por eso los animales no se veían afectados ni atacados por nada.', 'narracion'),
-  ], 'apocalipsis'),
-  S('p23-antes', 'Los pasillos', 'hospital-sala', [...party(0, 0), prov('dash', 'Por los pasillos, en silencio.')], 'apocalipsis'),
+    prov('dash', 'Por los pasillos, en silencio.')], 'apocalipsis'),
   S('p23-despues', 'El laboratorio principal', 'hospital-sala', [
     ...party(-2, 0),
     { do: 'spawn', id: 'c1', who: 'extra:cientifico', at: [2, -2], face: 4 }, { do: 'spawn', id: 'c2', who: 'extra:cientifico', at: [4, -1], face: 6 }, { do: 'spawn', id: 'c3', who: 'extra:medico', at: [3, 1], face: 6 },
@@ -482,8 +409,8 @@ export const ROGUE_SCENES: Scene[] = [PROLOGO, INTRO, ...C1, ...C2, ...C3, ...C4
 /** el ambiente musical de cada escena: el que diga la escena, o por su contenido (aparece un infectado: tensión; en un
  *  lugar peligroso: misterio; en el refugio o la caravana: calma; tras capturar a un jefe: esperanza) */
 const MUSIC_BY_SCENE: Record<string, RogueMusicMood> = {
-  prologo: 'fiesta', intro: 'calma', epilogo: 'esperanza', 'p16-antes': 'triste', 'p20-despues': 'triste', 'p25-despues': 'esperanza',
-  'p3-antes': 'tension', 'p14-antes': 'accion', 'p21-antes': 'calma', 'p24-antes': 'tension',
+  prologo: 'fiesta', intro: 'calma', epilogo: 'esperanza', 'p20-despues': 'triste', 'p25-despues': 'esperanza',
+  'p14-antes': 'accion', 'p24-antes': 'tension',
 };
 export function sceneMusic(sc: Scene): RogueMusicMood {
   if (sc.music) return sc.music;

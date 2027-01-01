@@ -157,8 +157,8 @@ import { LOW_FX } from '../systems/perf';
 import { openRogue, type RogueMatchEnd } from './rogue/screens';
 import { rogueArena, rogueMap } from './rogue/setup';
 import { ROGUE_RANK } from '../data/rogue';
-import { IZ_LOGO_HTML, ROGUE_BY_ID, ROGUE_CODE, ROGUE_EVENT, ROGUE_INFECTED, ROGUE_SURVIVORS, rogueVisible } from '../data/rogue';
-import { canAfford, nextMatch, rogueOf, rogueRecovered } from '../systems/rogue';
+import { IZ_LOGO_HTML, ROGUE_BY_ID, ROGUE_CODE, ROGUE_EVENT, ROGUE_INFECTED, ROGUE_MATCHES, ROGUE_SURVIVORS, rogueNo, rogueVisible } from '../data/rogue';
+import { canAfford, nextMatch, rogueOf, rogueRecovered, wonCount } from '../systems/rogue';
 import { winterOn } from '../systems/winter';
 import { fireworksOn, menuFireworks } from './fireworks';
 import { dressMenu } from './winterMenu';
@@ -3392,7 +3392,7 @@ export class App {
     const r = rogueOf(this.save), rec = rogueRecovered(r), n = nextMatch(r);
     const pending = !r.started || !!r.resume || [...ROGUE_BY_ID.values()].some((c) => canAfford(r, c.key) && !r.bought[c.key]);
     return `<button class="m4-rogue" data-go="rogue">${pending ? '<i class="dot"></i>' : ''}<span class="lgs">${IZ_LOGO_HTML}<b>×</b><img class="lg" src="${ROGUE_EVENT.art.logoRogue}" alt="Inazuma Rogue"></span>
-      <span class="tx"><em>EVENTO ESPECIAL · COLABORACIÓN</em><b>InaZurvivors × Inazuma Rogue</b><small>${r.wins.length}/25 partidas · Infectados recuperados: ${rec}/5${n && r.started ? ` · Partida ${n}` : ''}</small></span>
+      <span class="tx"><em>EVENTO ESPECIAL · COLABORACIÓN</em><b>InaZurvivors × Inazuma Rogue</b><small>${wonCount(r)}/${ROGUE_MATCHES.length} partidas · Infectados recuperados: ${rec}/5${n && r.started ? ` · Partida ${rogueNo(n)}` : ''}</small></span>
       <span class="mugs">${[...ROGUE_SURVIVORS, ...ROGUE_INFECTED].slice(0, 6).map((c) => `<img src="${c.art.mug}" alt="">`).join('')}</span>
       <span class="go">${r.started ? 'CONTINUAR' : 'JUGAR EVENTO'} ›</span><span class="inf-b" data-go="rogueinfo" title="Información">i</span></button>`;
   }

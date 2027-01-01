@@ -284,7 +284,7 @@ export const ROGUE_TRAVEL_ART = { japon: 'art/rogue/travel/japon.png', caravana:
 
 export type RogueObjective = 'sobrevivir' | 'despejar' | 'proteger' | 'escapar' | 'mantener' | 'jefe';
 export interface RogueMatch {
-  /** 1..25 */
+  /** identificador: el número que tenía en la campaña de 25 (los guardados lo usan). El que ve el jugador es rogueNo */
   n: number; chapter: number; title: string; stage: string; objective: RogueObjective; goal: string;
   /** clave del infectado jefe (partidas 5, 10, 15, 20, 25) */
   boss?: string;
@@ -300,49 +300,50 @@ export const ROGUE_CHAPTERS: RogueChapter[] = [
   { n: 4, title: 'El acorazado', narrator: 'jude', stage: 'raimon', boss: 'bobby', color: '#a86a3a' },
   { n: 5, title: 'Paciente cero', narrator: 'dash', stage: 'hospital', boss: 'erik', color: '#d83a3a' },
 ];
-/** partidas por capítulo (ampliable: la campaña se construye con este número) */
+/** identificadores por capítulo: el jefe del capítulo c es la c × 5 */
 export const ROGUE_PER_CHAPTER = 5;
-/** duración de cada partida antes del jefe o de la victoria (s) */
+/** (s) lo que dura una partida de jefe antes de que salga: la medida con la que están hechas las oleadas y los objetivos */
 export const ROGUE_MATCH_SEC = 180;
+/** (autor) la primera partida dura un minuto y las demás menos que antes, salvo las de jefe. Los objetivos se encogen en la
+ *  misma proporción (ui/rogue/setup.ts; los puntos de «escapar» algo menos, que ya era la más corta) */
+export const rogueMatchSec = (m: { n: number; chapter: number; boss?: string }) => m.boss ? ROGUE_MATCH_SEC : m.n === 1 ? 60 : m.chapter <= 2 ? 90 : 120;
+/** (s) el ritmo de las oleadas. Donde gana el reloj, el de la partida; en despejar, mantener y escapar gana el objetivo y siguen
+ *  como siempre: comprimidas, la horda máxima llegaba antes de terminar y echaba al capitán de la zona */
+export const roguePaceSec = (m: RogueMatch) => ['despejar', 'mantener', 'escapar'].includes(m.objective) ? ROGUE_MATCH_SEC : rogueMatchSec(m);
 
 const M = (n: number, chapter: number, title: string, stage: string, objective: RogueObjective, goal: string, boss?: string): RogueMatch =>
   ({ n, chapter, title, stage, objective, goal, boss, before: `p${n}-antes`, after: `p${n}-despues` });
 
+/** (autor: «que no haya tantos steps hasta antes del boss») dos partidas y el jefe por capítulo; la campaña tenía cuatro. Lo que
+ *  contaban las quitadas está en la escena «antes» de la siguiente (rogueScript.ts) */
 export const ROGUE_MATCHES: RogueMatch[] = [
   M(1, 1, 'Fuera del refugio', 'carretera', 'sobrevivir', 'Sobrevive a la primera horda.'),
-  M(2, 1, 'La entrada', 'laboratorio', 'despejar', 'Despeja los alrededores del laboratorio.'),
-  M(3, 1, 'Pasillos interiores', 'laboratorio', 'sobrevivir', 'Sobrevive al ataque de los infectados.'),
   M(4, 1, 'Los documentos', 'laboratorio', 'proteger', 'Protege a Jude mientras examina los documentos.'),
   M(5, 1, 'El Errante', 'laboratorio', 'jefe', 'Sobrevive tres minutos y derrota a Hatch para recuperarlo.', 'hatch'),
-  M(6, 2, 'Regreso a la ciudad', 'barrio', 'escapar', 'Atraviesa la zona infestada.'),
   M(7, 2, 'Barrio de Tiendas', 'barrio', 'despejar', 'Despeja el acceso a las tiendas.'),
-  M(8, 2, 'La abertura', 'farmacia', 'proteger', 'Protege la zona mientras Julia abre la puerta.'),
   M(9, 2, 'La farmacia', 'farmacia', 'mantener', 'Defiende la posición mientras recuperáis la información.'),
   M(10, 2, 'El Acechador', 'farmacia', 'jefe', 'Sobrevive tres minutos y derrota a Blasi para recuperarlo.', 'blasi'),
-  M(11, 3, 'La radio militar', 'carretera', 'sobrevivir', 'Sobrevive en el camino.'),
-  M(12, 3, 'Buscando señal', 'carretera', 'mantener', 'Mantén la posición mientras mejoráis la señal.'),
   M(13, 3, 'Contacto', 'carretera', 'proteger', 'Protege el punto de comunicación.'),
   M(14, 3, 'Retirada', 'carretera', 'escapar', 'Escapa de la horda.'),
   M(15, 3, 'El Corredor', 'carretera', 'jefe', 'Sobrevive tres minutos y derrota a Reef para recuperarlo.', 'reef'),
-  M(16, 4, 'Una pista de Bobby', 'raimon', 'sobrevivir', 'Sigue la pista de Bobby.'),
   M(17, 4, 'El Raimon destruido', 'raimon', 'despejar', 'Despeja la entrada del instituto.'),
-  M(18, 4, 'Las instalaciones', 'raimon', 'sobrevivir', 'Explora las instalaciones.'),
   M(19, 4, 'Los resistentes', 'raimon', 'mantener', 'Aguanta a los infectados resistentes.'),
   M(20, 4, 'El Acorazado', 'raimon', 'jefe', 'Sobrevive tres minutos y derrota a Bobby para recuperarlo.', 'bobby'),
-  M(21, 5, 'Hacia el hospital', 'carretera', 'escapar', 'Llega a las instalaciones médicas.'),
-  M(22, 5, 'El acceso', 'hospital', 'proteger', 'Defiende el acceso al hospital.'),
   M(23, 5, 'Los pasillos', 'hospital', 'sobrevivir', 'Explora los pasillos.'),
   M(24, 5, 'La alarma', 'hospital', 'proteger', 'Protege a los científicos.'),
   M(25, 5, 'Paciente Cero', 'hospital', 'jefe', 'Sobrevive tres minutos y derrota a Erik para recuperarlo.', 'erik'),
 ];
 
+/** el número que ve el jugador (1..15) */
+export const rogueNo = (n: number) => ROGUE_MATCHES.findIndex((m) => m.n === n) + 1;
+
 // ---------------------------------------------------------------- economía (todo ajustable aquí)
 
 export const ROGUE_ECONOMY = {
   /** primera victoria de cada partida */
-  first: { bebida: 60, vendaje: 12, medicina: 3 } as Record<RogueCurrency, number>,
+  first: { bebida: 120, vendaje: 24, medicina: 6 } as Record<RogueCurrency, number>,
   /** extra en la primera victoria contra un jefe (más su muestra) */
-  bossFirst: { bebida: 110, vendaje: 23, medicina: 6 } as Record<RogueCurrency, number>,
+  bossFirst: { bebida: 50, vendaje: 11, medicina: 3 } as Record<RogueCurrency, number>,
   /** partidas repetidas */
   repeat: { bebida: 30, vendaje: 6, medicina: 2 } as Record<RogueCurrency, number>,
   /** el modo Pesadilla de una partida ya ganada paga la repetida multiplicada */
@@ -351,7 +352,7 @@ export const ROGUE_ECONOMY = {
 /** premios que valen fuera del evento. Las fichas y las monedas van en cantidades que la nube admite de una vez (economy_cap:
  *  2.000 fichas y 16.000 monedas por guardado); las Fichas EG y las de evento no tienen tope */
 export interface RoguePrize { tokens?: number; coins?: number; egTokens?: number; eventTokens?: number; pennants?: string[] }
-/** la caja de cada capítulo: se entrega sola, una vez, al ganar sus cinco partidas */
+/** la caja de cada capítulo: se entrega sola, una vez, al ganar sus partidas */
 export const ROGUE_BOXES: Record<number, RoguePrize> = {
   1: { tokens: 150, coins: 5000, egTokens: 1 },
   2: { tokens: 200, coins: 5000, egTokens: 1, eventTokens: 200 },

@@ -10,7 +10,7 @@
  */
 import {
   ROGUE_BOXES, ROGUE_CHAPTERS, ROGUE_GOODS, type RoguePrize,
-  CARAVAN_SEATS, IZ_LOGO_HTML, ROGUE_BIO, ROGUE_BOSSES, ROGUE_MUSIC, ROGUE_BY_ID, ROGUE_BY_KEY, ROGUE_EVENT, ROGUE_PLACES, ROGUE_REGIONS, ROGUE_TRAVEL_ART, ROGUE_ZOMBIES, ROGUE_INFECTED, ROGUE_ITEMS, ROGUE_MATCHES, ROGUE_MATCH_SEC,
+  CARAVAN_SEATS, IZ_LOGO_HTML, ROGUE_BIO, ROGUE_BOSSES, ROGUE_MUSIC, ROGUE_BY_ID, ROGUE_BY_KEY, ROGUE_EVENT, ROGUE_PLACES, ROGUE_REGIONS, ROGUE_TRAVEL_ART, ROGUE_ZOMBIES, ROGUE_INFECTED, ROGUE_ITEMS, ROGUE_MATCHES, rogueNo, ROGUE_MATCH_SEC, rogueMatchSec, roguePaceSec,
   ROGUE_PER_CHAPTER, ROGUE_PRICES, ROGUE_SHOP_ORDER, ROGUE_STAGES, ROGUE_SURVIVORS, type RogueCurrency,
 } from '../../data/rogue';
 import { ROGUE_SCENES, SCENE_BY_ID } from '../../data/rogueScript';
@@ -18,7 +18,7 @@ import type { Manifest, RosterEntry } from '../../data/manifest';
 import type { SaveData } from '../../systems/save';
 import {
   buyGood, canBuyGood, goodsLeft, noteLoss, rogueHelp, takeBoxes,
-  buyRogue, chapterOf, ensureBoughtOwned, grantWin, matchOf, matchOpen, matchReward, mergeRogue, nextMatch, rogueBalance,
+  buyRogue, chapterOf, ensureBoughtOwned, grantWin, matchOf, matchOpen, matchReward, mergeRogue, nextMatch, wonCount, rogueBalance,
   rogueOf, rogueRecovered, rogueSamples, shopState, type BuyState, type RogueAmounts, type RogueResume, type RogueSave,
 } from '../../systems/rogue';
 import type { IrState } from '../../online/client';
@@ -169,11 +169,11 @@ class RogueEvent {
     const tile = (go: string, ic: string, t: string, sub: string, hot = false) => `<button type="button" class="rg-tile${hot ? ' hot' : ''}" data-${go}><span class="ic">${ic}</span><b>${t}</b><small>${sub}</small></button>`;
     const el = this.panel('rg-hub', `
       <header class="rg-head rg-hubhead"><button type="button" class="rg-back" data-exit>‹</button>
-        <span class="rg-logos">${IZ_LOGO_HTML}<b>×</b><img class="rg-logo" src="${ROGUE_EVENT.art.logoRogue}" alt="Inazuma Rogue"></span><div><small>${esc(ROGUE_EVENT.name)}</small><h2>La Caravana</h2><p>Caravana Inazuma · en ruta · ${r.wins.length}/25 partidas</p></div>${this.counters()}</header>
+        <span class="rg-logos">${IZ_LOGO_HTML}<b>×</b><img class="rg-logo" src="${ROGUE_EVENT.art.logoRogue}" alt="Inazuma Rogue"></span><div><small>${esc(ROGUE_EVENT.name)}</small><h2>La Caravana</h2><p>Caravana Inazuma · en ruta · ${wonCount(r)}/${ROGUE_MATCHES.length} partidas</p></div>${this.counters()}</header>
       <section class="rg-diary">
         <header><small>DIARIO DE OPERACIONES</small><b>${!started ? 'Prólogo · El incidente' : m ? `Capítulo ${ch!.n} · ${esc(ch!.title)}` : '¡Campaña completada!'}</b></header>
         ${m ? `<div class="rg-diary-body">${narr ? `<span class="nm">${this.mugOf(narr.key, 72)}</span>` : ''}<div>
-            <p class="mis"><em>PARTIDA ${m.n}/25</em> ${esc(m.title)}</p>
+            <p class="mis"><em>PARTIDA ${rogueNo(m.n)}/${ROGUE_MATCHES.length}</em> ${esc(m.title)}</p>
             <p class="obj">🎯 ${esc(m.boss ? 'Sobrevive tres minutos y derrota al infectado.' : m.goal)}</p>
             <p class="loc">📍 ${esc(ROGUE_STAGES[m.stage].name)}${narr ? ` · narra ${esc(narr.name)}` : ''}</p>
             <div class="rg-mini">${chNodes}</div></div>
@@ -183,7 +183,7 @@ class RogueEvent {
         <div class="rg-recbar"><small>INFECTADOS RECUPERADOS</small><div>${ROGUE_INFECTED.map((c) => `<i class="${r.recovered.includes(c.key) ? 'on' : ''}" title="${esc(c.name)}">${this.mugOf(c.key, 36)}</i>`).join('')}</div><b>${rec}/5</b></div>
       </section>
       <nav class="rg-dock">
-        ${tile('chapters', '🗺', 'Mapa', `${r.wins.length}/25 partidas`)}
+        ${tile('chapters', '🗺', 'Mapa', `${wonCount(r)}/${ROGUE_MATCHES.length} partidas`)}
         ${tile('team', '🚐', 'Caravana', esc(ROGUE_BY_ID.get(this.team()[0]?.id)?.baseName?.split(' ')[0] ?? 'Tu equipo'))}
         ${tile('shop', '🛒', 'Tienda', buyable ? `${buyable} a tu alcance` : 'Intercambios', buyable > 0)}
         ${tile('survivors', '🔥', 'Grupo', '5 expedientes')}
@@ -265,6 +265,7 @@ class RogueEvent {
       }
       if (this.r.done && !this.r.resume) { await this.scene('epilogo'); if (this.root.isConnected) this.hub(); return; }
       if (!this.r.resume) { const n = nextMatch(this.r); this.r.resume = n ? this.beforePrep(n) : null; }
+      this.r.resume = this.liveResume(this.r.resume);
       // `this.r` se relee tras cada escena: mientras se ve, la nube puede haber cambiado el guardado entero
       while (this.r.resume?.kind === 'scene') {
         const sc = this.r.resume;
@@ -305,6 +306,13 @@ class RogueEvent {
     });
   }
 
+  /** un guardado de cuando eran 25 partidas puede apuntar a una que ya no está: sigue por la siguiente que sí */
+  private liveResume(x: RogueResume | undefined): RogueResume {
+    if (!x) return null;
+    const n = x.kind === 'scene' ? Number(/^p(\d+)-/.exec(x.id)?.[1] ?? 0) : x.m;
+    if (n && !matchOf(n)) { const nx = nextMatch(this.r); return nx ? this.beforePrep(nx) : null; }
+    return x.kind === 'scene' ? { ...x, next: this.liveResume(x.next) ?? undefined } : x;
+  }
   /** la escena previa a una partida (si existe) y después su preparación */
   private beforePrep(n: number): RogueResume {
     const m = matchOf(n);
@@ -373,7 +381,7 @@ class RogueEvent {
   chapters(view?: string, sel?: string) {
     const r = this.r, next = nextMatch(r);
     const placeOf = (n: number) => ROGUE_STAGES[matchOf(n)!.stage].place ?? 'refugio';
-    const curPlace = placeOf(next || ROGUE_MATCHES.length); // terminada la campaña, las últimas misiones (para repetirlas)
+    const curPlace = placeOf(next || ROGUE_MATCHES[ROGUE_MATCHES.length - 1].n); // terminada la campaña, las últimas misiones (para repetirlas)
     const region = view ?? ROGUE_PLACES[curPlace].region;
     const pc = (p: [number, number]) => `left:${(p[0] / 256) * 100}%;top:${(p[1] / 192) * 100}%`;
     const inPlace = (pl: string) => ROGUE_MATCHES.filter((m) => placeOf(m.n) === pl);
@@ -395,9 +403,9 @@ class RogueEvent {
     const list = place ? inPlace(place).map((m) => {
       const won = r.wins.includes(m.n), open = matchOpen(r, m.n), ch = chapterOf(m.chapter)!;
       return `<button type="button" class="rg-mrow${won ? ' won' : ''}${open && !won ? ' cur' : ''}${!open ? ' locked' : ''}${m.boss ? ' boss' : ''}" data-n="${m.n}" ${open ? '' : 'disabled'}>
-        <span class="ic">${m.boss ? this.mugOf(m.boss, 36) : won ? '✓' : !open ? '🔒' : '⚔'}</span><span class="tx"><small>Cap. ${ch.n} · Partida ${m.n}</small><b>${esc(m.title)}</b><em>${esc(m.goal)}</em></span><i>${won ? 'Repetir' : open ? 'Jugar' : ''}</i></button>`;
+        <span class="ic">${m.boss ? this.mugOf(m.boss, 36) : won ? '✓' : !open ? '🔒' : '⚔'}</span><span class="tx"><small>Cap. ${ch.n} · Partida ${rogueNo(m.n)}</small><b>${esc(m.title)}</b><em>${esc(m.goal)}</em></span><i>${won ? 'Repetir' : open ? 'Jugar' : ''}</i></button>`;
     }).join('') : '';
-    const el = this.panel('rg-chapters rg-mapscr', `${this.head('Mapa de operaciones', () => this.hub(), `${r.wins.length}/25 partidas · ${rogueRecovered(r)}/5 recuperados`)}
+    const el = this.panel('rg-chapters rg-mapscr', `${this.head('Mapa de operaciones', () => this.hub(), `${wonCount(r)}/${ROGUE_MATCHES.length} partidas · ${rogueRecovered(r)}/5 recuperados`)}
       <div class="rg-worldmap">
         <div class="rg-mapview"><img class="bg" src="${region === 'japon' ? ROGUE_TRAVEL_ART.japon : ROGUE_REGIONS[region].img}" alt="">${pins}
           <nav class="rg-mapnav">${region !== 'japon' ? '<button type="button" data-region="japon">‹ Japón</button>' : ''}${Object.entries(ROGUE_REGIONS).map(([k, g]) => `<button type="button" data-region="${k}" class="${k === region ? 'on' : ''}">${esc(g.name)}</button>`).join('')}</nav></div>
@@ -424,22 +432,23 @@ class RogueEvent {
     const rw = matchReward(n, first), boss = m.boss ? ROGUE_BY_KEY.get(m.boss)! : null;
     const team = this.team();
     const arena = this.h.m.maps.find((x) => x.id === st.arena);
+    const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     const zs = Object.entries(ROGUE_ZOMBIES).filter(([, z]) => !z.chapters.length || z.chapters.includes(m.chapter));
     const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
-    const nodes = ROGUE_MATCHES.filter((x) => x.chapter === m.chapter).map((x) => `<i class="${this.r.wins.includes(x.n) ? 'won' : ''}${x.n === n ? ' cur' : ''}${x.boss ? ' boss' : ''}"><b>${x.n}</b></i>`).join('<u></u>');
+    const nodes = ROGUE_MATCHES.filter((x) => x.chapter === m.chapter).map((x) => `<i class="${this.r.wins.includes(x.n) ? 'won' : ''}${x.n === n ? ' cur' : ''}${x.boss ? ' boss' : ''}"><b>${rogueNo(x.n)}</b></i>`).join('<u></u>');
     const bossCfg = boss ? ROGUE_BOSSES[boss.key] : null;
-    const el = this.panel('rg-prep', `${this.head(`Capítulo ${ch.n} · ${ch.title}`, () => this.hub(), `Partida ${n}/25 · ${esc(OBJ_LABEL[m.objective])} · ${DIFF(n)}`)}
+    const el = this.panel('rg-prep', `${this.head(`Capítulo ${ch.n} · ${ch.title}`, () => this.hub(), `Partida ${rogueNo(n)}/${ROGUE_MATCHES.length} · ${esc(OBJ_LABEL[m.objective])} · ${DIFF(n)}`)}
       <div class="rg-prepgrid">
         <section class="rg-brief"><header><small>INFORME DE MISIÓN</small><div class="rg-chnodes">${nodes}</div></header>
           <h3>${esc(m.title)}</h3>
           <div class="rg-thumb">${arena?.minimapTexture ? `<img src="${arena.minimapTexture}" alt="">` : ''}<span>📍 ${esc(st.name)}</span></div>
           <p class="rg-goal">🎯 ${esc(boss ? 'Sobrevive durante tres minutos y derrota al infectado para recuperarlo.' : m.goal)}</p>
-          <div class="rg-facts"><span>⏱ ${String(Math.floor(ROGUE_MATCH_SEC / 60)).padStart(2, '0')}:${String(ROGUE_MATCH_SEC % 60).padStart(2, '0')}</span><span>☠ ${DIFF(n)}</span><span>${first ? '★ Primera vez' : '↻ Repetición'}</span></div>
+          <div class="rg-facts"><span>⏱ ${roguePaceSec(m) === rogueMatchSec(m) ? '' : '~'}${String(Math.floor(rogueMatchSec(m) / 60)).padStart(2, '0')}:${String(rogueMatchSec(m) % 60).padStart(2, '0')}</span><span>☠ ${DIFF(n)}</span><span>${first ? '★ Primera vez' : '↻ Repetición'}</span></div>
           ${help ? `<p class="rg-help">🩹 <b>Refuerzos del refugio</b> Tras ${help > 1 ? 'varias derrotas' : 'la última derrota'}, esta vez habrá menos infectados y serán más débiles (nivel ${help} de 3).</p>` : ''}</section>
         <section class="rg-threat"><header><small>AMENAZAS DETECTADAS</small></header>
           ${boss ? `<div class="rg-bossbox">${this.mugOf(boss.key, 112)}<div><small>☣ JEFE INFECTADO · ${ROGUE_BIO[boss.key].case}</small><b>${esc(boss.name)}</b><em>${esc(boss.apodo)}</em>
             <p>${esc(bossCfg!.intro)}</p><ul>${[...new Set(bossCfg!.phases.flat())].map((a) => `<li>${esc(bossCfg!.names[a] ?? a)}</li>`).join('')}</ul></div></div>` : ''}
-          <ul class="rg-zlist">${zs.map(([, z]) => `<li><i style="--zc:${hex(z.tint)}"></i><b>${esc(z.label)}</b><small>${z.speed > 1.2 ? 'Rápido' : z.speed < 0.9 ? 'Lento' : 'Normal'} · ${z.hp > 1.5 ? 'Muy resistente' : z.hp < 0.8 ? 'Frágil' : 'Resistencia normal'}${z.from ? ` · desde ${Math.floor(z.from / 60)}:${String(z.from % 60).padStart(2, '0')}` : ''}</small></li>`).join('')}</ul></section>
+          <ul class="rg-zlist">${zs.map(([, z]) => `<li><i style="--zc:${hex(z.tint)}"></i><b>${esc(z.label)}</b><small>${z.speed > 1.2 ? 'Rápido' : z.speed < 0.9 ? 'Lento' : 'Normal'} · ${z.hp > 1.5 ? 'Muy resistente' : z.hp < 0.8 ? 'Frágil' : 'Resistencia normal'}${z.from ? ` · desde ${clock(Math.round(z.from * roguePaceSec(m) / ROGUE_MATCH_SEC))}` : ''}</small></li>`).join('')}</ul></section>
         <section class="rg-rew"><header><small>${first ? 'RECOMPENSA · PRIMERA VICTORIA' : 'RECOMPENSA · PARTIDA REPETIDA'}</small></header>
           <div class="rg-rewbig">${CUR.map((c) => `<span>${this.itemIco(c, 3)}<b>+${rw.got[c]}</b><small>${esc(ROGUE_ITEMS[c].name)}</small></span>`).join('')}${first && boss ? `<span>${this.itemIco('muestra', 3)}<b>+1</b><small>Muestra de ${esc(boss.name)}</small></span>` : ''}</div>
           ${first && n % ROGUE_PER_CHAPTER === 0 ? `<div class="rg-boxnote"><small>📦 CAJA DEL CAPÍTULO ${m.chapter}</small>${this.prizeHtml(ROGUE_BOXES[m.chapter])}</div>` : ''}
@@ -480,7 +489,7 @@ class RogueEvent {
     for (const b of boxes) this.h.prize(b.prize);
     if (paid && !replay) {
       // la historia sigue tras los resultados: escena posterior y preparación de la siguiente (o el epílogo)
-      const nx = n < ROGUE_MATCHES.length ? this.beforePrep(n + 1) : { kind: 'scene' as const, id: 'epilogo' };
+      const after = ROGUE_MATCHES[rogueNo(n)], nx = after ? this.beforePrep(after.n) : { kind: 'scene' as const, id: 'epilogo' };
       r.resume = m.after && SCENE_BY_ID.has(m.after) ? { kind: 'scene', id: m.after, next: nx ?? undefined } : nx;
     }
     this.save();
@@ -494,19 +503,19 @@ class RogueEvent {
     const before: RogueAmounts = paid?.before ?? rogueBalance(this.r), after = rogueBalance(this.r);
     const g = paid?.grant;
     const t = `${String(Math.floor(res.timeSec / 60)).padStart(2, '0')}:${String(Math.floor(res.timeSec % 60)).padStart(2, '0')}`;
-    const nx = win && !replay && n < ROGUE_MATCHES.length ? matchOf(n + 1)! : null;
-    const nodes = ROGUE_MATCHES.filter((x) => x.chapter === m.chapter).map((x) => `<i class="${this.r.wins.includes(x.n) ? 'won' : ''}${x.n === n ? ' cur' : ''}${x.boss ? ' boss' : ''}"><b>${x.n}</b></i>`).join('<u></u>');
-    const el = this.panel('rg-results', `${this.head(win ? 'VICTORIA' : 'DERROTA', () => this.hub(), `Capítulo ${ch.n} · Partida ${n} · ${esc(m.title)}`)}
+    const nx = win && !replay ? ROGUE_MATCHES[rogueNo(n)] ?? null : null;
+    const nodes = ROGUE_MATCHES.filter((x) => x.chapter === m.chapter).map((x) => `<i class="${this.r.wins.includes(x.n) ? 'won' : ''}${x.n === n ? ' cur' : ''}${x.boss ? ' boss' : ''}"><b>${rogueNo(x.n)}</b></i>`).join('<u></u>');
+    const el = this.panel('rg-results', `${this.head(win ? 'VICTORIA' : 'DERROTA', () => this.hub(), `Capítulo ${ch.n} · Partida ${rogueNo(n)} · ${esc(m.title)}`)}
       <div class="rg-resbody ${win ? 'win' : 'lose'}">
         <h3 class="rg-reshead">${win ? (m.boss ? '¡INFECTADO DERROTADO!' : '¡ZONA SUPERADA!') : 'EL EQUIPO HA CAÍDO'}</h3>
         <div class="rg-chnodes big">${nodes}</div>
-        <div class="rg-stats"><span><small>Tiempo sobrevivido</small><b>${t}</b></span><span><small>Enemigos derrotados</small><b>${res.kills}</b></span><span><small>Objetivo</small><b>${win ? 'Completado ✓' : 'Fallido'}</b></span><span><small>Progreso</small><b>${this.r.wins.length}/25</b></span></div>
+        <div class="rg-stats"><span><small>Tiempo sobrevivido</small><b>${t}</b></span><span><small>Enemigos derrotados</small><b>${res.kills}</b></span><span><small>Objetivo</small><b>${win ? 'Completado ✓' : 'Fallido'}</b></span><span><small>Progreso</small><b>${wonCount(this.r)}/${ROGUE_MATCHES.length}</b></span></div>
         <div class="rg-loot">${win && g ? `<div class="rg-got"><small>${g.first ? 'PRIMERA VICTORIA' : 'PARTIDA REPETIDA'}${g.boss ? ' · RECOMPENSA DE JEFE' : ''}</small>
           ${CUR.map((c) => `<div class="rg-line" data-c="${c}">${this.itemIco(c, 2)}<span>${esc(ROGUE_ITEMS[c].name)}</span><b>+${g.got[c]}</b><em>${before[c]} › ${before[c] + g.got[c]}</em></div>`).join('')}
           ${g.boss ? `<div class="rg-line" data-c="muestra">${this.itemIco('muestra', 2)}<span>Muestra de ${esc(ROGUE_BY_KEY.get(g.boss)!.name)}</span><b>+1</b><em>${paid!.samplesBefore.length} › ${rogueSamples(this.r).length}</em></div>` : ''}</div>`
           : win ? '<p class="rg-note">Esta partida ya estaba pagada.</p>' : `<div class="rg-tipbox"><small>PARA EL PRÓXIMO INTENTO</small>${res.cause?.by ? `<p>Te derrotó <b>${esc(res.cause.by)}</b>${res.cause.attack ? ` (${esc(res.cause.attack)})` : ''}.</p>` : ''}<p>${esc(LOSE_TIP[m.boss ? 'jefe' : m.objective] ?? LOSE_TIP.sobrevivir)}</p>${rogueHelp(this.r, n) ? '<p>🩹 El refugio envía refuerzos: el próximo intento será algo más fácil.</p>' : ''}</div>`}
         ${boxes.map((b) => `<div class="rg-box"><small>📦 CAJA DEL CAPÍTULO ${b.chapter} · ${esc(ROGUE_CHAPTERS[b.chapter - 1].title)}</small>${this.prizeHtml(b.prize)}<em>Ya está en tu cuenta</em></div>`).join('')}</div>
-        ${nx ? `<div class="rg-next"><small>SIGUIENTE</small><b>Partida ${nx.n} · ${esc(nx.title)}</b><span>📍 ${esc(ROGUE_STAGES[nx.stage].name)}${nx.boss ? ` · ☣ Jefe: ${esc(ROGUE_BY_KEY.get(nx.boss)!.name)}` : ''}</span></div>` : ''}
+        ${nx ? `<div class="rg-next"><small>SIGUIENTE</small><b>Partida ${rogueNo(nx.n)} · ${esc(nx.title)}</b><span>📍 ${esc(ROGUE_STAGES[nx.stage].name)}${nx.boss ? ` · ☣ Jefe: ${esc(ROGUE_BY_KEY.get(nx.boss)!.name)}` : ''}</span></div>` : ''}
       </div>
       <footer class="rg-foot">${win ? `<button type="button" class="rg-go" data-cont>${replay ? 'VOLVER AL MAPA' : 'CONTINUAR HISTORIA'} ›</button>` : '<button type="button" class="rg-go" data-retry>REINTENTAR</button><button type="button" data-team>🚐 CAMBIAR EQUIPO</button>'}
         <button type="button" data-shop>🛒 TIENDA DEL EVENTO</button><button type="button" data-hub>🚐 VOLVER A LA CARAVANA</button></footer>`);
@@ -704,7 +713,7 @@ class RogueEvent {
     const el = this.panel('rg-info', `${this.head('Radio · el evento', () => this.hub())}
       <div class="rg-infobody"><div class="rg-collab">${IZ_LOGO_HTML}<b>×</b><img src="${ROGUE_EVENT.art.logoRogue}" alt="Inazuma Rogue"></div>
         <p class="rg-desc">${esc(ROGUE_EVENT.description)}</p>
-        <ul class="rg-steps"><li>25 partidas de supervivencia de hasta 3 minutos en 5 capítulos.</li><li>5 jefes infectados: Hatch, Blasi, Reef, Bobby y Erik.</li><li>Gana bebidas isotónicas, vendajes, medicinas y muestras para la Tienda de supervivencia.</li><li>Recupera a los cinco infectados y consigue a los diez personajes del evento: las primeras victorias dan justo para todos.</li><li>Cada capítulo terminado da una caja con fichas, monedas y Fichas EG. El 3 trae un banner y el 5, un marco.</li><li>Las partidas ganadas se pueden repetir, también en modo Pesadilla, para comprar más cosas en la tienda.</li><li>La dificultad es la del evento, sea cual sea tu rango. Si pierdes, el siguiente intento es algo más fácil.</li></ul>
+        <ul class="rg-steps"><li>15 partidas cortas de supervivencia en 5 capítulos: dos y el jefe.</li><li>5 jefes infectados: Hatch, Blasi, Reef, Bobby y Erik.</li><li>Gana bebidas isotónicas, vendajes, medicinas y muestras para la Tienda de supervivencia.</li><li>Recupera a los cinco infectados y consigue a los diez personajes del evento: las primeras victorias dan justo para todos.</li><li>Cada capítulo terminado da una caja con fichas, monedas y Fichas EG. El 3 trae un banner y el 5, un marco.</li><li>Las partidas ganadas se pueden repetir, también en modo Pesadilla, para comprar más cosas en la tienda.</li><li>La dificultad es la del evento, sea cual sea tu rango. Si pierdes, el siguiente intento es algo más fácil.</li></ul>
         <p class="rg-note">${ROGUE_EVENT.start ? `Del ${esc(ROGUE_EVENT.start)} al ${esc(ROGUE_EVENT.end ?? '')}` : 'Fechas por anunciar.'}</p></div>`);
     this.wire(el, { '[data-back]': () => this.hub() });
   }
@@ -728,7 +737,7 @@ class RogueEvent {
       window.clearInterval(this.hubTimer);
       const g = st.there.find((x) => x.event === ROGUE_EVENT.link.id), won = !!this.r.done;
       box.innerHTML = `<p class="ok">✓ Vinculada${st.name ? ` con <b>${esc(st.name)}</b>` : ''}</p>
-        <p>${g?.claimed ? `✓ Ya has recibido a ${prize} en Inazuma Rogue.` : g ? `🎁 ¡${prize} te espera! Abre Inazuma Rogue para recibirlo.` : won ? 'Has terminado el evento. El premio aún no está disponible: vuelve a mirar más tarde.' : `Termina las 25 partidas para conseguir a ${prize} en Inazuma Rogue.`}</p>
+        <p>${g?.claimed ? `✓ Ya has recibido a ${prize} en Inazuma Rogue.` : g ? `🎁 ¡${prize} te espera! Abre Inazuma Rogue para recibirlo.` : won ? 'Has terminado el evento. El premio aún no está disponible: vuelve a mirar más tarde.' : `Termina las 15 partidas para conseguir a ${prize} en Inazuma Rogue.`}</p>
         <button type="button" class="rg-irbtn" data-unlink>Desvincular</button>`;
       this.wire(box, { '[data-unlink]': (b) => {
         if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = '¿Seguro? Toca otra vez'; return; }
@@ -784,7 +793,7 @@ class RogueEvent {
     const sim = (victory: boolean) => {
       const n = Number(sel('[data-match]').value) || nextMatch(this.r) || 1;
       keep(); this.r.started = true;
-      this.afterMatch(n, { victory, timeSec: victory ? ROGUE_MATCH_SEC + 12 : 95, kills: 140 + n * 7, runId: `dev-${n}-${Date.now()}`, bossDefeated: victory && !!matchOf(n)!.boss }, false);
+      this.afterMatch(n, { victory, timeSec: victory ? rogueMatchSec(matchOf(n)!) + 12 : 95, kills: 140 + n * 7, runId: `dev-${n}-${Date.now()}`, bossDefeated: victory && !!matchOf(n)!.boss }, false);
     };
     bar.querySelector<HTMLElement>('[data-win]')!.onclick = () => sim(true);
     bar.querySelector<HTMLElement>('[data-lose]')!.onclick = () => sim(false);

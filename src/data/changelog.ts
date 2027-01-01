@@ -15,6 +15,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.39', date: '2027-01-01', title: '4.01: Inazuma Rogue, 15 partidas y más cortas',
+    features: [], fixes: [], visuals: [],
+    balance: ['(autor) Dos partidas y el jefe por capítulo (15 en vez de 25): conservan su identificador de antes, el guardado sigue valiendo y cada partida normal paga el doble.', '(autor) La primera partida del evento dura 1:00; las normales, 1:30 (capítulos 1 y 2) o 2:00 (3 a 5); las de jefe siguen en 3:00 (data/rogue.ts rogueMatchSec).', 'Despejar, mantener y escapar piden menos; sus oleadas siguen al ritmo de antes (roguePaceSec).'],
+  },
+  {
     version: '17.38', date: '2027-01-01', title: '4.0: Igno y Volt',
     features: ['(autor) Igno y Volt son Leyendas: uno de cada con el código INAROGUE (hasta el 16-1) y en su máquina, que se abre al terminar la historia y enseña el código.', 'Tráiler al entrar y menú temático del evento.'],
     fixes: ['Los Supervivientes e Infectados ascendían gratis, y un Superviviente ascendido pasaba a Zombi.'], visuals: [], balance: [],

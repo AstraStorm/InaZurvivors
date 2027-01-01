@@ -106,8 +106,10 @@ export function nextMatch(r: RogueSave): number {
   return ROGUE_MATCHES.find((m) => !r.wins.includes(m.n))?.n ?? 0;
 }
 /** una partida está abierta si es la primera o la anterior está ganada */
-export const matchOpen = (r: RogueSave, n: number) => n === 1 ? !!r.started : r.wins.includes(n - 1);
-export const chapterOpen = (r: RogueSave, ch: number) => matchOpen(r, (ch - 1) * ROGUE_PER_CHAPTER + 1);
+export const matchOpen = (r: RogueSave, n: number) => { const i = ROGUE_MATCHES.findIndex((m) => m.n === n); return i === 0 ? !!r.started : i > 0 && (r.wins.includes(n) || r.wins.includes(ROGUE_MATCHES[i - 1].n)); };
+export const chapterOpen = (r: RogueSave, ch: number) => matchOpen(r, ROGUE_MATCHES.find((m) => m.chapter === ch)!.n);
+/** partidas ganadas de las que tiene la campaña (un guardado de cuando eran 25 puede llevar otras) */
+export const wonCount = (r: RogueSave) => ROGUE_MATCHES.filter((m) => r.wins.includes(m.n)).length;
 export const chapterDone = (r: RogueSave, ch: number) => ROGUE_MATCHES.filter((m) => m.chapter === ch).every((m) => r.wins.includes(m.n));
 /** infectados recuperados / total */
 export const rogueRecovered = (r: RogueSave) => ROGUE_INFECTED.filter((c) => r.recovered.includes(c.key)).length;
@@ -129,11 +131,17 @@ export function grantWin(r: RogueSave, n: number, runId: string, now = Date.now(
   const before = rogueBalance(r), samplesBefore = rogueSamples(r);
   const first = !r.wins.includes(n);
   const { got, boss } = matchReward(n, first, hard);
+  if (first && boss) { // quien empezó con la campaña de 25 cobró menos por partida: el jefe completa lo que da su capítulo
+    const ch = matchOf(n)!.chapter, due = ZERO(), paid = ZERO();
+    for (const m of ROGUE_MATCHES) if (m.chapter === ch) add(due, matchReward(m.n, true).got);
+    for (const g of Object.values(r.grants)) if (g.first && Math.ceil(g.m / ROGUE_PER_CHAPTER) === ch) add(paid, g.got);
+    for (const c of ['bebida', 'vendaje', 'medicina'] as RogueCurrency[]) got[c] = Math.max(got[c], due[c] - paid[c]);
+  }
   const grant: RogueGrant = { m: n, first, boss: first ? boss : null, at: now, got };
   r.grants[runId] = grant;
   if (first) { r.wins.push(n); r.wins.sort((a, b) => a - b); }
   if (first && boss && !r.recovered.includes(boss)) r.recovered.push(boss);
-  if (r.wins.length >= ROGUE_MATCHES.length) r.done = true;
+  if (wonCount(r) >= ROGUE_MATCHES.length) r.done = true;
   return { grant, before, samplesBefore };
 }
 
@@ -206,7 +214,7 @@ export function ensureBoughtOwned(r: RogueSave, owned: Record<string, unknown>, 
   for (const k of Object.keys(r.bought)) { const c = ROGUE_BY_KEY.get(k); if (c && !owned[String(c.id)]) give(c.id); }
 }
 
-/** el balance de la campaña: todo lo que dan las 25 primeras victorias frente a lo que cuestan los diez */
+/** el balance de la campaña: todo lo que dan las primeras victorias frente a lo que cuestan los diez */
 export function rogueBudget() {
   const income = ZERO(), cost = ZERO();
   for (const m of ROGUE_MATCHES) add(income, matchReward(m.n, true).got);

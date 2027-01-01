@@ -6026,4 +6026,13 @@ export const FR: Record<string, string> = {
   "Mira el tráiler de la colaboración con Inazuma Rogue. Se abre el 1 de enero a las 12:00 (hora de España).": "Regarde la bande-annonce de la collaboration avec Inazuma Rogue. Ouverture le 1er janvier à 12:00 (heure d'Espagne).",
   "Activar sonido": "Activer le son",
   "Silenciar": "Couper le son",
+  "InaZurvivors 4.01 — Inazuma Rogue, más directo": "InaZurvivors 4.01 — Inazuma Rogue, plus direct",
+  "Menos partidas antes de cada jefe": "Moins de matchs avant chaque boss",
+  "La historia del evento pasa de 25 a 15 partidas, más cortas, y da los mismos premios en total.": "L'histoire de l'événement passe de 25 à 15 matchs, plus courts, et donne les mêmes récompenses au total.",
+  "Dos partidas y el jefe": "Deux matchs et le boss",
+  "Cada capítulo tenía cuatro partidas antes del jefe y ahora tiene dos. Si ya habías empezado, conservas todo tu progreso.": "Chaque chapitre avait quatre matchs avant le boss et en a maintenant deux. Si tu avais déjà commencé, tu gardes toute ta progression.",
+  "Menos espera": "Moins d'attente",
+  "La primera partida dura 1 minuto. Las demás, entre 1:30 y 2 minutos, o hasta cumplir un objetivo que ahora pide menos.": "Le premier match dure 1 minute. Les autres durent entre 1:30 et 2 minutes, ou jusqu'à ce que tu remplisses un objectif désormais plus court.",
+  "Los jefes, igual que antes": "Les boss, comme avant",
+  "Las cinco partidas de jefe siguen durando 3 minutos más el combate.": "Les cinq matchs de boss durent toujours 3 minutes, plus le combat.",
 };

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ROGUE_BOXES, ROGUE_GOODS, ROGUE_CHARS, ROGUE_MATCHES, ROGUE_PRICES, ROGUE_SHOP_ORDER, ROGUE_STAGES } from '../src/data/rogue';
+import { ROGUE_BOXES, ROGUE_GOODS, ROGUE_CHARS, ROGUE_MATCHES, ROGUE_PRICES, ROGUE_SHOP_ORDER, ROGUE_STAGES, rogueMatchSec, roguePaceSec } from '../src/data/rogue';
 import { ROGUE_SCENES, SCENE_BY_ID } from '../src/data/rogueScript';
 import { PENNANT_BY_ID } from '../src/data/pennants';
 import { rogueArena } from '../src/ui/rogue/setup';
 import {
-  buyGood, goodsLeft, matchReward, noteLoss, rogueHelp, takeBoxes,
-  buyRogue, grantWin, matchOpen, mergeRogue, newRogue, nextMatch, rogueBalance, rogueBudget, rogueRecovered, rogueSamples, shopState,
+  buyGood, goodsLeft, matchOf, matchReward, noteLoss, rogueHelp, takeBoxes,
+  buyRogue, grantWin, matchOpen, mergeRogue, newRogue, nextMatch, rogueBalance, rogueBudget, rogueRecovered, rogueSamples, shopState, wonCount,
 } from '../src/systems/rogue';
 
 const playAll = () => {
@@ -15,8 +15,9 @@ const playAll = () => {
 };
 
 describe('Evento Inazuma Rogue: campaña', () => {
-  it('25 partidas en 5 capítulos, jefes en la 5, 10, 15, 20 y 25', () => {
-    expect(ROGUE_MATCHES).toHaveLength(25);
+  it('15 partidas en 5 capítulos: dos y el jefe', () => {
+    expect(ROGUE_MATCHES).toHaveLength(15);
+    for (let c = 1; c <= 5; c++) expect(ROGUE_MATCHES.filter((m) => m.chapter === c).map((m) => !!m.boss)).toEqual([false, false, true]);
     expect(ROGUE_MATCHES.filter((m) => m.boss).map((m) => m.n)).toEqual([5, 10, 15, 20, 25]);
     expect(ROGUE_MATCHES.filter((m) => m.boss).map((m) => m.boss)).toEqual(['hatch', 'blasi', 'reef', 'bobby', 'erik']);
   });
@@ -32,14 +33,27 @@ describe('Evento Inazuma Rogue: campaña', () => {
     const r = newRogue();
     expect(matchOpen(r, 1)).toBe(false);
     r.started = true;
-    expect(matchOpen(r, 1)).toBe(true); expect(matchOpen(r, 2)).toBe(false);
+    expect(matchOpen(r, 1)).toBe(true); expect(matchOpen(r, 4)).toBe(false);
     grantWin(r, 1, 'a');
-    expect(matchOpen(r, 2)).toBe(true); expect(nextMatch(r)).toBe(2);
+    expect(matchOpen(r, 4)).toBe(true); expect(nextMatch(r)).toBe(4);
+  });
+});
+
+describe('Evento Inazuma Rogue: guardados de cuando eran 25 partidas', () => {
+  const OLD = { bebida: 60, vendaje: 12, medicina: 3 }, BOSS = { bebida: 170, vendaje: 35, medicina: 9 };
+  for (let k = 0; k <= 25; k++) it(`con ${k} ganadas puede seguir, terminar y no cobra menos`, () => {
+    const r = newRogue(); r.started = true;
+    for (let n = 1; n <= k; n++) { r.wins.push(n); r.grants[`v${n}`] = { m: n, first: true, boss: matchOf(n)?.boss ?? null, at: 1, got: n % 5 ? { ...OLD } : { ...BOSS } }; }
+    for (let n = nextMatch(r), i = 0; n && i < 30; n = nextMatch(r), i++) { expect(matchOpen(r, n)).toBe(true); grantWin(r, n, `n${n}`); }
+    expect(nextMatch(r)).toBe(0); expect(wonCount(r)).toBe(15);
+    if (k < 25) expect(r.done).toBe(true);
+    const b = rogueBalance(r), all = rogueBudget().income;
+    for (const c of ['bebida', 'vendaje', 'medicina'] as const) expect(b[c]).toBeGreaterThanOrEqual(all[c]);
   });
 });
 
 describe('Evento Inazuma Rogue: economía', () => {
-  it('las 25 primeras victorias pagan exactamente los diez personajes', () => {
+  it('las 15 primeras victorias pagan exactamente los diez personajes', () => {
     const b = rogueBudget();
     expect(b.income).toEqual({ bebida: 2050, vendaje: 415, medicina: 105 });
     expect(b.left).toEqual({ bebida: 0, vendaje: 0, medicina: 0 });
@@ -58,21 +72,21 @@ describe('Evento Inazuma Rogue: economía', () => {
     const r = newRogue(); r.started = true;
     expect(grantWin(r, 1, 'x')).not.toBeNull();
     expect(grantWin(r, 1, 'x')).toBeNull();
-    expect(rogueBalance(r)).toEqual({ bebida: 60, vendaje: 12, medicina: 3 });
+    expect(rogueBalance(r)).toEqual({ bebida: 120, vendaje: 24, medicina: 6 });
     // repetirla con otra partida paga lo de repetida
     grantWin(r, 1, 'y');
-    expect(rogueBalance(r)).toEqual({ bebida: 90, vendaje: 18, medicina: 5 });
+    expect(rogueBalance(r)).toEqual({ bebida: 150, vendaje: 30, medicina: 8 });
   });
   it('dos pestañas o la nube se unen sin duplicar nada', () => {
     const a = newRogue(); a.started = true;
     grantWin(a, 1, 'r1');
     const b = structuredClone(a);
-    grantWin(a, 2, 'r2');
-    grantWin(b, 2, 'r2'); // la misma partida cobrada en las dos copias
-    grantWin(b, 3, 'r3');
+    grantWin(a, 4, 'r2');
+    grantWin(b, 4, 'r2'); // la misma partida cobrada en las dos copias
+    grantWin(b, 7, 'r3');
     const m = mergeRogue(a, b);
     expect(Object.keys(m.grants).sort()).toEqual(['r1', 'r2', 'r3']);
-    expect(rogueBalance(m)).toEqual({ bebida: 180, vendaje: 36, medicina: 9 });
+    expect(rogueBalance(m)).toEqual({ bebida: 360, vendaje: 72, medicina: 18 });
   });
   it('comprar es una sola operación: sin recursos o bloqueado no cambia nada; cada uno una vez', () => {
     const r = newRogue(); r.started = true;
@@ -80,7 +94,7 @@ describe('Evento Inazuma Rogue: economía', () => {
     expect(shopState(r, 'julia')).toBe('sin-recursos');
     expect(buyRogue(r, 'julia', (id) => gave.push(id))).toEqual({ ok: false, why: 'sin-recursos' });
     expect(shopState(r, 'hatch')).toBe('bloqueado');
-    for (const n of [1, 2]) grantWin(r, n, `k${n}`);
+    grantWin(r, 1, 'k1');
     expect(buyRogue(r, 'julia', (id) => gave.push(id))).toEqual({ ok: true });
     expect(buyRogue(r, 'julia', (id) => gave.push(id))).toEqual({ ok: false, why: 'obtenido' });
     expect(gave).toEqual([970000]);
@@ -152,5 +166,16 @@ describe('Evento Inazuma Rogue: cajas, suministros, Pesadilla y ayuda (31-12)', 
     expect(rogueHelp(r, 1)).toBe(3); expect(rogueHelp(r, 2)).toBe(0);
     grantWin(r, 1, 'a'); expect(rogueHelp(r, 1)).toBe(0);
     expect(rogueArena(4, 3).density[0][1]).toBeLessThan(rogueArena(4).density[0][1]);
+  });
+  it('la primera dura un minuto, las normales menos que las de jefe, y los objetivos caben en ese tiempo', () => {
+    const sec = (n: number) => rogueMatchSec(matchOf(n)!);
+    expect(sec(1)).toBe(60);
+    for (const m of ROGUE_MATCHES) m.boss ? expect(sec(m.n)).toBe(180) : expect(sec(m.n)).toBeLessThanOrEqual(120);
+    for (const m of ROGUE_MATCHES) {
+      const a = rogueArena(m.n);
+      expect(Math.max(...a.density.map(([t]) => t))).toBeLessThan(roguePaceSec(m));
+      expect(Math.max(...a.zombies.map((z) => z.from))).toBeLessThan(roguePaceSec(m));
+      if (m.objective === 'mantener') expect(a.objective!.goal).toBeLessThan(sec(m.n));
+    }
   });
 });

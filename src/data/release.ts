@@ -76,6 +76,19 @@ const SCHEDULED: PublicRelease[] = [
 ];
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const PAST_RELEASES: PublicRelease[] = [
+  // 4.01 (author): the Inazuma Rogue event goes from 25 matches to 15, and shorter (data/rogue.ts ROGUE_MATCHES, rogueMatchSec)
+  {
+    version: '4.01', date: '2027-01-01',
+    title: tr("InaZurvivors 4.01 — Inazuma Rogue, más directo"),
+    tagline: tr("Menos partidas antes de cada jefe"),
+    intro: tr("La historia del evento pasa de 25 a 15 partidas, más cortas, y da los mismos premios en total."),
+    features: [
+      { icon: '🧟', title: tr("Dos partidas y el jefe"), text: tr("Cada capítulo tenía cuatro partidas antes del jefe y ahora tiene dos. Si ya habías empezado, conservas todo tu progreso.") },
+      { icon: '⏱️', title: tr("Menos espera"), text: tr("La primera partida dura 1 minuto. Las demás, entre 1:30 y 2 minutos, o hasta cumplir un objetivo que ahora pide menos.") },
+      { icon: '👹', title: tr("Los jefes, igual que antes"), text: tr("Las cinco partidas de jefe siguen durando 3 minutos más el combate.") },
+    ],
+    start: [],
+  },
   // 3.95: the draw of the Inaz-Lotería, loaded late; the menu only shows it to whoever has a prize to collect
   {
     version: '3.95', date: '2026-12-31',
@@ -1221,7 +1234,9 @@ const PAST_RELEASES: PublicRelease[] = [
     start: [tr('Entra con Google o juega como invitado'), tr('Crea tu perfil'), tr('Elige tu club favorito'), tr('Consigue tus 5 primeros futbolistas'), tr('Prepara tu plantilla'), tr('Sobrevive, recluta y mejora tus técnicas')],
   },
 ];
-const ALL_RELEASES = SCHEDULED.concat(PAST_RELEASES);
+// 4.0 goes right after 4.01 and stays out of PAST_RELEASES: it had its own post on Discord, and Destin_Bot (still at 3.95) would
+// announce it again. Once the bot has posted 4.01, 4.0 can move there and this goes back to SCHEDULED.concat(PAST_RELEASES).
+const ALL_RELEASES = [...PAST_RELEASES.slice(0, 1), ...SCHEDULED, ...PAST_RELEASES.slice(1)];
 /** the versions already out (read once when the game loads: whoever is in at 12:00 sees the 3.0 when they reload) */
 export const PUBLIC_RELEASES = ALL_RELEASES.filter((r) => !r.from || Date.now() >= Date.parse(r.from));
 /** a version announced but not out yet (the 3.0 presentation, in its «Próximamente» form) */

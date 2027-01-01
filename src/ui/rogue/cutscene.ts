@@ -6,7 +6,7 @@
  * texto de transición y silencio dramático. Saltar resuelve todo al instante: las escenas solo muestran, el progreso lo
  * aplica el flujo del evento (ui/rogue/flow.ts), así que saltar nunca rompe nada.
  */
-import { ROGUE_BY_KEY, ROGUE_CHAPTERS, ROGUE_EXTRAS, ROGUE_PER_CHAPTER, ROGUE_STAGES, type RogueExpr } from '../../data/rogue';
+import { ROGUE_BY_KEY, ROGUE_CHAPTERS, ROGUE_EXTRAS, ROGUE_MATCHES, ROGUE_STAGES, type RogueExpr } from '../../data/rogue';
 import { sceneMusic, type Scene, type Step, type Who } from '../../data/rogueScript';
 import { ROGUE_FIRE, ROGUE_TECHS } from '../../data/rogue';
 import { setMusicContext } from '../../game/music';
@@ -136,7 +136,7 @@ export class CutscenePlayer {
     this.stage.sway = 1.4;
     // cartel de capítulo al empezar cada uno, y de lugar en todas las escenas
     const pm = /^p(\d+)-antes$/.exec(scene.id), n = pm ? Number(pm[1]) : 0;
-    const ch = n && (n - 1) % ROGUE_PER_CHAPTER === 0 ? ROGUE_CHAPTERS[(n - 1) / ROGUE_PER_CHAPTER] : null;
+    const ch = n ? ROGUE_CHAPTERS.find((c) => ROGUE_MATCHES.find((m) => m.chapter === c.n)!.n === n) ?? null : null;
     if (ch) void this.chapterCard(ch.n, ch.title, ch.narrator, ch.color);
     else void this.locCard(ROGUE_STAGES[scene.stage]?.name ?? '', scene.title);
     for (const [i, st0] of scene.steps.entries()) {
