@@ -15,6 +15,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.41', date: '2027-01-01', title: '4.01: la transformación de Igno y Volt ya no congela la partida',
+    features: [], fixes: ['(pacoolr._) Al transformarse Igno o Volt (100 derribos) la partida se congelaba: `rogueFx` perdía su `this`.', 'La pantalla del código para vincular dice dónde se escribe en Inazuma Rogue (Cuenta → Conectar con InaZurvivors).'],
+    visuals: [], balance: [],
+  },
+  {
     version: '17.40', date: '2027-01-01', title: '4.01: los jefes de Inazuma Rogue, con su sprite',
     features: [], fixes: ['Los cinco jefes del evento salían con el minisprite de otros rivales (provisional desde la 4.0) en vez del suyo de zombi.'],
     visuals: [], balance: [],

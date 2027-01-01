@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ROGUE_BOXES, ROGUE_GOODS, ROGUE_CHARS, ROGUE_MATCHES, ROGUE_PRICES, ROGUE_SHOP_ORDER, ROGUE_STAGES, rogueMatchSec, roguePaceSec } from '../src/data/rogue';
 import { ROGUE_SCENES, SCENE_BY_ID } from '../src/data/rogueScript';
 import { PENNANT_BY_ID } from '../src/data/pennants';
@@ -196,5 +196,15 @@ describe('Evento Inazuma Rogue: jefes', () => {
       expect(existsSync(`public/${u.texture}`), key).toBe(true);
       expect(u.animations.find((a) => a.index === 12)!.frames.map((f) => f.f)).toEqual([20, 21, 22, 23]);
     }
+  });
+});
+
+describe('Evento Inazuma Rogue: efectos de Igno y Volt', () => {
+  it('rogueFx se puede llamar suelta (la transformación congelaba la partida)', async () => {
+    vi.doMock('phaser', () => ({ default: {} }));
+    const { rogueFx } = await import('../src/game/fxRogue');
+    const scene = { textures: { exists: () => false } } as unknown as Parameters<typeof rogueFx>[0];
+    expect(rogueFx(scene, 'esmeralda', 0, 0, 0)).toBeNull();
+    expect(rogueFx(scene, 'amanecer_fin', 0, 0, 0)).toBeNull();
   });
 });

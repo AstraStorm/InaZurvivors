@@ -15,7 +15,8 @@ const VOLT_FX = ['optico_carga', 'optico_balon', 'optico_fin', 'ala', 'ala_fin',
 export type RogueFxName = (typeof IGNO_FX)[number] | (typeof VOLT_FX)[number];
 const set = pixelFxSet<RogueFxName>('rogue', [...IGNO_FX, ...VOLT_FX], (ids) => [...(ids.has(IGNO) ? IGNO_FX : []), ...(ids.has(VOLT) ? VOLT_FX : [])]);
 export const preloadRogueFx = (scene: S, ids: Iterable<number>) => set.load(scene, ids);
-export const rogueFx = set.play;
+/** llamada desde `set` (usa `this`): suelta (`= set.play`) daba error al transformarse Igno o Volt y la partida se congelaba */
+export const rogueFx = (scene: S, n: RogueFxName, x: number, y: number, depth: number) => set.play(scene, n, x, y, depth);
 
 /** detras: la carga se pinta detrás del jugador (el sol, la luna con las alas); sin balón es un regate */
 export interface RogueTechFx { key: string; carga: RogueFxName; detras?: boolean; balon?: RogueFxName; fin: RogueFxName; temblor: number }

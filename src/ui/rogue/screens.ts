@@ -754,8 +754,8 @@ class RogueEvent {
       void L.code().then((c) => {
         if (!alive()) return;
         const text = `${c.code.slice(0, 4)}-${c.code.slice(4)}`, end = Date.now() + Math.min(600000, Math.max(0, Date.parse(c.expires_at) - Date.now()));
-        box.innerHTML = `<p>Escribe este código en Inazuma Rogue:</p><b class="rg-ircode">${esc(text)}</b><button type="button" class="rg-irbtn" data-copy>Copiar</button><p class="left"></p>
-          <p class="rg-note">No se lo pases a nadie: quien lo escriba unirá su cuenta a la tuya.</p>`;
+        box.innerHTML = `<p>En Inazuma Rogue, inicia sesión y entra en <b>Cuenta → 🔗 Conectar con InaZurvivors</b>. Escribe allí este código:</p><b class="rg-ircode">${esc(text)}</b><button type="button" class="rg-irbtn" data-copy>Copiar</button><p class="left"></p>
+          <p class="rg-note">En la casilla de códigos de regalo («Canjear») no funciona.</p><p class="rg-note">No se lo pases a nadie: quien lo escriba unirá su cuenta a la tuya.</p>`;
         this.wire(box, { '[data-copy]': (k) => { void (navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard'))).then(() => { k.textContent = '¡Copiado!'; }).catch(() => this.h.toast('Cópialo a mano: ' + text)); } });
         const left = box.querySelector<HTMLElement>('.left')!;
         let n = 0, asking = false;
