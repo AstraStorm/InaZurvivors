@@ -7,6 +7,7 @@ import './styleNews32.css';
 import './styleMapPath.css';
 import './styleThanks.css';
 import './styleRogue.css';
+import './styleRogueMenu.css'; // evento Inazuma Rogue: el menú principal, la sangre y el tráiler
 import { rogueSetup } from './ui/rogue/setup';
 import './styleGts.css';
 import './styleCoop.css';

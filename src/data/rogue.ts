@@ -17,6 +17,8 @@ export const ROGUE_EVENT = {
   name: 'InaZurvivors × Inazuma Rogue',
   /** el evento no existe para los jugadores hasta esta hora (reloj del servidor) */
   opensAt: '2027-01-01T12:00:00+01:00',
+  /** hasta cuándo el menú principal lleva el tema del evento (ui/rogueMenu.ts) y sale el tráiler al entrar */
+  themeTo: '2027-01-16T00:00:00+01:00',
   /** el tráiler (autor: el banner lleva aquí, ya no al teaser) */
   trailer: 'https://www.tiktok.com/@aastra.__/video/7723229831323847958',
   /** fechas (autor: del 1 al 15 de enero de 2027, dos semanas como mínimo), como se leen; null = sin fecha. Las del vínculo

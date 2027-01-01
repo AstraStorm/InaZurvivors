@@ -162,6 +162,8 @@ import { canAfford, nextMatch, rogueOf, rogueRecovered } from '../systems/rogue'
 import { winterOn } from '../systems/winter';
 import { fireworksOn, menuFireworks } from './fireworks';
 import { dressMenu } from './winterMenu';
+import { dressRogueMenu, rogueTheme } from './rogueMenu';
+import { playTrailer, trailerSeen } from './rogueTrailer';
 
 type Frames = Record<string, { frame: { x: number; y: number; w: number; h: number }; sheet?: number }>;
 
@@ -449,10 +451,15 @@ export class App {
     void this.intro(this.save.introSeen).then(() => {
       if (!returning) { this.afterIntro(); after?.(); return; }
       this.titleScreen(() => {
+        // evento Inazuma Rogue (autor): el tráiler al abrir el juego, la primera vez; el menú espera debajo
+        if (this.rogueThemed() && !trailerSeen()) { playTrailer(this.save.settings, open); return; }
+        open();
+      });
+      const open = () => {
         this.mainMenu(); void Promise.resolve(after?.()).then(() => { void this.giftsSync(); this.openLink(link); link = {}; });
         // 3.3: the rewards of a Twitch stream watched with the game open, out of a match
         window.setInterval(() => { if (!document.hidden && !document.getElementById('hud')) void this.giftsSync(); }, 10 * 60_000);
-      });
+      };
     });
   }
 
@@ -1836,7 +1843,9 @@ export class App {
       </section>
       <footer class="menu-foot legal-foot"><span>${tr('Fangame gratuito, sin ánimo de lucro y no oficial, creado por AstraStorm17. Inazuma Eleven y todos sus derechos pertenecen a LEVEL-5 y sus respectivos titulares. Este proyecto no está afiliado, patrocinado ni aprobado por LEVEL-5. ·')} <button id="credits" class="legal-link">${tr('Aviso legal')}</button> · ${esc(VERSION_LABEL)}</span></footer>
       ${musicUnlocked() ? '' : `<div class="audio-hint">${tr('Haz clic en cualquier parte para activar la música')}</div>`}</div>`, 'menu-mode');
-    if (fireworksOn()) menuFireworks(this.root, this.save.settings); // 3.9: 31 December and 1 January
+    const themed = this.rogueThemed(); // evento Inazuma Rogue: el Raimon destruido de noche (sin los fuegos de Año Nuevo encima)
+    if (themed) dressRogueMenu(this.root, this.m, this.save.settings, () => playTrailer(this.save.settings, () => undefined));
+    if (fireworksOn() && !themed) menuFireworks(this.root, this.save.settings); // 3.9: 31 December and 1 January
     if (winterOn()) dressMenu(this.root, this.save.settings); // snow and Santa hats, 1 to 29 December
     this.on('[data-sheet]', 'click', (e, el) => { e.stopPropagation(); this.collection(Number(el.dataset.sheet)); });
     // Fix 1.31: notice when the Colección has something new to collect (once per new reward, not on every visit)
@@ -2026,7 +2035,7 @@ export class App {
     const slides: { kicker: string; title: string; text: string; cta: string; color: string; art: string; tag?: string; act: () => void }[] = [];
     // evento Inazuma Rogue (solo si está visible): banner con los dos logos, aviso de evento especial e información
     if (this.rogueOn()) slides.push({ kicker: +now < Date.parse(ROGUE_EVENT.opensAt) + 12 * 3600_000 ? tr('HOY · YA DISPONIBLE') : tr('EVENTO ESPECIAL'), title: 'InaZurvivors × Inazuma Rogue', text: ROGUE_EVENT.description, cta: rogueOf(this.save).started ? tr('Continuar') : tr('¡Jugar evento!'), color: '#4a5a3a', tag: tr('NUEVO'),
-      art: `<span class="m5-rogue">${IZ_LOGO_HTML}<b>×</b><img src="${ROGUE_EVENT.art.logoRogue}" alt=""></span>`, act: () => this.rogueEvent('hub') });
+      art: `<span class="m5-full m5-full-rogue"><img class="m5-full-bg" src="art/rogue/banner.webp" alt=""><span class="m5-full-logos"><img src="art/logo/logo.png" alt="InaZurvivors"><i>×</i><img src="art/rogue/logo.webp" alt="Inazuma Rogue"></span></span>`, act: () => this.rogueEvent('hub') });
     const news = allNews(true, serverNow())[0];
     // Navidad y Reyes: the Kings' gift, first while it can be collected
     if (reyesGiftOpen(now) && reyesGiftMissing(this.save, now).length) slides.push({ kicker: tr('REGALO DE REYES'), title: tr('Los Reyes Magos'), text: tr('Melchor el 5, Gaspar el 6 y Baltasar el 7: un Rey Mago gratis cada día. Quedan {x1}.', { x1: this.leftText(Date.parse(REYES_GIFT.to) - +now) }),
@@ -2190,6 +2199,8 @@ export class App {
       text: xp.code ? tr('Encuéntralo y canjéalo en «Códigos».') : tr('Míralo en la cuenta de InaZurvivors.'), cta: tr('Ver el post'), color: '#ffd23f', tag: xp.code ? tr('CÓDIGO') : tr('NUEVO'),
       art: `<span class="m5-full m5-full-x"><img class="m5-full-bg" src="art/tienda/skins-banner.webp" alt=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${X_PATH}"/></svg></span>`,
       act: () => { window.open(xPostUrl(xp), '_blank', 'noopener'); } });
+    // evento Inazuma Rogue: con el menú temático, su banner va el primero
+    if (this.rogueThemed()) { const i = slides.findIndex((x) => x.title === 'InaZurvivors × Inazuma Rogue'); if (i > 0) slides.unshift(...slides.splice(i, 1)); }
     return slides;
   }
   private promoHtml(slides: ReturnType<App['promoSlides']>) {
@@ -3366,6 +3377,8 @@ export class App {
   /** evento Inazuma Rogue: visible desde ROGUE_EVENT.opensAt; en desarrollo siempre */
   private rogueShown = false;
   private rogueOn() { return this.rogueShown; }
+  /** evento Inazuma Rogue: el menú lleva su tema mientras dura */
+  private rogueThemed() { return this.rogueShown && rogueTheme(import.meta.env.DEV, new URLSearchParams(location.search).get('qa'), serverNow()); }
   /** la tarjeta del evento, justo debajo de Modo Duelo: progreso, infectados recuperados y aviso si hay algo pendiente */
   private rogueCard() {
     if (!this.rogueOn()) return '';

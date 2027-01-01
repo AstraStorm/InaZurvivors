@@ -6018,4 +6018,6 @@ export const EN: Record<string, string> = {
   "Colaboración con Inazuma Rogue: se abre hoy a las 12:00 (hora de España).": "Inazuma Rogue collaboration: it opens today at 12:00 (Spain time).",
   "InaZurvivors x Inazuma Rogue: el tráiler": "InaZurvivors x Inazuma Rogue: the trailer",
   "Mira el tráiler de la colaboración con Inazuma Rogue. Se abre el 1 de enero a las 12:00 (hora de España).": "Watch the trailer of the Inazuma Rogue collaboration. It opens on 1 January at 12:00 (Spain time).",
+  "Activar sonido": "Turn sound on",
+  "Silenciar": "Mute",
 };
