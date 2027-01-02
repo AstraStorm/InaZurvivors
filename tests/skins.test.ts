@@ -19,10 +19,10 @@ describe('3.9: Tienda de skins', () => {
     expect(s.skins!.tickets).toBe(10);
   });
   it('sixteen recolours and the author\'s 63 redesigns, one id each', () => {
-    expect(SKINS.length).toBe(79);
-    expect(new Set(SKINS.map((s) => s.id)).size).toBe(79);
+    expect(SKINS.length).toBe(82);
+    expect(new Set(SKINS.map((s) => s.id)).size).toBe(82);
     for (const s of SKINS) expect(s.id.startsWith(`${s.player}-`)).toBe(true);
-    expect(['comun', 'raro', 'epico', 'legendario', 'mitico', 'leyenda'].map((r) => SKINS.filter((s) => s.rarity === r).length)).toEqual([4, 6, 6, 23, 21, 19]);
+    expect(['comun', 'raro', 'epico', 'legendario', 'mitico', 'leyenda', 'fundador'].map((r) => SKINS.filter((s) => s.rarity === r).length)).toEqual([4, 6, 6, 23, 21, 19, 3]);
   });
   it('tickets cost coins, skins cost tickets', () => {
     const s = save(TICKET_PRICE * 3 + 10, 157);
@@ -53,7 +53,7 @@ describe('3.9: Tienda de skins', () => {
   it('the first rotation lasts a month; what was bought stays', () => {
     const s = save(TICKET_PRICE * 2, 2, 1548), end = Date.parse('2027-01-28T12:00:00+01:00');
     buyTickets(s, 2);
-    for (const d of SKINS) expect(skinSaleEnd(d, OPEN), d.id).toBe(end);
+    for (const d of SKINS) if (d.rarity !== 'fundador') expect(skinSaleEnd(d, OPEN), d.id).toBe(end);
     expect(buySkin(s, '2-rubi', end - 1)).toBe(true);
     expect(skinBlock(s, '1548-oceano', end)).toBe('fuera');
     expect(buySkin(s, '1548-oceano', end)).toBe(false);
@@ -68,7 +68,7 @@ describe('3.9: Tienda de skins', () => {
     const m = JSON.parse(fs.readFileSync('public/generated/manifest.json', 'utf8'));
     for (const s of SKINS) for (const k of ['mug', 'face', 'head']) expect(fs.existsSync(`public/${m.skins[s.id][k]}`), s.id).toBe(true);
     // the redesigned ones (legendario and up) bring their own body
-    for (const s of SKINS) { const a = m.skins[s.id]; expect(!!a.full, s.id).toBe(['legendario', 'mitico', 'leyenda'].includes(s.rarity)); if (a.anim) expect(fs.existsSync(`public/${a.anim}`), s.id).toBe(true); }
+    for (const s of SKINS) { const a = m.skins[s.id]; expect(!!a.full, s.id).toBe(['legendario', 'mitico', 'leyenda', 'fundador'].includes(s.rarity)); if (a.anim) expect(fs.existsSync(`public/${a.anim}`), s.id).toBe(true); }
   });
 });
 

@@ -116,7 +116,7 @@ import { applyGtsLedger, canLeave, gtsBanned, gtsError, gtsSlots, gtsSpare, type
 import { fmtNum, getLang, LANGS, locale, resolveLang, setLang, tr, type Lang } from '../i18n/i18n';
 import { tEl, tTech } from '../i18n/data';
 import { buzz, HAPTIC, setHaptics } from '../game/haptics';
-import { accountId, adminBannerVotes, adminBugReports, aliusEventClaim, bannerVoteTop, castBannerVote, myBannerVote, adminDuelMetrics, adminMetrics, adminPlayerStats, adminUpdateBug, amIAdmin, consumeAuthRedirect, deleteAccount, deleteMyBugReports, deleteShot, myBugReports, notifyBug, shotUrl, submitBugReport, uploadShot, getCloudSave, leaderboard, seasonBuyNormalKey, seasonClaimLevels, seasonRunFinish, seasonRunStart, seasonRunTick, seasonState, myPosition, passHolders, sectorSides, profileBanners, profileFrames, profileSkins, sectorClaim, sectorCredit, sectorJoin, sectorStatus, type SectorPrize, type SectorStatus, publicProfile, type PublicProfile, myProfile, onlineConfigured, putCloudSave, reserveUsername, resetMyProgress, signedEmail, signedIn, signInWithGoogle, signOut, submitScore, usernameAvailable, type BoardQuery, type BoardRow, type BugFilter, type BugRow, type CloudSave } from '../online/client';
+import { giftEventClaim, giftEventSeen, giftEventsState, accountId, adminBannerVotes, adminBugReports, aliusEventClaim, bannerVoteTop, castBannerVote, myBannerVote, adminDuelMetrics, adminMetrics, adminPlayerStats, adminUpdateBug, amIAdmin, consumeAuthRedirect, deleteAccount, deleteMyBugReports, deleteShot, myBugReports, notifyBug, shotUrl, submitBugReport, uploadShot, getCloudSave, leaderboard, seasonBuyNormalKey, seasonClaimLevels, seasonRunFinish, seasonRunStart, seasonRunTick, seasonState, myPosition, passHolders, sectorSides, profileBanners, profileFrames, profileSkins, sectorClaim, sectorCredit, sectorJoin, sectorStatus, type SectorPrize, type SectorStatus, publicProfile, type PublicProfile, myProfile, onlineConfigured, putCloudSave, reserveUsername, resetMyProgress, signedEmail, signedIn, signInWithGoogle, signOut, submitScore, usernameAvailable, type BoardQuery, type BoardRow, type BugFilter, type BugRow, type CloudSave } from '../online/client';
 import { backup, isOwnUpload, linkPlan, markPush, progressOf, summarize, type SaveSummary } from '../online/cloudSync';
 import { epochOf, freshProgress, resetSummary } from '../systems/resetProgress';
 import { scoreOf, localBoard, mapMult, recordBest } from '../systems/leaderboard';
@@ -131,7 +131,11 @@ import { confetti, countUp, flyTo } from './rewardFx';
 import { frameSvg, hasFrameArt, pennantEmblem, pennantRibbon, pennantSvg, setPennantLogos } from './pennantArt';
 import { collabClass, collabLayers } from './collabCards';
 import { SKINS_SLIDE_END, SKINS, skinIn, skinsOf, wornSkin } from '../systems/skins';
-import { skinLive, pickSkinOf, skinShop } from './skinShop';
+import { skinLive, pickSkinOf, pickSkinRarity, skinShop } from './skinShop';
+import { skinAnim } from '../data/skinAnims';
+import { skinLiveHtml } from './skinLive';
+import { founderBadge, giftScene, giftSlideArt, giftWindow, type GiftHost } from './giftEvent';
+import { GIFT_EVENTS, claimGift, giftNow, giftSeen, giftSync, markGiftSeen, type GiftEventDef } from '../systems/giftEvents';
 import { FRAMES, isFrame, isNewPennant, PENNANTS, PENNANT_BY_ID, PENNANT_EVENT, SHOP_NEW_KEY, type PennantDef } from '../data/pennants';
 import { buyPennant, equipFrame, equippedFrame, equipPennant, equippedPennant, eventActive, eventLeftMs, eventOdds, givePennant, grantAchievementPennants, hasPennant, pullEvent, visiblePennant, type PennantPull } from '../systems/pennants';
 import { MASTERY_BONUS, MASTERY_USES, masteryLevel, recordMastery } from '../systems/mastery';
@@ -471,12 +475,60 @@ export class App {
    * with is still to be chosen: the server marks a gift as used at once, and it was lost with the copy not chosen.
    */
   private async giftsSync() {
+    void this.giftEventSync();
     void this.xPostSync();
     await this.recoverLostGifts();
     await this.discordSync();
     await this.twitchSync();
     await this.referralSync();
   }
+
+  // ---- gift events (systems/giftEvents.ts, ui/giftEvent.ts): «Pioneros de InaZurvivors» and the ones to come
+  /** development only (src/dev/pioneros.ts): a pretend server, and nothing is saved */
+  giftTest: { claim: (id: string) => Promise<{ claimed: string; skins: string[] }>; account: boolean } | null = null;
+  /** asks the server for the events on and what this account has collected, and puts in the save what is missing */
+  private async giftEventSync() {
+    if (this.giftTest || !onlineConfigured()) return;
+    const before = giftNow(serverNow())?.phase;
+    try { if (giftSync(this.save, await giftEventsState())) this.persist(); } catch { return; } // not in the server yet, or no connection: next time
+    if (this.screenKey !== 'menu-mode') return;
+    if (giftNow(serverNow())?.phase !== before && !document.querySelector('.launch20, .l30, .ldu, .na-layer, .tut-modal, .eg-intro, .modal, .gd-layer, #tut, #zabel')) this.mainMenu(); else this.giftNotice();
+  }
+  /** the window by itself: once per account, in the menu and behind any other notice; also on coming back from signing in through it */
+  private giftNotice() {
+    const due = () => {
+      const g = giftNow(serverNow());
+      if (!g || g.phase !== 'pendiente' || !this.save.onboardingDone || this.save.tutorial === 'pendiente' || this.freshClub) return null;
+      let back = false;
+      try { back = signedIn() && sessionStorage.getItem('iz-gift-login') === g.def.id; } catch { /* no storage */ }
+      return back || !giftSeen(this.save, g.def.id) ? g : null;
+    };
+    if (due()) this.afterIntros(() => { if (due()) this.giftOpen(); });
+  }
+  private giftHost(def: GiftEventDef): GiftHost {
+    return {
+      m: this.m, byId: this.byId, left: () => giftNow(serverNow())?.left ?? 0, leftText: (ms) => this.leftText(ms),
+      account: this.giftTest ? this.giftTest.account : signedIn(),
+      login: () => { try { sessionStorage.setItem('iz-gift-login', def.id); } catch { /* it will be in the menu anyway */ } void signInWithGoogle(); },
+      claim: async () => { await claimGift(this.save, def.id, this.giftTest?.claim ?? giftEventClaim); this.persist(); },
+      seen: () => {
+        try { sessionStorage.removeItem('iz-gift-login'); } catch { /* no storage */ }
+        if (giftSeen(this.save, def.id)) return;
+        markGiftSeen(this.save, def.id); this.persist();
+        if (!this.giftTest && signedIn()) void giftEventSeen(def.id).catch(() => undefined);
+      },
+      closed: () => { if (this.screenKey === 'menu-mode') this.mainMenu(); },
+      viewSkins: () => { this.stopScenes(); pickSkinRarity(this.save, 'fundador'); this.skins(); },
+    };
+  }
+  /** from the menu's slide, tile and «Qué hacer ahora»: the window, or the skins once collected */
+  giftOpen() {
+    const g = giftNow(serverNow());
+    if (!g) { this.toast(tr('Este evento ya ha terminado.'), 3500); return; }
+    if (g.phase === 'reclamado') this.giftHost(g.def).viewSkins(); else giftWindow(this.giftHost(g.def), g.def);
+  }
+  /** the prize scene by itself (development) */
+  giftSceneTest() { giftScene(this.giftHost(GIFT_EVENTS[0]), GIFT_EVENTS[0]); }
 
   /** the launcher's «Invitar» (makes the room and invites that friend) and «Jugar» of an invitation (joins it) */
   private openLink(l: GameLink) {
@@ -1121,7 +1173,7 @@ export class App {
   }
   /** (2026-12-22) before an update reload (ui/appUpdate.ts) */
   saveNow() { storeSave(this.save); }
-  private persist() { this.applySkins(); syncActiveSquad(this.save); storeSave(this.save); void this.pushCloud(); } // 1.76: the live team also refreshes its saved slot
+  private persist() { this.applySkins(); if (this.giftTest) return; syncActiveSquad(this.save); storeSave(this.save); void this.pushCloud(); } // 1.76: the live team also refreshes its saved slot
   private owned(id: number) { return this.save.owned[String(id)]; }
   private unlockedRoster() { return this.m.roster.filter((p) => this.owned(p.id)); }
   private applyAudio() {
@@ -1255,6 +1307,8 @@ export class App {
     const only = DUEL_ONLY_ENTRIES.find((p) => p.id === id);
     if (only) return `<span class="mug" data-kitmug="${id}" style="width:${size}px;height:${size}px;background-image:url(${DISCORD_ART});background-size:100% 100%"></span>`;
     // 4.01: someone else's footballer with their skin on (never redrawn with the own kit, so no data-kitmug)
+    const moving = this.wornBy(id), movingArt = moving && skinAnim(moving.id) ? this.m.skins?.[moving.id] : null; // the animated skins, own or someone else's
+    if (movingArt) return `<span class="mug" style="width:${size}px;height:${size}px">${skinLiveHtml(moving!.id, movingArt.mug, size)}</span>`;
     const theirs = this.viewSkins ? this.skinArt(id) : null;
     if (theirs) return `<span class="mug" style="width:${size}px;height:${size}px;background-image:url(${theirs.mug});background-size:100% 100%"></span>`;
     const kitted = this.kitPortrait(id);
@@ -1902,7 +1956,7 @@ export class App {
             <span class="m4-duel-tx"><em>${tr('NUEVO')}</em><b>${tr('MODO DUELO')}</b><small>${this.save.duel?.tutorial ? tr('Contra la CPU · {n} victorias', { n: this.save.duel.wins ?? 0 }) : tr('Cartas al estilo Grand Cross con tus futbolistas')}</small></span>
             <span class="m4-duel-go">${this.save.duel?.tutorial ? tr('¡Jugar!') : tr('Tutorial')} ›</span></button>` : ''}
           ${this.rogueCard()}
-          ${group('g-rew', 'gift', tr('PREMIOS DE HOY'), tile('missions', 'missions', tr('MISIONES'), pending ? tr('¡{n} por recoger!', { n: pending }) : tr('Objetivos con premio'), pending, !!pending)
+          ${group('g-rew', 'gift', tr('PREMIOS DE HOY'), (() => { const g = giftNow(serverNow()), due = g?.phase === 'pendiente'; return g ? tile('gift', 'gift', tr('PIONEROS'), due ? tr('¡3 skins gratis! · {x1}', { x1: this.leftText(g.left) }) : tr('Ver colección'), due ? 1 : 0, due, tr('EVENTO')) : ''; })() + tile('missions', 'missions', tr('MISIONES'), pending ? tr('¡{n} por recoger!', { n: pending }) : tr('Objetivos con premio'), pending, !!pending)
             + tile('pass', 'ticket', tr('PASE SEMANAL'), pass.available ? tr('¡Recompensa lista!') : tr('Un premio cada día'), pass.available ? 1 : 0, pass.available)
             + (newYearOpen(serverNow()) ? (() => { const n = newYearDue(this.save, serverNow()).length; return tile('newyear', 'gift', tr('AÑO NUEVO'), n === 1 ? tr('¡Tienes un regalo por abrir!') : n ? tr('¡{n} regalos por abrir!', { n }) : tr('Regalos hasta el 1 de enero'), n, !!n, tr('EVENTO')); })() : '')
             // 3.41 (author: «haz que haya un sitio para ver el billete ... en el menu donde sale el bingo»): the Inaz-Lotería
@@ -2022,6 +2076,7 @@ export class App {
       if (go === 'shop') this.shop();
       if (go === 'daily') this.dailyShop();
       if (go === 'skins') this.skins();
+      if (go === 'gift') this.giftOpen();
       if (go === 'kits') this.kits();
       if (go === 'gear') this.gearScreen();
       if (go === 'options') this.options();
@@ -2061,6 +2116,7 @@ export class App {
     void this.sectorSync(); // 2.2: the side, the weeks to collect and the week's decree
     void this.fillMenuClan(); // 1.93: the clan chip and the weekly clan prizes
     void this.rogueLinkSync(); // vínculo con Inazuma Rogue
+    this.giftNotice(); // a gift event, once
     this.linkPrizeNotice(); // Rugares, si aún no ha visto su ventana
     void this.claimBugBounty(); // 1.85: rewards for fixed bug reports
     this.notiBar(); // 1.88
@@ -2094,6 +2150,8 @@ export class App {
     const steps: { go: string; icon: UiIconName; text: string }[] = [];
     const st = activeSeason(serverNow()) ? seasonOf(this.save, activeSeason(serverNow())!) : null;
     const seasonN = st ? claimable(st, 'normal').length + claimable(st, 'premium').length : 0;
+    const gift = giftNow(serverNow());
+    if (gift?.phase === 'pendiente') steps.push({ go: 'gift', icon: 'gift', text: tr('Reclama gratis tus skins de Fundador · {x1}', { x1: this.leftText(gift.left) }) });
     if (pending) steps.push({ go: 'missions', icon: 'missions', text: tr('Recoge {n} premios de misiones', { n: pending }) });
     if (newYearDue(this.save, serverNow()).length) steps.push({ go: 'newyear', icon: 'gift', text: tr('Abre tu regalo de Año Nuevo de hoy') });
     if (passReady) steps.push({ go: 'pass', icon: 'ticket', text: tr('Reclama el premio del pase semanal') });
@@ -2308,6 +2366,9 @@ export class App {
       act: () => { window.open(xPostUrl(xp), '_blank', 'noopener'); } });
     // evento Inazuma Rogue: con el menú temático, su banner va el primero
     if (this.rogueThemed()) { const i = slides.findIndex((x) => x.title === 'InaZurvivors × Inazuma Rogue'); if (i > 0) slides.unshift(...slides.splice(i, 1)); }
+    // a gift event, in front while it lasts
+    { const g = giftNow(now); if (g) slides.unshift({ kicker: g.phase === 'pendiente' ? tr('Termina en {x1}', { x1: this.leftText(g.left) }) : tr('¡Ya son tuyas!'), title: g.def.banner.title, text: g.def.banner.text, color: g.def.banner.color, tag: g.phase === 'pendiente' ? tr('GRATIS') : '',
+      cta: g.phase === 'pendiente' ? tr('RECLAMAR') : tr('VER COLECCIÓN'), art: giftSlideArt(this.m, g.def), act: () => this.giftOpen() }); }
     return slides;
   }
   private promoHtml(slides: ReturnType<App['promoSlides']>) {
@@ -8562,8 +8623,9 @@ export class App {
     const statNames: Record<string, string> = { kick: 'Tiro', body: 'Físico', guard: 'Defensa', control: 'Control', speed: 'Velocidad', guts: 'Agallas', stamina: 'Aguante' };
     const active = this.startOf(d);
     const reps = Array.from({ length: Math.max(4, d.techniques.length) }, (_, i) => d.techniques[i]); // GO players can know more than 4
+    const founder = o && wornSkin(this.save, d.id)?.rarity === 'fundador' ? `<div class="fd-sheet">${founderBadge(true)}<span>${esc(wornSkin(this.save, d.id)!.name)}</span></div>` : '';
     return `<div class="panel detail r-${d.rarity}${isHero(this.save, d.id) ? ' is-hero' : ''}" style="--rc:${RARITY_COLOR[d.rarity]}"><div class="art">${this.mug(d.id, 128)}${charCanvas(d.id, 3, 12)}</div><div>
-      <h3>${esc(d.name)}${d.nickname && d.nickname !== d.name ? ` “${esc(d.nickname)}”` : ""} ${this.rar(d)} ${this.elem(d)}</h3>
+      <h3>${esc(d.name)}${d.nickname && d.nickname !== d.name ? ` “${esc(d.nickname)}”` : ""} ${this.rar(d)} ${this.elem(d)}</h3>${founder}
       <div class="note">${POS_LABEL[d.position]} · ${esc(d.teams.filter((t) => (this.m.mainTeams ?? []).includes(t)).slice(0, 5).map(teamLabel).join(', ') || (d.exclusive === 'bluelock' ? tr('Colaboración InaZurvivors x BlueLock') : d.exclusive === 'vr' ? 'Victory Road' : d.exclusive === 'sendokai' ? tr('Colaboración InaZurvivors x Desafío Sendokai') : d.exclusive === 'gta' ? tr('Colaboración InaZurvivors x GTA VI') : d.exclusive === 'vinculo' ? 'Premio de la Cadena de InaZurvivors en Inazuma Rogue' : d.exclusive === 'evento' ? tr('Colaboración · Banner de agradecimiento') : tr('Jugador de Fichatrón / Ojeador')))}${(() => { const sg = [...new Set(d.teams.map(sagaOf).filter(Boolean))]; return sg.length ? ` · Saga: ${esc(sg.join(', '))}` : ''; })()}</div>
       ${o ? `<p><button class="btn small blue" data-compare="${d.id}">${this.compareWith === d.id ? tr('Elige otro futbolista para comparar…') : tr('⇄ Comparar con otro')}</button>${skinsOf(d.id).length ? ` <button class="btn small" data-skinof="${d.id}"><img class="sk-mart" src="art/tienda/skins-percha.webp" alt="">${tr('Aspecto')}</button>` : ''}</p>` : ''}
       ${o ? this.starPanel(d) : ''}

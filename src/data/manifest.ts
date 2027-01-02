@@ -192,7 +192,7 @@ export interface Manifest {
   /** 3.0: the Alius head portraits, their bodyshots with no kit and torso skin ramps (tools/alius_assets.py, data/alius.ts) */
   alius?: import('./alius').AliusArt | null;
   /** 3.9: the skins' art by skin id (tools/skins_assets.py, systems/skins.ts): bodyshot, head portrait, field head, arms */
-  skins?: Record<string, { mug: string; face: string; head: string; skin?: [number, number, number][]; full?: boolean; anim?: string }> | null;
+  skins?: Record<string, { mug: string; face: string; head: string; skin?: [number, number, number][]; full?: boolean; anim?: string; }> | null;
   /** 2.1: the season pass keys (tools/pase_assets.py) */
   pase?: { normal: string; dorada: string } | null;
   /** the original element icons (Sprites Inazuma/Elementos), by element name */

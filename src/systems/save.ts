@@ -97,6 +97,7 @@ export interface SaveData {
   /** supportVote.ts: the celebration's Moneda de Despertar was given, its notice seen, and the 3 footballers voted */
   supportGift?: boolean;
   supportSeen?: boolean;
+  /** gift events whose window was already shown (systems/giftEvents.ts); what was collected is in the server */ giftSeen?: string[];
   supportVote?: number[];
   /** 3.41 lottery.ts: the Inaz-Lotería ticket (the server keeps the real one) */
   lottery?: { number: number };
@@ -462,6 +463,7 @@ export function validate(s: SaveData): SaveData {
   if (s.awakenSeen !== true) delete s.awakenSeen;
   if (s.supportGift !== true) delete s.supportGift;
   if (s.supportSeen !== true) delete s.supportSeen;
+  if (s.giftSeen !== undefined) s.giftSeen = Array.isArray(s.giftSeen) ? s.giftSeen.filter((x) => typeof x === 'string').slice(0, 50) : undefined;
   if (Array.isArray(s.supportVote)) s.supportVote = s.supportVote.map((n) => Math.floor(num(n, 0))).filter((n) => n > 0).slice(0, 3);
   if (!s.supportVote?.length) delete s.supportVote;
   if (s.lottery && typeof s.lottery === 'object' && Number.isInteger(s.lottery.number) && s.lottery.number >= 0 && s.lottery.number <= 99999) s.lottery = { number: s.lottery.number };

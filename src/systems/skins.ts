@@ -5,14 +5,16 @@
  * The art is written by tools/skins_assets.py and indexed in the manifest (`skins`, by skin id).
  */
 import { tr } from '../i18n/i18n';
-import type { Rarity } from '../data/manifest';
+import { RARITY_LABEL, type Rarity } from '../data/manifest';
 import type { SaveData } from './save';
 
-export type SkinRarity = Exclude<Rarity, 'alius' | 'superviviente' | 'zombi'>;
+/** `fundador` is only for skins: no footballer, machine or sum knows it, and it is never sold (only gift events give it) */
+export type SkinRarity = Exclude<Rarity, 'alius' | 'superviviente' | 'zombi'> | 'fundador';
+export const skinRarityLabel = (r: SkinRarity) => r === 'fundador' ? tr('FUNDADOR') : RARITY_LABEL[r];
 /** the shop's slide in the menu's carousel stays until then */
 export const SKINS_SLIDE_END = '2027-01-15T00:00:00+01:00';
 export const TICKET_PRICE = 100000;
-export const SKIN_PRICE: Record<SkinRarity, number> = { comun: 1, raro: 2, epico: 3, legendario: 5, mitico: 8, leyenda: 12 };
+export const SKIN_PRICE: Record<SkinRarity, number> = { comun: 1, raro: 2, epico: 3, legendario: 5, mitico: 8, leyenda: 12, fundador: Infinity };
 
 /**
  * (author: «que duren 1 mes, te pasaré otras, irán en rotación»): what the shop sells changes. Every skin belongs to a set and is on
@@ -107,11 +109,16 @@ export const SKINS: SkinDef[] = [
   { id: '1548-oceano', player: 1548, name: tr('Océano'), rarity: 'comun' },
   { id: '1-banda-azul', player: 1, name: tr('Banda azul'), rarity: 'comun' },
   { id: '100538-noche', player: 100538, name: tr('Noche'), rarity: 'comun' },
+  // FUNDADOR: animated (data/skinAnims.ts), from the event «Pioneros de InaZurvivors» (systems/giftEvents.ts). Set 0 is never in a rotation
+  { id: '1085-llama-origen', player: 1085, name: tr('Llama del Origen'), rarity: 'fundador', set: 0 },
+  { id: '900401-tormenta', player: 900401, name: tr('Tormenta Primordial'), rarity: 'fundador', set: 0 },
+  { id: '157-divinidad', player: 157, name: tr('Divinidad Eterna'), rarity: 'fundador', set: 0 },
 ];
 export const SKIN_BY_ID = new Map(SKINS.map((s) => [s.id, s]));
 export const skinsOf = (player: number) => SKINS.filter((s) => s.player === player);
 /** when this skin leaves the shop (ms), or 0 if it is not on sale now */
 export function skinSaleEnd(d: SkinDef, now: number | Date = Date.now()): number {
+  if (d.rarity === 'fundador') return 0;
   const open = SKIN_ROTATIONS.filter((r) => r.sets.includes(d.set ?? 1) && +now >= Date.parse(r.from) && +now < Date.parse(r.to));
   return Math.max(0, ...open.map((r) => Date.parse(r.to)));
 }
@@ -125,6 +132,13 @@ export const hasSkin = (s: SaveData, id: string) => !!s.skins?.owned.includes(id
 /** 4.01: the skin of this footballer in somebody else's list (from the server): only a real skin of that same footballer */
 export const skinIn = (on: Record<string, string> | null | undefined, player: number): SkinDef | null => { const d = SKIN_BY_ID.get(on?.[String(player)] ?? ''); return d?.player === player ? d : null; };
 export const wornSkin = (s: SaveData, player: number): SkinDef | null => SKIN_BY_ID.get(s.skins?.on[String(player)] ?? '') ?? null;
+
+/** skins given (gift events): kept even without the footballer, and never put on by themselves. True if one was missing */
+export function grantSkins(s: SaveData, ids: readonly string[]): boolean {
+  const miss = ids.filter((id) => SKIN_BY_ID.has(id) && !hasSkin(s, id));
+  if (miss.length) state(s).owned.push(...new Set(miss));
+  return miss.length > 0;
+}
 
 /** tickets given (codes) */
 export const giveTickets = (s: SaveData, n: number) => { state(s).tickets += n; };
@@ -159,7 +173,7 @@ export function buySkin(s: SaveData, id: string, now: number | Date = Date.now()
 /** id null: the usual look */
 export function wearSkin(s: SaveData, player: number, id: string | null): boolean {
   if (id === null) { if (s.skins) delete s.skins.on[String(player)]; return true; }
-  if (!hasSkin(s, id) || SKIN_BY_ID.get(id)?.player !== player) return false;
+  if (!hasSkin(s, id) || SKIN_BY_ID.get(id)?.player !== player || !s.owned[String(player)]) return false;
   state(s).on[String(player)] = id;
   return true;
 }

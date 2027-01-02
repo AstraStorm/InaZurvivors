@@ -22,6 +22,7 @@
  */
 import { ROGUE_EVENT } from './rogue';
 import { DISCORD_URL, PUBLIC_RELEASES, ROGUE_SOCIALS, type PublicRelease } from './release';
+import { giftPhase } from '../systems/giftEvents';
 import { tr } from '../i18n/i18n';
 
 export type NewsKind = 'novedad' | 'aviso' | 'actualizacion' | 'fix' | 'evento';
@@ -35,6 +36,7 @@ export type NewsBlock =
   /** 3.4: a video that plays inside the news (src and its cover, both under public/) */
   | { video: string; poster?: string };
 export interface NewsItem { id: string; kind: NewsKind; date: string; title: string; summary: string; icon?: string; pinned?: boolean; blocks: NewsBlock[]; version?: string;
+  /** only while this gift event is on (the server has its dates) */ gift?: string;
   /** (author) hidden until this moment (ISO date with its zone; the game passes the server's clock) */ from?: string;
   /** 3.2: footballers on its cover, its colour, and whether the menu announces it once as a special edition */
   art?: number[]; accent?: string; announce?: boolean;
@@ -43,6 +45,16 @@ export interface NewsItem { id: string; kind: NewsKind; date: string; title: str
 export const NEWS_KIND_LABEL: Record<NewsKind, string> = { novedad: tr('NOVEDAD'), aviso: tr('AVISO'), actualizacion: tr('ACTUALIZACIÓN'), fix: tr('FIX'), evento: tr('EVENTO') };
 
 export const AUTHOR_NEWS: NewsItem[] = [
+  {
+    id: 'pioneros', kind: 'evento', date: '2027-01-03', icon: '⭐', pinned: true, gift: 'pioneros', accent: '#ffd568', banner: 'art/pioneros/fondo.webp', art: [1085, 900401, 157],
+    title: tr('Pioneros de InaZurvivors: tres skins animadas de regalo'),
+    summary: tr('559 cuentas y 417 jugadores. Gracias: entra estos días y llévate gratis las tres primeras skins animadas del juego.'),
+    blocks: [
+      { list: [tr('**Axel Encapuchado** · Llama del Origen'), tr('**Super Zanark** · Tormenta Primordial'), tr('**Byron Love** · Divinidad Eterna')] },
+      { callout: 'nuevo', text: tr('Son de rareza **FUNDADOR**: solo cambian el aspecto, nunca saldrán en la tienda y son tuyas para siempre.') },
+      { p: tr('Recógelas en el menú, en **Premios de hoy → Pioneros**. Si aún no tienes al futbolista, la skin te espera hasta que lo consigas.') },
+    ],
+  },
   // 3.4 (author: «tengo un video teaser del evento del rogue, ponlo en un anuncio aparte con el video que se pueda ver ...
   // y ponga tmb en el anuncio del inazuma rogue sus redes sociales»)
   {
@@ -460,12 +472,12 @@ export function releaseNews(r: PublicRelease, online = true): NewsItem {
 
 /** Every news item, pinned first, then newest first (same day: author news before the update). */
 export function allNews(online = true, now: number | Date = Date.now()): NewsItem[] {
-  const all = [...AUTHOR_NEWS.filter((n) => !n.from || +now >= Date.parse(n.from)), ...PUBLIC_RELEASES.map((r) => releaseNews(r, online))];
+  const all = [...AUTHOR_NEWS.filter((n) => (!n.from || +now >= Date.parse(n.from)) && (!n.gift || giftPhase(n.gift, now) !== 'cerrado')), ...PUBLIC_RELEASES.map((r) => releaseNews(r, online))];
   const order = new Map(all.map((n, i) => [n.id, i]));
   return all.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.date.localeCompare(a.date) || order.get(a.id)! - order.get(b.id)!);
 }
 
 /** id of the newest item: the menu marks Noticias as new until it has been opened. */
-export const latestNewsId = (now: number | Date = Date.now()) => [...AUTHOR_NEWS.filter((n) => !n.from || +now >= Date.parse(n.from)).map((n) => ({ id: n.id, date: n.date })), ...PUBLIC_RELEASES.map((r) => ({ id: `version-${r.version}`, date: r.date }))]
+export const latestNewsId = (now: number | Date = Date.now()) => [...AUTHOR_NEWS.filter((n) => (!n.from || +now >= Date.parse(n.from)) && (!n.gift || giftPhase(n.gift, now) !== 'cerrado')).map((n) => ({ id: n.id, date: n.date })), ...PUBLIC_RELEASES.map((r) => ({ id: `version-${r.version}`, date: r.date }))]
   .sort((a, b) => b.date.localeCompare(a.date))[0]?.id ?? '';
 export const LATEST_NEWS_ID = latestNewsId();

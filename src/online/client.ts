@@ -179,6 +179,10 @@ export interface PublicProfile {
 }
 /** 4.01: the skins these players wear (20270102000000_profile_skins.sql): footballer id -> skin id; nobody without one */
 export const profileSkins = (usernames: string[]) => rpc<{ username: string; skins: Record<string, string> }[]>('profile_skins', { p_usernames: usernames.slice(0, 1000) }, false);
+// ---- gift events (20270103000000_gift_events.sql): dates for everyone, what was seen and collected for the account
+export const giftEventsState = () => rpc<{ id: string; from: string; to: string; claimed: string | null; seen: string | null; skins: string[] }[]>('gift_events_state', {}, signedIn());
+export const giftEventSeen = (id: string) => rpc<void>('gift_event_seen', { p_id: id });
+export const giftEventClaim = (id: string) => rpc<{ claimed: string; skins: string[] }>('gift_event_claim', { p_id: id });
 // ---- 1.8: GTS (migration 20261106000000_gts)
 export interface GtsOffer { id: number; username: string; give_id: number; want_id: number; created_at: string }
 export interface GtsFeedRow { id: number; username: string; give_id: number; want_id: number; status: 'open' | 'traded'; at: string }

@@ -76,7 +76,7 @@ function noise(dur: number, gain: number, lp = 1200, delay = 0) {
 }
 
 /** Rate-limited so dozens of hits per frame don't stack into noise. */
-export function sfx(name: 'kick' | 'hit' | 'crit' | 'sweep' | 'boom' | 'pickup' | 'levelup' | 'hurt' | 'reveal' | 'legend' | 'myth' | 'leyenda' | 'click' | 'whoosh' | 'magnet' | 'powerup' | 'evolve' | 'hover' | 'buy' | 'error' | 'alarm' | 'bossdrop' | 'thunder' | 'zap', pitch = 1) {
+export function sfx(name: 'kick' | 'hit' | 'crit' | 'sweep' | 'boom' | 'pickup' | 'levelup' | 'hurt' | 'reveal' | 'legend' | 'myth' | 'leyenda' | 'click' | 'whoosh' | 'magnet' | 'powerup' | 'evolve' | 'hover' | 'buy' | 'error' | 'alarm' | 'bossdrop' | 'thunder' | 'zap' | 'gather' | 'fire' | 'holy', pitch = 1) {
   const now = performance.now();
   if (name === 'hover') return;
   const gap = name === 'thunder' ? 350 : name === 'zap' ? 70 : name === 'hit' ? 110 : name === 'crit' ? 140 : name === 'sweep' ? 600 : name === 'pickup' ? 90 : name === 'boom' ? 160 : 30;
@@ -91,6 +91,9 @@ export function sfx(name: 'kick' | 'hit' | 'crit' | 'sweep' | 'boom' | 'pickup' 
     case 'pickup': tone('triangle', 660 * pitch, 990 * pitch, 0.07, 0.09); break;
     case 'levelup': [523, 659, 784, 1046].forEach((f, i) => tone('square', f, f, 0.12, 0.08, i * 0.07)); break;
     case 'hurt': tone('sawtooth', 220, 90, 0.15, 0.1); break;
+    case 'gather': [196, 262, 330, 392, 523, 659, 784].forEach((f, i) => tone('triangle', f, f * 1.5, 0.3, 0.05 + i * 0.008, i * 0.13)); noise(1, 0.05, 3000); break; // energy gathering (the gift events' scene)
+    case 'fire': noise(0.7, 0.3, 900); noise(0.35, 0.16, 2600, 0.05); tone('sawtooth', 90, 220, 0.5, 0.14); [392, 523, 784].forEach((f, i) => tone('triangle', f, f, 0.4, 0.07, 0.12 + i * 0.07)); break;
+    case 'holy': [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone('sine', f, f, 0.9 - i * 0.07, 0.07, i * 0.07)); break;
     case 'reveal': tone('triangle', 300, 900, 0.35, 0.14); break;
     case 'legend': [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone('square', f, f * 1.01, 0.25, 0.07, i * 0.08)); break;
     case 'myth': [330, 440, 554, 659, 880, 1109, 1318, 1760].forEach((f, i) => tone('square', f, f * 1.01, 0.3, 0.07, i * 0.09)); break;

@@ -49,6 +49,7 @@ import './styleCoinShop.css'; // la Tienda: intercambio de monedas, mejoras para
 import './styleCartas.css'; // the card frames of the collaborations
 import './styleGacha.css'; // the show of the capsule machine (ui/gachaFx.ts)
 import './styleWhere.css'; // Máquina de fichajes: el buscador «¿Dónde sale?»
+import './styleFounder.css'; // skins FUNDADOR and the gift events (ui/giftEvent.ts)
 import './styleNewYear.css'; // 3.3: el evento de Año Nuevo (pantalla, tienda, Pool de colaboraciones)
 import type { Manifest } from './data/manifest';
 import { applyRosterFixes } from './data/rosterFixes';
@@ -207,6 +208,7 @@ async function boot() {
   // Fix 1.23: the QA hook only exists on the development server; in the published game it handed the console the save
   // (`__ies.app.save.tokens = …`), which is how fichas were made out of nothing
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__ies = { game, app, manifest, save };
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('pioneros')) void import('./dev/pioneros').then((d) => d.giftPanel(app));
 }
 
 boot();
