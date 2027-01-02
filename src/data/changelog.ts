@@ -15,6 +15,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.44', date: '2027-01-02', title: '4.01: los diez del evento de Inazuma Rogue, a la altura de Axel, Jude y Erik',
+    features: [], fixes: [], visuals: [],
+    balance: ['(autor) Los diez personajes del evento se construyen como Legendarios y con +2 en cada estadística (Julia, Dash y Reef eran de nivel Raro; Bobby, Nakata, Hatch y Blasi, Épico). Julia, algo más de velocidad.'],
+  },
+  {
     version: '17.43', date: '2027-01-02', title: '4.01: las skins de los demás se ven en el ranking, su perfil y la Sala',
     features: ['(autor) Ranking, menú, perfil de otro jugador y Sala de jugadores enseñan la skin que lleva cada uno (función profile_skins).', '(autor) Rugares llega con una ventana que hay que cerrar (antes, un aviso de 5 segundos); también la ve una vez quien ya lo tenía.'],
     fixes: ['Si llevabas una skin, el ranking se la ponía a todos los que usaban a ese futbolista.'], visuals: [], balance: [],

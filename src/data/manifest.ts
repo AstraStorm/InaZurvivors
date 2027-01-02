@@ -85,6 +85,8 @@ export interface RosterEntry {
   baseTeams?: string[];
   /** 3.0: an Alius footballer's original rarity: his stats are built at it (training.ts playerStats) */
   baseRarity?: Rarity;
+  /** 4.01: added to every stat (the ten of the Inazuma Rogue event, a little over their originals) */
+  statBonus?: number;
   /** 1.83: lowest value of a stat whatever the rarity band gives (rosterFixes.ts statFloor) */
   statFloor?: Partial<Record<string, number>>;
 }

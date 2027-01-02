@@ -109,6 +109,12 @@ export const ROGUE_CHARS: RogueChar[] = [
  * nuevo propio de su papel en la historia (sus efectos están en systems/talents.ts, ids 990301-990310). Los nombres se
  * buscan en el roster (la técnica tal cual la tiene algún futbolista).
  */
+/** (autor, 2027-01-02) «más nivelados con Jude, Axel y Erik, y un poco más que sus originales»: los diez se construyen como
+ *  Legendarios, con ROGUE_STAT_BONUS más en cada estadística; su perfil y su posición siguen siendo los suyos. */
+export const ROGUE_STAT_RARITY = 'legendario' as const;
+export const ROGUE_STAT_BONUS = 2;
+/** puntos de más en la ficha de origen (Julia, «Escurridiza»: la velocidad es lo suyo) */
+export const ROGUE_STAT_EXTRA: Record<string, Partial<Record<string, number>>> = { julia: { speed: 10 } };
 /** (autor) cuatro técnicas y un talento cada uno: las dos primeras desde el principio, la 3.ª y la 4.ª se desbloquean en la
  *  partida (ROGUE_TECH_UNLOCK, nivel de desbloqueo ÷ 6 = nivel de la partida en que aparecen) */
 export const ROGUE_TECH_UNLOCK = [1, 1, 18, 36];

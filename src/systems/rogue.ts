@@ -11,7 +11,7 @@
  */
 import {
   ROGUE_BOXES, ROGUE_GOODS, ROGUE_HELP_MAX, type RoguePrize,
-  ROGUE_BY_KEY, ROGUE_CHAPTERS, ROGUE_CHARS, ROGUE_ECONOMY, ROGUE_EVENT, ROGUE_INFECTED, ROGUE_MATCHES, ROGUE_PER_CHAPTER, ROGUE_PRICES, ROGUE_TALENTS, ROGUE_TECH_UNLOCK, ROGUE_TECHS,
+  ROGUE_BY_KEY, ROGUE_CHAPTERS, ROGUE_CHARS, ROGUE_ECONOMY, ROGUE_EVENT, ROGUE_INFECTED, ROGUE_MATCHES, ROGUE_PER_CHAPTER, ROGUE_PRICES, ROGUE_TALENTS, ROGUE_STAT_BONUS, ROGUE_STAT_EXTRA, ROGUE_STAT_RARITY, ROGUE_TECH_UNLOCK, ROGUE_TECHS,
   type RogueCurrency,
   IR_POWER_SCALE, ROGUE_FORMS, ROGUE_IR_EXTRA, ROGUE_OWN_TECHS,
 } from '../data/rogue';
@@ -237,11 +237,11 @@ export function addRogueRoster(m: Manifest): string[] {
     if (!b || b.name.trim() !== c.baseName.trim()) { problems.push(`${c.key}: el original ${c.base} no es ${c.baseName}`); continue; }
     const entry: RosterEntry = {
       ...b, id: c.id, name: `${c.name} · ${c.apodo}`, nickname: c.apodo, exclusive: ROGUE_EVENT.exclusive, teams: [ROGUE_EVENT.teamTag], baseTeams: [...b.teams],
-      // su rareza del evento (como la Alius); las estadísticas se construyen a la rareza del original
+      // su rareza del evento (como la Alius); las estadísticas se construyen como las de un Legendario (ROGUE_STAT_RARITY)
       // (autor) Igno y Volt son Leyendas de verdad: suben a Campeón con sus duplicados
-      ...(c.side === 'invitado' ? { rarity: 'leyenda' as const, baseRarity: undefined } : { rarity: c.side === 'infectado' ? 'zombi' as const : 'superviviente' as const, baseRarity: b.rarity }),
+      ...(c.side === 'invitado' ? { rarity: 'leyenda' as const, baseRarity: undefined } : { rarity: c.side === 'infectado' ? 'zombi' as const : 'superviviente' as const, baseRarity: ROGUE_STAT_RARITY, statBonus: ROGUE_STAT_BONUS }),
       techniques: rogueTechniques(c.key, b, techByName, problems), heroTech: b.heroTech ? { ...b.heroTech } : undefined,
-      stats: b.stats ? { ...b.stats } : null, statFloor: b.statFloor ? { ...b.statFloor } : undefined,
+      stats: b.stats ? { ...b.stats, ...Object.fromEntries(Object.entries(ROGUE_STAT_EXTRA[c.key] ?? {}).map(([k, n]) => [k, (b.stats![k] ?? 0) + n!])) } : null, statFloor: b.statFloor ? { ...b.statFloor } : undefined,
       starter: false, startUnlocked: false,
     };
     // su cabeza propia (Julia: la de IE2) con el cuerpo y la equipación del juego, como cualquier futbolista

@@ -208,3 +208,19 @@ describe('Evento Inazuma Rogue: efectos de Igno y Volt', () => {
     expect(rogueFx(scene, 'amanecer_fin', 0, 0, 0)).toBeNull();
   });
 });
+
+describe('4.01: the ten of the event are level with each other', () => {
+  it('each one is a little over a Legendario original and within a few points of the rest', async () => {
+    const { readFileSync, writeFileSync } = await import('node:fs'); const R = await import('../src/systems/rogue'); const T = await import('../src/systems/training');
+    const m = JSON.parse(readFileSync('public/generated/manifest.json', 'utf8')); R.addRogueRoster(m);
+    const by = new Map<number, any>(m.roster.map((p: any) => [p.id, p])); const s = { owned: {} } as any; const means: number[] = []; const out: string[] = [];
+    for (let id = 970000; id <= 970009; id++) {
+      const p = by.get(id), o = by.get(R.rogueBase(id)!), a = T.baseStats(s, p, p.rarity, false), b = T.baseStats(s, o, o.rarity, false);
+      const mean = (x: Record<string, number>) => Object.values(x).reduce((n, v) => n + v, 0) / 7;
+      means.push(mean(a)); out.push(`${p.name}|${o.rarity}|${mean(b).toFixed(1)}|${mean(a).toFixed(1)}|${JSON.stringify(a)}`);
+      expect(mean(a)).toBeGreaterThan(mean(b));
+    }
+    if (process.env.ST) writeFileSync(process.env.ST, out.join('\n'));
+    expect(Math.max(...means) - Math.min(...means)).toBeLessThan(6);
+  });
+});
