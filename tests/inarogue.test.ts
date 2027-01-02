@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Manifest, RosterEntry } from '../src/data/manifest';
 import { addRogueRoster } from '../src/systems/rogue';
-import { ascend, championOf, effectiveRarity, nextStep } from '../src/systems/ascension';
+import { ascMultipliers, ascend, championOf, effectiveRarity, nextStep } from '../src/systems/ascension';
 import { BANNER_ORDER, bannerPool, bannerPrice, perPlayerOdds, rarityOdds } from '../src/systems/banners';
 import { addCopy, pull } from '../src/systems/gacha';
 import { redeemLocal } from '../src/systems/promo';
@@ -27,12 +27,17 @@ describe('Igno y Volt: Leyendas, código INAROGUE y su máquina', () => {
     const st = Object.values(baseStats(newSave(), p, 'leyenda', false));
     expect(st.reduce((a, b) => a + b, 0) / st.length).toBeGreaterThan(88);
   });
-  it('los Supervivientes e Infectados ya no ascienden gratis, y los que lo hicieron recuperan su rareza', () => {
+  it('los Supervivientes e Infectados suben a Campeón con 1, 2 y 3 copias, nunca gratis, y conservan su rareza', () => {
     for (const id of [970000, 970005]) {
-      const s = newSave(), p = by.get(id)!;
-      addCopy(s, p); addCopy(s, p);
-      expect(nextStep(s, p)).toBeNull();
+      const s = newSave(), p = by.get(id)!, mean = () => Object.values(baseStats(s, p, p.rarity, false)).reduce((a, b) => a + b, 0) / 7;
+      addCopy(s, p);
       expect(ascend(s, p)).toBe(false);
+      const before = mean();
+      for (let k = 0; k < 6; k++) addCopy(s, p);
+      for (const lv of [1, 2, 3]) { expect(nextStep(s, p)).toEqual({ step: 'campeon', cost: lv }); expect(ascend(s, p)).toBe('campeon'); expect(championOf(s, p.id)).toBe(lv); }
+      expect(nextStep(s, p)).toBeNull();
+      expect(mean() - before).toBeGreaterThan(4); expect(mean() - before).toBeLessThan(8);
+      expect(ascMultipliers(s, p).damage).toBeCloseTo(1.06 ** 3);
       Object.assign(s.owned[String(id)], { ascMitico: true, ascRarity: 'zombi' });
       expect(effectiveRarity(s, p)).toBe(p.rarity);
     }

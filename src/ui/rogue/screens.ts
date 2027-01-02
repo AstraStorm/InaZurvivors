@@ -18,7 +18,7 @@ import type { Manifest, RosterEntry } from '../../data/manifest';
 import type { SaveData } from '../../systems/save';
 import {
   buyGood, canBuyGood, goodsLeft, noteLoss, rogueHelp, takeBoxes,
-  buyRogue, chapterOf, ensureBoughtOwned, grantWin, matchOf, matchOpen, matchReward, mergeRogue, nextMatch, wonCount, rogueBalance,
+  ROGUE_COPIES, buyCopy, buyRogue, chapterOf, copiesBought, copyState, ensureBoughtOwned, grantWin, matchOf, matchOpen, matchReward, mergeRogue, nextMatch, wonCount, rogueBalance,
   rogueOf, rogueRecovered, rogueSamples, shopState, type BuyState, type RogueAmounts, type RogueResume, type RogueSave,
 } from '../../systems/rogue';
 import type { IrState } from '../../online/client';
@@ -124,9 +124,9 @@ class RogueEvent {
     const c = ROGUE_BY_KEY.get(key)!;
     return `<span class="rg-mug${c.side === 'infectado' ? ' inf' : ''}" style="--z:${size}px"><img src="${c.art.mug}" alt="${esc(c.name)}"></span>`;
   }
-  private price(key: string) {
+  private price(key: string, copy = false) {
     const p = ROGUE_PRICES[key];
-    return `<span class="rg-price">${CUR.filter((c) => p[c]).map((c) => `<i>${this.itemIco(c, 1)}${p[c]}</i>`).join('')}${p.muestra ? `<i>${this.itemIco('muestra', 1)}1</i>` : ''}</span>`;
+    return `<span class="rg-price">${CUR.filter((c) => p[c]).map((c) => `<i>${this.itemIco(c, 1)}${p[c]}</i>`).join('')}${p.muestra && !copy ? `<i>${this.itemIco('muestra', 1)}1</i>` : ''}</span>`;
   }
   /** un premio en iconos: 🎟 fichas, 🪙 monedas, 🔮 Fichas EG, 🎫 fichas de evento y el banner o marco */
   private prizeHtml(p: RoguePrize) {
@@ -598,15 +598,16 @@ class RogueEvent {
     const card = (key: string) => {
       const c = ROGUE_BY_KEY.get(key)!, st = shopState(r, key);
       const foot = st === 'bloqueado' ? `<p class="rg-lock">🔒 Derrota a ${esc(c.name)} en el capítulo ${c.chapter} para desbloquear este personaje.</p>`
-        : `<div class="rgd-trade"><small>TRUEQUE</small>${this.price(key)}</div>`;
-      const btns = `<div class="rg-btns">${st === 'bloqueado' ? '' : `<button type="button" data-sheet="${key}">Expediente</button>`}${st === 'obtenido' ? '' : `<button type="button" class="rg-go" data-buy="${key}" ${st === 'disponible' ? '' : 'disabled'}>${st === 'sin-recursos' ? 'Faltan recursos' : st === 'bloqueado' ? 'Bloqueado' : 'INTERCAMBIAR'}</button>`}</div>`;
+        : `<div class="rgd-trade"><small>${st === 'obtenido' ? `COPIAS ${copiesBought(r, key)}/${ROGUE_COPIES}` : 'TRUEQUE'}</small>${st === 'obtenido' && copyState(r, key) === 'completo' ? '' : this.price(key, st === 'obtenido')}</div>`;
+      const cs = copyState(r, key);
+      const btns = `<div class="rg-btns">${st === 'bloqueado' ? '' : `<button type="button" data-sheet="${key}">Expediente</button>`}${st === 'obtenido' ? `<button type="button" class="rg-go" data-copyof="${key}" ${cs === 'ok' ? '' : 'disabled'}>${cs === 'completo' ? 'Todas' : cs === 'sin-recursos' ? 'Faltan recursos' : '+1 COPIA'}</button>` : `<button type="button" class="rg-go" data-buy="${key}" ${st === 'disponible' ? '' : 'disabled'}>${st === 'sin-recursos' ? 'Faltan recursos' : st === 'bloqueado' ? 'Bloqueado' : 'INTERCAMBIAR'}</button>`}</div>`;
       return this.dossier(key, st, foot + btns);
     };
     const list = ROGUE_SHOP_ORDER.filter((k) => ROGUE_BY_KEY.get(k)!.side === tab);
     const el = this.panel('rg-shop', `${this.head('Tienda de supervivencia', back, 'Intercambia suministros por nuevos miembros para tu colección')}
       <nav class="rg-tabs">${([['superviviente', 'Supervivientes'], ['infectado', 'Infectados'], ['otros', 'Para tu cuenta']] as const).map(([k, l]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</nav>
       <div class="rg-cards ${tab === 'otros' ? 'rg-goods' : 'rgd-grid'}">${tab === 'otros' ? ROGUE_GOODS.map(good).join('') : list.map(card).join('')}
-      <p class="rg-note">${tab === 'otros' ? 'Repite partidas ya ganadas para conseguir más suministros: en modo Pesadilla pagan mucho más. Si te faltan personajes, consíguelos primero.' : 'Las primeras victorias dan justo lo necesario para los diez personajes. Los supervivientes se prestan para la historia; al intercambiarlos se quedan en tu colección para siempre.'}</p></div>`);
+      <p class="rg-note">${tab === 'otros' ? 'Repite partidas ya ganadas para conseguir más suministros: en modo Pesadilla pagan mucho más. Si te faltan personajes, consíguelos primero.' : 'Las primeras victorias dan justo lo necesario para los diez personajes. Los supervivientes se prestan para la historia; al intercambiarlos se quedan en tu colección para siempre. Con copias suben a Campeón (1), Campeón+ (2) y Campeón++ (3): hazlo en su ficha de Mi equipo. Repite partidas en modo Pesadilla para conseguir más suministros.'}</p></div>`);
     this.wire(el, {
       '[data-back]': back,
       '[data-tab]': (b) => this.shop(back, b.dataset.tab as typeof tab),
@@ -616,6 +617,15 @@ class RogueEvent {
         const id = b.dataset.good!, res = buyGood(this.r, id, (p) => this.h.prize(p));
         if (res === 'ok') { this.save(); sfx('buy'); this.h.toast(`Conseguido: ${ROGUE_GOODS.find((g) => g.id === id)!.name}`); }
         else { sfx('error'); this.h.toast(res === 'agotado' ? 'Agotado.' : 'No tienes suficientes recursos.'); }
+        this.shop(back, tab);
+      },
+      '[data-copyof]': (b) => {
+        const key = b.dataset.copyof!;
+        this.h.save.rogue = mergeRogue(this.r, this.h.diskRogue());
+        ensureBoughtOwned(this.r, this.h.save.owned, (id) => this.h.give(id));
+        const res = buyCopy(this.r, key, (id) => this.h.give(id));
+        if (res === 'ok') { this.save(); sfx('buy'); this.h.toast(`+1 copia de ${ROGUE_BY_KEY.get(key)!.name}. Súbelo a Campeón en su ficha de Mi equipo.`); }
+        else { sfx('error'); this.h.toast(res === 'completo' ? 'Ya tienes todas las copias que necesita.' : 'No tienes suficientes recursos.'); }
         this.shop(back, tab);
       },
       '[data-buy]': (b) => {

@@ -209,9 +209,38 @@ export function buyRogue(r: RogueSave, key: string, give: (id: number) => void, 
   give(c.id);
   return { ok: true };
 }
-/** tras unir copias del guardado: todo personaje comprado está en la colección (si faltara, se entrega) */
-export function ensureBoughtOwned(r: RogueSave, owned: Record<string, unknown>, give: (id: number) => void) {
-  for (const k of Object.keys(r.bought)) { const c = ROGUE_BY_KEY.get(k); if (c && !owned[String(c.id)]) give(c.id); }
+// ---------------------------------------------------------------- copias (duplicados) para subirlo a Campeón
+
+/** las que hacen falta para el máximo: Campeón 1 + Campeón+ 2 + Campeón++ 3 */
+export const ROGUE_COPIES = 6;
+/** cada copia es una clave propia del registro (`c:<personaje>:<n>`), como los suministros: unir guardados no la repite */
+export const copiesBought = (r: RogueSave, key: string) => Object.keys(r.bought).filter((k) => k.startsWith(`c:${key}:`)).length;
+/** mismo precio que el personaje, sin muestra (de cada jefe solo sale una) */
+export function copyState(r: RogueSave, key: string): 'ok' | 'sin-personaje' | 'completo' | 'sin-recursos' {
+  const price = ROGUE_PRICES[key];
+  if (!price || !r.bought[key]) return 'sin-personaje';
+  if (copiesBought(r, key) >= ROGUE_COPIES) return 'completo';
+  const b = rogueBalance(r);
+  return (['bebida', 'vendaje', 'medicina'] as RogueCurrency[]).some((c) => b[c] < (price[c] ?? 0)) ? 'sin-recursos' : 'ok';
+}
+export function buyCopy(r: RogueSave, key: string, give: (id: number) => void, now = Date.now()): ReturnType<typeof copyState> {
+  const st = copyState(r, key);
+  if (st !== 'ok') return st;
+  const price = ROGUE_PRICES[key];
+  let n = 1;
+  while (r.bought[`c:${key}:${n}`]) n++;
+  r.bought[`c:${key}:${n}`] = { at: now, paid: { bebida: price.bebida ?? 0, vendaje: price.vendaje ?? 0, medicina: price.medicina ?? 0 }, muestra: false };
+  give(ROGUE_BY_KEY.get(key)!.id);
+  return 'ok';
+}
+
+/** tras unir copias del guardado: todo personaje comprado está en la colección, con las copias pagadas (lo que falte, se entrega) */
+export function ensureBoughtOwned(r: RogueSave, owned: Record<string, { copies?: number } | undefined>, give: (id: number) => void) {
+  for (const k of Object.keys(r.bought)) {
+    const c = ROGUE_BY_KEY.get(k);
+    if (!c) continue;
+    for (let miss = 1 + copiesBought(r, k) - (owned[String(c.id)]?.copies ?? (owned[String(c.id)] ? 1 : 0)); miss > 0; miss--) give(c.id);
+  }
 }
 
 /** el balance de la campaña: todo lo que dan las primeras victorias frente a lo que cuestan los diez */

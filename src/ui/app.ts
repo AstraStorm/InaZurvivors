@@ -76,10 +76,10 @@ import { buildMeta, CATEGORIES, crashNotes, withNotes, SEVERITIES, SHOT_MAX_BYTE
 import { elementIcon, setElementArt } from './elements';
 import { prefetchRunArt, showRunLoader } from './runLoader';
 import { EXTRA_STARS_MAX, affordableStars, assignPick, buyStars, resetStars185, restoreHeroStars188, capBonusOf, extraStarsOf, hasExtraStars, nextStar, pendingPicks, STAR_CAP_STEP } from '../systems/stars';
-import { CHAMPION_CAP, CHAMPION_STATS, CHAMPION_TRAIN, RARITY_STAT_MEAN, playerStats, resetTraining, statCapOf, trainingOf, trainingUsed, trainMaxOf, trainRoom, trainStat, trimTraining, type StatKey } from '../systems/training';
+import { CHAMPION_CAP, CHAMPION_STATS, CHAMPION_TRAIN, championStats, RARITY_STAT_MEAN, playerStats, resetTraining, statCapOf, trainingOf, trainingUsed, trainMaxOf, trainRoom, trainStat, trimTraining, type StatKey } from '../systems/training';
 import { AURA_PCT, AURA_ELEMENT_BONUS, AURA_TECH_DAMAGE, BOND_PCT, EFFECTIVE_STAT_MAX, auraBonus, auraOf, bondOf, canBeAura, carrierForRun, carrierOf, equipAura, inheritedTechs, removeAura, sanitizeAuras, withAura, type AuraBonus } from '../systems/auras';
 import { BOND_KIND_LABEL } from '../data/auraBonds';
-import { awaken, awakenCoins, awakenLevel, canAwaken, giveAwakenGift, ascendAll, ascendableCount, ASC_BONUS, ASC_COSTS, CHAMPION_COSTS, CHAMPION_LABEL, CHAMPION_MAX, HERO_AURA, HERO_STARS_MAX, championOf, compensateDrakul153, migrateChampions18, migrateHeroes131, type AscStep, ascend, ascMultipliers, effectiveRarity, isHero, isTopRarity, nextStep, rarityUp, sparesOf } from '../systems/ascension';
+import { awaken, awakenCoins, awakenLevel, canAwaken, giveAwakenGift, ascendAll, ascendableCount, ASC_BONUS, ASC_COSTS, CHAMPION_COSTS, CHAMPION_LABEL, CHAMPION_MAX, HERO_AURA, HERO_STARS_MAX, championBonus, championOf, climbsChampion, compensateDrakul153, migrateChampions18, migrateHeroes131, type AscStep, ascend, ascMultipliers, effectiveRarity, isHero, isTopRarity, nextStep, rarityUp, sparesOf } from '../systems/ascension';
 import { USERNAME_MAX, validateUsername } from '../systems/username';
 import { ALTAR_COLOR, ALTAR_ICON, ALTAR_INFO, ALTAR_LABEL, ALTAR_MODE, ALTAR_REWARD } from '../systems/altars';
 import { adaptedPassive, passiveText, talentChanges, talentText } from '../systems/talents';
@@ -3065,7 +3065,8 @@ export class App {
     const next = nextStep(this.save, p);
     const spares = sparesOf(this.save, id);
     const now = ascMultipliers(this.save, p);
-    const after = next ? { damage: now.damage * ASC_BONUS[next.step].damage, hp: now.hp * ASC_BONUS[next.step].hp } : now;
+    const gain = next ? (next.step === 'campeon' ? championBonus(p.rarity) : ASC_BONUS[next.step]) : null;
+    const after = gain ? { damage: now.damage * gain.damage, hp: now.hp * gain.hp } : now;
     const curR = effectiveRarity(this.save, p);
     const hs = this.owned(id)?.heroStars ?? 0;
     // Fix 1.51: the next rarity counts from the one he already reached (an Épico ascended to Legendario goes on to Mítico)
@@ -3075,9 +3076,9 @@ export class App {
     const starUnlocks = [tr('Estrella de héroe {x1} de {HERO_STARS_MAX}: +{x2}% daño, +{x3}% vida y +1 a todas sus estadísticas', { x1: hs + 1, HERO_STARS_MAX, x2: Math.round((ASC_BONUS.estrella.damage - 1) * 100), x3: Math.round((ASC_BONUS.estrella.hp - 1) * 100) })];
     // 1.8: what each Campeón level brings
     const champUnlocks = [tr('{x1}: el límite de sus estadísticas sube de {x2} a {x3}', { x1: CHAMPION_LABEL[ch + 1], x2: statCapOf(this.save, p), x3: statCapOf(this.save, p) + CHAMPION_CAP }),
-      tr('+{CHAMPION_STATS} a todas sus estadísticas y +{CHAMPION_TRAIN} puntos de entrenamiento para repartir', { CHAMPION_STATS, CHAMPION_TRAIN }),
-      tr('+{x1}% daño y +{x2}% vida en partida', { x1: Math.round((ASC_BONUS.campeon.damage - 1) * 100), x2: Math.round((ASC_BONUS.campeon.hp - 1) * 100) }),
-      ch + 1 < CHAMPION_MAX ? tr('Después: {x1} ({x2} duplicados)', { x1: CHAMPION_LABEL[ch + 2], x2: p.rarity === 'leyenda' ? CHAMPION_COSTS[ch + 1] : (ASC_COSTS[p.rarity] ?? ASC_COSTS.legendario).estrella }) : tr('Es el último nivel: Campeón++')];
+      tr('+{CHAMPION_STATS} a todas sus estadísticas y +{CHAMPION_TRAIN} puntos de entrenamiento para repartir', { CHAMPION_STATS: championStats(p.rarity), CHAMPION_TRAIN }),
+      tr('+{x1}% daño y +{x2}% vida en partida', { x1: Math.round((championBonus(p.rarity).damage - 1) * 100), x2: Math.round((championBonus(p.rarity).hp - 1) * 100) }),
+      ch + 1 < CHAMPION_MAX ? tr('Después: {x1} ({x2} duplicados)', { x1: CHAMPION_LABEL[ch + 2], x2: climbsChampion(p.rarity) ? CHAMPION_COSTS[ch + 1] : (ASC_COSTS[p.rarity] ?? ASC_COSTS.legendario).estrella }) : tr('Es el último nivel: Campeón++')];
     const unlocks = next?.step === 'campeon' ? champUnlocks : !next && ch ? [tr('{x1}: estadísticas hasta {x2} y {x3} puntos de entrenamiento', { x1: CHAMPION_LABEL[ch], x2: statCapOf(this.save, p), x3: trainMaxOf(this.save, id) })]
       : next?.step === 'estrella' ? starUnlocks : next?.step === 'heroe' || (!next && isHero(this.save, id))
       ? [tr('Técnica de HÉROE: {x1}', { x1: p.heroTech ? tTech(p.heroTech.name) : tr('ninguna documentada para este jugador') }), tr('{label} (habilidad original de InaZurvivors): {description}', { label: HERO_AURA.label, description: HERO_AURA.description }), tr('Marco dorado e insignia HÉROE en la colección')]

@@ -60,6 +60,9 @@ export const trainingOf = (save: SaveData, id: number): Partial<Record<StatKey, 
 export const CHAMPION_CAP = 10;
 export const CHAMPION_TRAIN = 5;
 export const CHAMPION_STATS = 4;
+/** the ten of the Inazuma Rogue event climb too, by less: they are already built above their originals */
+export const EVENT_CHAMPION_STATS = 2;
+export const championStats = (r: Rarity) => (r === 'superviviente' || r === 'zombi' ? EVENT_CHAMPION_STATS : CHAMPION_STATS);
 export const championLevel = (save: SaveData, id: number) => Math.max(0, Math.min(3, save.owned[String(id)]?.champion ?? 0));
 /** the highest a stat of this footballer can reach */
 /** 1.84 (author): each star lets the player raise the limit of one stat by STAR_CAP_STEP (stars.ts) */
@@ -86,7 +89,7 @@ export function baseStats(save: SaveData, p: StatEntry, effective: Rarity, hero:
   if (effective === 'alius') effective = o?.ascMitico && RARITY_ORDER.indexOf(o.ascRarity ?? 'mitico') >= RARITY_ORDER.indexOf(own) ? o.ascRarity ?? 'mitico' : own;
   const sameRarityAscended = !!o?.ascMitico && effective === own;
   // Fix 1.31: each hero star adds 1 to every stat
-  const out = rebuildStats(p.stats, effective, (p.statBonus ?? 0) + (sameRarityAscended ? 2 : 0) + (hero ? 3 + Math.min(3, o?.heroStars ?? 0) : 0) + CHAMPION_STATS * championLevel(save, p.id), p.position, statCapOf(save, p));
+  const out = rebuildStats(p.stats, effective, (p.statBonus ?? 0) + (sameRarityAscended ? 2 : 0) + (hero ? 3 + Math.min(3, o?.heroStars ?? 0) : 0) + championStats(p.rarity) * championLevel(save, p.id), p.position, statCapOf(save, p));
   // 1.83 (author): a stat fixed by hand (Nae's speed 95) is never below that
   for (const k of STAT_KEYS) { const f = p.statFloor?.[k]; if (f !== undefined && out[k] < f) out[k] = Math.min(statCapOf(save, p, k), f); }
   return out;

@@ -224,3 +224,23 @@ describe('4.01: the ten of the event are level with each other', () => {
     expect(Math.max(...means) - Math.min(...means)).toBeLessThan(6);
   });
 });
+
+describe('copies of the event characters', () => {
+  it('need the character, cost the same without a sample, stop at six and survive a merge', async () => {
+    const R = await import('../src/systems/rogue'); const r = R.newRogue(); const owned: Record<string, { copies: number }> = {};
+    const give = (id: number) => { (owned[id] ??= { copies: 0 }).copies++; };
+    expect(R.buyCopy(r, 'hatch', give)).toBe('sin-personaje');
+    r.grants.x = { m: 1, first: true, boss: 'hatch', at: 1, got: { bebida: 700, vendaje: 140, medicina: 35 } }; r.recovered.push('hatch');
+    expect(R.buyRogue(r, 'hatch', give)).toEqual({ ok: true });
+    const old = structuredClone(r);
+    for (let k = 0; k < 6; k++) expect(R.buyCopy(r, 'hatch', give)).toBe('ok');
+    expect(R.rogueBalance(r)).toEqual({ bebida: 0, vendaje: 0, medicina: 0 });
+    expect(R.buyCopy(r, 'hatch', give)).toBe('completo');
+    expect(owned['970005'].copies).toBe(7);
+    const m = R.mergeRogue(old, r), lost = { 970005: { copies: 1 } } as Record<string, { copies: number }>;
+    expect(R.copiesBought(m, 'hatch')).toBe(6);
+    R.ensureBoughtOwned(m, lost, (id) => { lost[id].copies++; }); R.ensureBoughtOwned(m, lost, (id) => { lost[id].copies++; });
+    expect(lost['970005'].copies).toBe(7);
+    R.newRogue().bought = {}; expect(R.copyState(R.newRogue(), 'julia')).toBe('sin-personaje');
+  });
+});

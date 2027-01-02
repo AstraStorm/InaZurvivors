@@ -40,6 +40,8 @@ export const isTopRarity = (r: Rarity) => r === 'mitico' || r === 'leyenda';
 
 /** Run bonuses per stage (InaZurvivors balance values); `estrella` applies once per hero star. */
 export const ASC_BONUS = { ascenso: { damage: 1.12, hp: 1.08 }, heroe: { damage: 1.18, hp: 1.12 }, estrella: { damage: 1.05, hp: 1.03 }, campeon: { damage: 1.12, hp: 1.08 } } as const;
+/** a Campeón level of a survivor or a zombie of the event: half of a Leyenda's */
+export const EVENT_CHAMPION = { damage: 1.06, hp: 1.04 };
 /** Original InaZurvivors passive of a HÉROE on the pitch (not an official technique). */
 export const HERO_AURA = { label: tr('Espíritu de héroe'), teamDamage: 0.06, description: tr('+6% de daño a todo el equipo mientras el héroe está en el campo (máximo 2 héroes).') };
 
@@ -54,8 +56,13 @@ export function rarityUp(r: Rarity): Rarity {
   return RARITY_ORDER[RARITY_ORDER.indexOf(r) + 1] ?? r;
 }
 
-/** los del evento Inazuma Rogue no ascienden: con coste 0 se ascendían gratis, y un Superviviente acababa en Zombi */
+/** los del evento Inazuma Rogue no suben de rareza (con coste 0 se ascendían gratis, y un Superviviente acababa en Zombi): suben a Campeón */
 const isEventRarity = (r: Rarity) => r === 'superviviente' || r === 'zombi';
+
+/** whose ascension is the Campeón path itself (1, 2 and 3 duplicates) */
+export const climbsChampion = (r: Rarity) => r === 'leyenda' || isEventRarity(r);
+/** damage and HP per Campeón level */
+export const championBonus = (r: Rarity): { damage: number; hp: number } => (isEventRarity(r) ? EVENT_CHAMPION : ASC_BONUS.campeon);
 
 export function effectiveRarity(save: SaveData, p: Pick<RosterEntry, 'id' | 'rarity'>): Rarity {
   // an ascension is the player's, not the roster's: the rarity it reached survives a later change of the base rarity
@@ -70,11 +77,11 @@ export const isHero = (save: SaveData, id: number) => !!save.owned[String(id)]?.
 /** Next ascension step and its cost, or null when the player can't ascend any further (or isn't owned). */
 export function nextStep(save: SaveData, p: Pick<RosterEntry, 'id' | 'rarity'>): { step: AscStep; cost: number } | null {
   if (isAliusId(p.id)) return null; // 3.0: an Alius plays with his original's progress: upgrades go to the original
-  if (isEventRarity(p.rarity)) return null;
   const o = save.owned[String(p.id)];
   if (!o) return null;
   // 1.8: a Leyenda climbs Campeón, Campeón+ and Campeón++ instead of HÉROE
-  if (p.rarity === 'leyenda') { const c = championOf(save, p.id); return c < CHAMPION_MAX ? { step: 'campeon', cost: CHAMPION_COSTS[c] } : null; }
+  // the survivors and zombies of the Inazuma Rogue event too, with the copies of its shop
+  if (climbsChampion(p.rarity)) { const c = championOf(save, p.id); return c < CHAMPION_MAX ? { step: 'campeon', cost: CHAMPION_COSTS[c] } : null; }
   const cost = ASC_COSTS[p.rarity] ?? ASC_COSTS.legendario;
   // 2.8 (author): a HÉROE awakened with a Moneda de Despertar goes on along the Campeón path, a hero star's price per level
   const awoken = championOf(save, p.id);
@@ -138,7 +145,8 @@ export function ascMultipliers(save: SaveData, p: Pick<RosterEntry, 'id' | 'rari
   const hs = o?.hero ? Math.min(HERO_STARS_MAX, o.heroStars ?? 0) : 0;
   damage *= ASC_BONUS.estrella.damage ** hs; hp *= ASC_BONUS.estrella.hp ** hs;
   const ch = championOf(save, p.id); // 1.8
-  damage *= ASC_BONUS.campeon.damage ** ch; hp *= ASC_BONUS.campeon.hp ** ch;
+  const cb = championBonus(p.rarity);
+  damage *= cb.damage ** ch; hp *= cb.hp ** ch;
   return { damage, hp };
 }
 
