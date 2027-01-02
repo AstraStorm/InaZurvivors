@@ -177,6 +177,8 @@ export interface PublicProfile {
   frame?: string | null;
   marks: { map: string; rank: string; time_sec: number; damage: number; captain_id: number }[];
 }
+/** 4.01: the skins these players wear (20270102000000_profile_skins.sql): footballer id -> skin id; nobody without one */
+export const profileSkins = (usernames: string[]) => rpc<{ username: string; skins: Record<string, string> }[]>('profile_skins', { p_usernames: usernames.slice(0, 1000) }, false);
 // ---- 1.8: GTS (migration 20261106000000_gts)
 export interface GtsOffer { id: number; username: string; give_id: number; want_id: number; created_at: string }
 export interface GtsFeedRow { id: number; username: string; give_id: number; want_id: number; status: 'open' | 'traded'; at: string }

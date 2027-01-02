@@ -15,6 +15,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.43', date: '2027-01-02', title: '4.01: las skins de los demás se ven en el ranking, su perfil y la Sala',
+    features: ['(autor) Ranking, menú, perfil de otro jugador y Sala de jugadores enseñan la skin que lleva cada uno (función profile_skins).', '(autor) Rugares llega con una ventana que hay que cerrar (antes, un aviso de 5 segundos); también la ve una vez quien ya lo tenía.'],
+    fixes: ['Si llevabas una skin, el ranking se la ponía a todos los que usaban a ese futbolista.'], visuals: [], balance: [],
+  },
+  {
     version: '17.42', date: '2027-01-01', title: '4.01: Monedas de Año Nuevo en 3-5 partidos y el imán sin tirones',
     features: [], visuals: [],
     fixes: ['Con el imán, cada orbe y cada moneda creaba su texto, su anillo y su aviso: ahora un solo «+N» cada cuarto de segundo.', 'Las monedas del jefe de Año Nuevo se perdían si terminabas la partida al vencerlo: van directas.'],

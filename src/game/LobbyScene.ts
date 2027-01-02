@@ -68,7 +68,7 @@ export class LobbyScene extends Phaser.Scene {
       sheet(`kit:${kit.field}`, { ...m.bodies.field, texture: kit.field });
       if (kit.gk && m.bodies.gk) sheet(`kit:${kit.gk}`, { ...m.bodies.gk, texture: kit.gk });
     }
-    for (const p of this.cfg.players) sheet(headKey(p.captain.id), p.captain.head);
+    for (const p of this.cfg.players) sheet(p.captain.headTex ?? headKey(p.captain.id), p.captain.head);
     for (const url of new Set(this.cfg.players.flatMap((p) => p.icons ?? []))) if (!this.textures.exists(`lbi:${url}`)) this.load.image(`lbi:${url}`, url);
     swapRunTextures(this, mapTextureKeys(map)); // 2.11: as in the menu
     for (const t of Object.values(map.textures)) if (!this.textures.exists(t.key)) this.load.image(t.key, t.texture);

@@ -116,7 +116,7 @@ import { applyGtsLedger, canLeave, gtsBanned, gtsError, gtsSlots, gtsSpare, type
 import { fmtNum, getLang, LANGS, locale, resolveLang, setLang, tr, type Lang } from '../i18n/i18n';
 import { tEl, tTech } from '../i18n/data';
 import { buzz, HAPTIC, setHaptics } from '../game/haptics';
-import { accountId, adminBannerVotes, adminBugReports, aliusEventClaim, bannerVoteTop, castBannerVote, myBannerVote, adminDuelMetrics, adminMetrics, adminPlayerStats, adminUpdateBug, amIAdmin, consumeAuthRedirect, deleteAccount, deleteMyBugReports, deleteShot, myBugReports, notifyBug, shotUrl, submitBugReport, uploadShot, getCloudSave, leaderboard, seasonBuyNormalKey, seasonClaimLevels, seasonRunFinish, seasonRunStart, seasonRunTick, seasonState, myPosition, passHolders, sectorSides, profileBanners, profileFrames, sectorClaim, sectorCredit, sectorJoin, sectorStatus, type SectorPrize, type SectorStatus, publicProfile, type PublicProfile, myProfile, onlineConfigured, putCloudSave, reserveUsername, resetMyProgress, signedEmail, signedIn, signInWithGoogle, signOut, submitScore, usernameAvailable, type BoardQuery, type BoardRow, type BugFilter, type BugRow, type CloudSave } from '../online/client';
+import { accountId, adminBannerVotes, adminBugReports, aliusEventClaim, bannerVoteTop, castBannerVote, myBannerVote, adminDuelMetrics, adminMetrics, adminPlayerStats, adminUpdateBug, amIAdmin, consumeAuthRedirect, deleteAccount, deleteMyBugReports, deleteShot, myBugReports, notifyBug, shotUrl, submitBugReport, uploadShot, getCloudSave, leaderboard, seasonBuyNormalKey, seasonClaimLevels, seasonRunFinish, seasonRunStart, seasonRunTick, seasonState, myPosition, passHolders, sectorSides, profileBanners, profileFrames, profileSkins, sectorClaim, sectorCredit, sectorJoin, sectorStatus, type SectorPrize, type SectorStatus, publicProfile, type PublicProfile, myProfile, onlineConfigured, putCloudSave, reserveUsername, resetMyProgress, signedEmail, signedIn, signInWithGoogle, signOut, submitScore, usernameAvailable, type BoardQuery, type BoardRow, type BugFilter, type BugRow, type CloudSave } from '../online/client';
 import { backup, isOwnUpload, linkPlan, markPush, progressOf, summarize, type SaveSummary } from '../online/cloudSync';
 import { epochOf, freshProgress, resetSummary } from '../systems/resetProgress';
 import { scoreOf, localBoard, mapMult, recordBest } from '../systems/leaderboard';
@@ -127,7 +127,7 @@ import { bindStick, initGamepad } from './gamepad';
 import { confetti, countUp, flyTo } from './rewardFx';
 import { frameSvg, hasFrameArt, pennantEmblem, pennantRibbon, pennantSvg, setPennantLogos } from './pennantArt';
 import { collabClass, collabLayers } from './collabCards';
-import { SKINS_SLIDE_END, SKINS, skinsOf, wornSkin } from '../systems/skins';
+import { SKINS_SLIDE_END, SKINS, skinIn, skinsOf, wornSkin } from '../systems/skins';
 import { skinLive, pickSkinOf, skinShop } from './skinShop';
 import { FRAMES, isFrame, isNewPennant, PENNANTS, PENNANT_BY_ID, PENNANT_EVENT, SHOP_NEW_KEY, type PennantDef } from '../data/pennants';
 import { buyPennant, equipFrame, equippedFrame, equipPennant, equippedPennant, eventActive, eventLeftMs, eventOdds, givePennant, grantAchievementPennants, hasPennant, pullEvent, visiblePennant, type PennantPull } from '../systems/pennants';
@@ -1141,7 +1141,7 @@ export class App {
     return this.kitShots.get(key) || null;
   }
   /** 3.9: with a skin on, the bodyshot is another one */
-  private kitShotKey(kit: string, id: number) { const on = wornSkin(this.save, id); return `${kit}:${id}${on ? `~${on.id}` : ''}`; }
+  private kitShotKey(kit: string, id: number) { const on = this.wornBy(id); return `${kit}:${id}${on ? `~${on.id}` : ''}`; }
   private async drawKitPortrait(key: string, id: number, group: number, t: { kind: number; build: number; variant: number }) {
     try {
       if (!this.portraitFrames) this.portraitFrames = (await (await fetch(this.m.atlases.portraits!.json)).json()).frames as Frames;
@@ -1217,6 +1217,9 @@ export class App {
     // 3.3: a footballer of the Modo Duelo only (Discord) has his own 64 px portrait, drawn pixelated like every .mug
     const only = DUEL_ONLY_ENTRIES.find((p) => p.id === id);
     if (only) return `<span class="mug" data-kitmug="${id}" style="width:${size}px;height:${size}px;background-image:url(${DISCORD_ART});background-size:100% 100%"></span>`;
+    // 4.01: someone else's footballer with their skin on (never redrawn with the own kit, so no data-kitmug)
+    const theirs = this.viewSkins ? this.skinArt(id) : null;
+    if (theirs) return `<span class="mug" style="width:${size}px;height:${size}px;background-image:url(${theirs.mug});background-size:100% 100%"></span>`;
     const kitted = this.kitPortrait(id);
     if (kitted) return `<span class="mug" data-kitmug="${id}" style="width:${size}px;height:${size}px;background-image:url(${kitted});background-size:100% 100%"></span>`;
     // 3.0: an Alius has his own portrait file (64 px, drawn pixelated like every .mug); no mugshot sheet frame
@@ -1232,7 +1235,8 @@ export class App {
     if (!f) return `<span class="mug" style="width:${size}px;height:${size}px"></span>`;
     const k = size / 64;
     const sheet = this.m.atlases.mugshots.images?.[entry.sheet ?? 0] ?? this.m.atlases.mugshots.image;
-    return `<span class="mug" data-kitmug="${id}" style="width:${size}px;height:${size}px;background-image:url(${sheet});`
+    const live = this.viewSkins && wornSkin(this.save, id) ? '' : ` data-kitmug="${id}"`; // the own skin must not land on someone else's
+    return `<span class="mug"${live} style="width:${size}px;height:${size}px;background-image:url(${sheet});`
       + `background-position:-${f.x * k}px -${f.y * k}px;background-size:${(this.mugW[entry.sheet ?? 0] ?? 0) * k}px auto"></span>`;
   }
   icon(code: number, scale = 1) {
@@ -1729,7 +1733,33 @@ export class App {
   }
   /** 3.9 (author: «animar algunos en el modo Mi Equipo»): the portrait, moving if the skin on has its strip of 12 frames */
   private liveMug(id: number, size: number) { const a = this.skinArt(id)?.anim; return a ? skinLive(a, size, id) : this.mug(id, size); }
-  private skinArt(id: number) { const on = wornSkin(this.save, id); return on ? this.m.skins?.[on.id] ?? null : null; }
+  /** 4.01: while someone else's footballers are being drawn, the skins THEY wear (null = one's own) */
+  private viewSkins: Record<string, string> | null = null;
+  private skinCache = new Map<string, Record<string, string>>();
+  private wornBy(id: number) { return this.viewSkins ? skinIn(this.viewSkins, id) : wornSkin(this.save, id); }
+  /** draws with the skins of `name`; one's own name keeps the own ones */
+  private asPlayer<T>(name: string, draw: () => T): T {
+    const before = this.viewSkins, own = (this.save.onlineName ?? this.save.profile.name).toLowerCase() === name.toLowerCase();
+    this.viewSkins = own ? null : this.skinCache.get(name.toLowerCase()) ?? {};
+    try { return draw(); } finally { this.viewSkins = before; }
+  }
+  private async loadSkins(names: string[]) {
+    const want = [...new Set(names.filter(Boolean))];
+    if (!want.length || !onlineConfigured()) return;
+    try {
+      const got = await profileSkins(want);
+      for (const n of want) this.skinCache.delete(n.toLowerCase());
+      for (const r of got) this.skinCache.set(r.username.toLowerCase(), r.skins);
+    } catch { /* without skins (the function may not be on the server yet) */ }
+  }
+  /** someone else's footballer for a scene: their skin (or none), never the own one */
+  private dressedAs(name: string, p: RosterEntry): RosterEntry {
+    const base = this.skinBase.get(p.id);
+    if (!base) return p; // no skins for this footballer
+    const on = skinIn(this.skinCache.get(name.toLowerCase()), p.id), art = on ? this.m.skins?.[on.id] : null;
+    return { ...p, head: art ? lookHead(base.head, art) : base.head, skin: art?.skin ?? base.skin, fullBody: art?.full || base.full, headTex: art ? `head:${p.id}~${on!.id}` : `head:${p.id}` };
+  }
+  private skinArt(id: number) { const on = this.wornBy(id); return on ? this.m.skins?.[on.id] ?? null : null; }
   /** 3.9: the Tienda de skins (ui/skinShop.ts), on this footballer's skin if given */
   skins(player?: number, back?: () => void) {
     setMusicContext('menu');
@@ -1963,6 +1993,7 @@ export class App {
     void this.sectorSync(); // 2.2: the side, the weeks to collect and the week's decree
     void this.fillMenuClan(); // 1.93: the clan chip and the weekly clan prizes
     void this.rogueLinkSync(); // vínculo con Inazuma Rogue
+    this.linkPrizeNotice(); // Rugares, si aún no ha visto su ventana
     void this.claimBugBounty(); // 1.85: rewards for fixed bug reports
     this.notiBar(); // 1.88
     document.getElementById('m4awk')?.addEventListener('click', () => this.awakenPicker());
@@ -3023,7 +3054,7 @@ export class App {
       const p = this.byId.get(captain), pts = score ?? scoreOf({ map, rank, time, damage }), rb = this.flagMini(name);
       return `<div class="rank-row${pos <= 3 ? ` top${pos}` : ''}${mine ? ' mine' : ''}${rb ? ' has-pn' : ''}" style="--d:${Math.min(pos, 15) * 40}ms"${onlineConfigured() ? ` data-user="${esc(name)}" title="${tr('Ver el perfil de {name}', { name: esc(name) })}"` : ''}>
         ${rb}<span class="rk-pos">${pos <= 3 ? ['🥇', '🥈', '🥉'][pos - 1] : `#${pos}`}</span>
-        ${this.framed(`<span class="rk-av${p ? ` r-${p.rarity}` : ''}${this.champLevel(name, captain) ? ' champ' : ''}">${p ? this.mug(p.id, 48) : ''}</span>`, this.frameOf(name))}
+        ${this.framed(`<span class="rk-av${p ? ` r-${p.rarity}` : ''}${this.champLevel(name, captain) ? ' champ' : ''}">${p ? this.asPlayer(name, () => this.mug(p.id, 48)) : ''}</span>`, this.frameOf(name))}
         <span class="rk-name"><b class="${this.goldName(name).trim()}">${esc(name)}</b>${this.clanBadge(name)}${this.sideBadge(name)}${this.champTag(name, captain)}<small>${esc(mapName(map))}</small></span>
         ${crest && this.emblemOf(crest) ? `<img class="rk-crest" src="${this.emblemOf(crest)}" alt="">` : '<span class="rk-crest"></span>'}
         <span class="rank-btn r-${rank} rk-r">${rankMark(rank)}</span>
@@ -3035,7 +3066,7 @@ export class App {
     const podium = (top: readonly RowArgs[]) => `<div class="rk-podium">${top.map(([pos, name, captain, crest, map, rank, time, damage, , score]) => {
       const p = this.byId.get(captain), pts = score ?? scoreOf({ map, rank, time, damage }), [big, unit] = metric(time, damage, pts);
       return `<div class="rk-pod p${pos}" style="--d:${pos * 90}ms"${onlineConfigured() ? ` data-user="${esc(name)}" title="${tr('Ver el perfil de {name}', { name: esc(name) })}"` : ''}><span class="rk-medal">${pos}</span>
-        ${this.framed(`<span class="rk-pmug${p ? ` r-${p.rarity}` : ''}${this.champLevel(name, captain) ? ' champ' : ''}">${p ? this.mug(p.id, pos === 1 ? 112 : 88) : ''}</span>`, this.frameOf(name))}
+        ${this.framed(`<span class="rk-pmug${p ? ` r-${p.rarity}` : ''}${this.champLevel(name, captain) ? ' champ' : ''}">${p ? this.asPlayer(name, () => this.mug(p.id, pos === 1 ? 112 : 88)) : ''}</span>`, this.frameOf(name))}
         ${this.namePlate('rk-pname', name)}${this.clanBadge(name)}${this.sideBadge(name)}${this.champTag(name, captain)}<small>${p ? esc(p.name) : ''} · ${esc(mapName(map))}</small>
         <div class="rk-pbig"><b>${big}</b><small>${unit}</small></div>
         <div class="rk-pmeta">${crest && this.emblemOf(crest) ? `<img class="rk-crest" src="${this.emblemOf(crest)}" alt="">` : ''}<span class="rank-btn r-${rank}">${rankMark(rank)}</span>
@@ -3073,6 +3104,7 @@ export class App {
     const want = [...new Set(names.filter(Boolean))];
     if (!want.length || !onlineConfigured()) return;
     await Promise.all([
+      this.loadSkins(want), // 4.01
       profileBanners(want).then((got) => { for (const n of want) this.flagCache.delete(n.toLowerCase()); for (const r of got) if (PENNANT_BY_ID.has(r.banner)) this.flagCache.set(r.username.toLowerCase(), r.banner); }).catch(() => { /* the board shows without banners */ }),
       profileFrames(want).then((got) => { for (const n of want) this.frameCache.delete(n.toLowerCase()); for (const r of got) if (isFrame(PENNANT_BY_ID.get(r.frame))) this.frameCache.set(r.username.toLowerCase(), r.frame); }).catch(() => { /* without frames */ }),
       passHolders(want).then((got) => { for (const n of want) this.goldCache.delete(n.toLowerCase()); for (const r of got) this.goldCache.add(r.username.toLowerCase()); }).catch(() => { /* names in white (the function may not be on the server yet) */ }), // 2.11
@@ -3416,12 +3448,36 @@ export class App {
       }
       if (got.length) {
         this.persist();
-        const names = got.flatMap((r) => [r.player, ...(r.players ?? [])]).map((id) => (id !== null ? this.byId.get(id)?.name : undefined)).filter(Boolean);
-        sfx('legend');
-        this.toast(`🎁 Premio por pasarte el evento de Inazuma Rogue${names.length ? `: ${names.join(', ')}` : ''}`, 5000);
+        const names = got.flatMap((r) => [r.player, ...(r.players ?? [])]).filter((id) => id !== ROGUE_EVENT.link.prizeId).map((id) => (id !== null ? this.byId.get(id)?.name : undefined)).filter(Boolean);
+        if (names.length || !this.linkPrizeDue()) { sfx('legend'); this.toast(`🎁 Premio por pasarte el evento de Inazuma Rogue${names.length ? `: ${names.join(', ')}` : ''}`, 5000); }
       }
+      this.linkPrizeNotice();
       return st;
     } catch { return null; }
+  }
+  /** 4.01 (autor): Rugares llegaba con un aviso de 5 segundos y nadie se enteraba: una ventana que hay que cerrar, una vez por
+   *  cuenta; también a quien ya lo tenía de antes */
+  private linkPrizeDue() { const id = ROGUE_EVENT.link.prizeId; return !!this.owned(id) && this.byId.has(id) && !rogueOf(this.save).seen.includes('premio-vinculo'); }
+  private linkPrizeNotice() {
+    if (!this.linkPrizeDue()) return;
+    if (this.screenKey === 'rogue') this.linkPrizeModal(); // llega mientras mira la pantalla de vincular
+    else this.afterIntros(() => this.linkPrizeModal());
+  }
+  private linkPrizeModal() {
+    if (!this.linkPrizeDue() || document.querySelector('.lp-modal')) return;
+    const p = this.byId.get(ROGUE_EVENT.link.prizeId)!;
+    rogueOf(this.save).seen.push('premio-vinculo');
+    this.persist();
+    sfx('legend');
+    const box = document.createElement('div');
+    box.className = 'tut-modal lp-modal';
+    box.innerHTML = `<div class="panel lp-panel" role="dialog" aria-modal="true" style="--rc:${RARITY_COLOR[p.rarity]}"><h2>${tr('¡FUTBOLISTA CONSEGUIDO!')}</h2>
+      <div class="lp-art"><i></i>${this.mug(p.id, 128)}</div><b class="lp-name">${esc(p.name)}</b><span class="lp-rar">${esc(RARITY_LABEL[p.rarity])} · Mixi Max</span>
+      <p>${tr('Has ganado la Cadena de InaZurvivors en Inazuma Rogue y se une a tu club. Ya está en tu colección: mételo en tu equipo cuando quieras.')}</p>
+      <div class="tut-nav"><button class="btn small blue" data-x>${tr('Cerrar')}</button><span class="spacer"></span><button class="btn" data-go>${tr('Ver su ficha')}</button></div></div>`;
+    document.body.appendChild(box);
+    box.querySelector('[data-x]')!.addEventListener('click', () => box.remove());
+    box.querySelector('[data-go]')!.addEventListener('click', () => { box.remove(); this.stopScenes(); this.collection(p.id); });
   }
   /** abre el evento; sus partidas usan el motor normal (startRun) y devuelven el resultado al evento */
   private rogueEvent(go: 'hub' | 'story' | 'shop' | 'info') {
@@ -4817,8 +4873,9 @@ export class App {
     const close = () => box.remove();
     box.addEventListener('click', (e) => { if (e.target === box) close(); });
     let p: PublicProfile | null = null;
-    try { p = await publicProfile(username); } catch { /* shown below */ }
+    try { [p] = await Promise.all([publicProfile(username), this.loadSkins([username])]); } catch { /* shown below */ }
     if (!box.isConnected) return;
+    const mug = (id: number, size: number) => this.asPlayer(username, () => this.mug(id, size)); // 4.01: with the skins they wear
     if (!p) { box.innerHTML = `<div class="panel opf-panel"><p>${tr('No se pudo cargar el perfil de {username}.', { username: esc(username) })}</p><button class="btn" data-close>${tr('Cerrar')}</button></div>`; box.querySelector('[data-close]')!.addEventListener('click', close); return; }
     const mapName = (id: string) => this.m.maps.find((x) => x.id === id)?.name ?? id;
     // 2.2 (author): their footballers as they really are: Campeón level, HÉROE stars, ascension, and normal + coin stars
@@ -4833,9 +4890,9 @@ export class App {
     const squad = p.squad.filter((s) => this.byId.has(s.id)).map((s) => {
       const e = this.byId.get(s.id)!, lv = level(e, s);
       const aura = s.aura ? this.byId.get(Number(s.aura)) : undefined;
-      return `<div class="opf-pl${lv.cls}" style="--rc:${lv.color}">${p!.captain === s.id ? '<span class="opf-cap">C</span>' : ''}${this.mug(s.id, 64)}
+      return `<div class="opf-pl${lv.cls}" style="--rc:${lv.color}">${p!.captain === s.id ? '<span class="opf-cap">C</span>' : ''}${mug(s.id, 64)}
         <b>${esc(e.name)}</b><small>${esc(lv.label)}${starTxt(s.stars, s.extraStars ?? 0)}</small>
-        ${aura ? `<span class="opf-aura" title="${tr('Aura: {auraName}', { auraName: esc(aura.name) })}">${tr('{mug}<em>Aura</em>', { mug: this.mug(aura.id, 24) })}</span>` : ''}</div>`;
+        ${aura ? `<span class="opf-aura" title="${tr('Aura: {auraName}', { auraName: esc(aura.name) })}">${tr('{mug}<em>Aura</em>', { mug: mug(aura.id, 24) })}</span>` : ''}</div>`;
     }).join('');
     // 2.2 (author): «que se puedan ver los jugadores de los demás maxeados»: their Campeones and HÉROES from the whole
     // collection, highest first (Campeón++ … HÉROE), up to 12
@@ -4844,7 +4901,7 @@ export class App {
       if (!e || !(o.champion || o.hero)) return [];
       return [{ e, o, lv: level(e, o) }];
     }).sort((a, b) => b.lv.rank - a.lv.rank || (b.o.stars ?? 0) + (b.o.extraStars ?? 0) - (a.o.stars ?? 0) - (a.o.extraStars ?? 0)).slice(0, 12);
-    const maxedHtml = maxed.map(({ e, o, lv }) => `<div class="opf-pl${lv.cls}" style="--rc:${lv.color}">${this.mug(e.id, 56)}<b>${esc(e.name)}</b><small>${esc(lv.label)}${starTxt(o.stars ?? 0, o.extraStars ?? 0)}</small></div>`).join('');
+    const maxedHtml = maxed.map(({ e, o, lv }) => `<div class="opf-pl${lv.cls}" style="--rc:${lv.color}">${mug(e.id, 56)}<b>${esc(e.name)}</b><small>${esc(lv.label)}${starTxt(o.stars ?? 0, o.extraStars ?? 0)}</small></div>`).join('');
     // 1.76: the best footballer and his mean, worked out from their collection exactly like the own Perfil does
     const theirs = { owned: p.collection ?? {} } as unknown as SaveData;
     let best: { id: number; mean: number; rarity: Rarity } | null = null;
@@ -4858,10 +4915,10 @@ export class App {
     const fav = p.favorite ? `${this.emblemOf(p.favorite) ? `<img src="${this.emblemOf(p.favorite)}" alt="">` : ''}<span><small>${tr('EQUIPO FAVORITO')}</small><b>${esc(teamLabel(p.favorite))}</b></span>`
       : `<span><small>${tr('EQUIPO FAVORITO')}</small><b>${tr('Aún sin elegir')}</b></span>`;
     box.innerHTML = `<div class="panel opf-panel opf-full"><button class="btn small blue opf-x" data-close>✕</button>
-      ${this.playerCard({ tag: tr('PERFIL DE JUGADOR{x1}', { x1: p.joined ? ` · desde ${esc(new Date(p.joined).toLocaleDateString(locale()))}` : '' }), name: p.username, icon: this.profileIcon(112, p.icon),
+      ${this.asPlayer(username, () => this.playerCard({ tag: tr('PERFIL DE JUGADOR{x1}', { x1: p.joined ? ` · desde ${esc(new Date(p.joined).toLocaleDateString(locale()))}` : '' }), name: p.username, icon: this.profileIcon(112, p.icon),
         frame: p.frame, crest: p.crest, pennant: p.banner ?? null, wins: p.stats.wins, owned: p.owned, heroes: p.heroes, fav, best, bestLabel: tr('SU MEJOR FUTBOLISTA'),
         runs: p.stats.runs, kills: p.stats.kills, bestTimeSec: p.stats.bestTimeSec, pulls: p.stats.pulls ?? null,
-        achv: p.achievements ? MISSIONS.filter((d) => d.kind === 'logro' && claimed.has(d.id)).length : null })}
+        achv: p!.achievements ? MISSIONS.filter((d) => d.kind === 'logro' && claimed.has(d.id)).length : null }))}
       <h3>${tr('{x1}Su equipo', { x1: uiIcon('team') })}</h3><div class="opf-squad">${squad || `<div class="note">${tr('Todavía no ha elegido equipo.')}</div>`}</div>
       ${maxedHtml ? `<h3>${tr('{x1}Sus futbolistas al máximo', { x1: uiIcon('crown') })}</h3><div class="opf-squad opf-maxed">${maxedHtml}</div>` : ''}
       ${p.marks.length ? `<h3>${tr('{x1}Mejores marcas', { x1: uiIcon('crown') })}</h3><div class="opf-marks">${p.marks.map((m) => `<span class="opf-mark"><span class="rank-btn r-${esc(m.rank)}">${rankMark(esc(m.rank))}</span>${esc(mapName(m.map))}<b>${fmtTime(m.time_sec)}</b><small>${tr('{x1} daño', { x1: Number(m.damage).toLocaleString(locale()) })}</small></span>`).join('')}</div>` : ''}
@@ -5209,14 +5266,14 @@ export class App {
       const podium = top.slice(0, 3).map((r) => {
         const p = cap(r.captain_id), pos = Number(r.pos);
         return `<div class="wr-pod p${pos}" data-user="${esc(r.username)}" title="${tr('Ver el perfil de {username}', { username: esc(r.username) })}"><span class="wr-medal">${['🥇', '🥈', '🥉'][pos - 1]}</span>
-          ${this.framed(`<span class="wr-mug${p ? ` r-${p.rarity}` : ''}${this.champLevel(r.username, r.captain_id) ? ' champ' : ''}">${p ? this.mug(p.id, pos === 1 ? 96 : 80) : ''}</span>`, this.frameOf(r.username))}
+          ${this.framed(`<span class="wr-mug${p ? ` r-${p.rarity}` : ''}${this.champLevel(r.username, r.captain_id) ? ' champ' : ''}">${p ? this.asPlayer(r.username, () => this.mug(p.id, pos === 1 ? 96 : 80)) : ''}</span>`, this.frameOf(r.username))}
           ${this.namePlate('wr-name', r.username)}${this.clanBadge(r.username)}${this.champTag(r.username, r.captain_id)}<small class="wr-cap">${p ? esc(p.name) : ''}</small>
           <div class="wr-pts"><b>${pts(r).toLocaleString(locale())}</b> <small>${tr('puntos')}</small></div>
           <div class="wr-stats">${crest(r.crest)}<span class="rank-btn r-${r.rank}">${rankMark(r.rank)}</span><span><b>${fmtTime(r.time_sec)}</b><small>${tr('tiempo')}</small></span><span><b>${Number(r.damage).toLocaleString(locale())}</b><small>${tr('daño')}</small></span></div></div>`;
       }).join('');
       const row = (r: BoardRow, me = false) => {
         const p = cap(r.captain_id), rb = this.flagMini(r.username);
-        return `<div class="wr-row${me ? ' me' : ''}${rb ? ' has-pn' : ''}" data-user="${esc(r.username)}" title="${tr('Ver el perfil de {username}', { username: esc(r.username) })}">${rb}<span class="wr-pos">#${r.pos}</span>${this.framed(`<span class="wr-mini">${p ? this.mug(p.id, 40) : ''}</span>`, this.frameOf(r.username))}
+        return `<div class="wr-row${me ? ' me' : ''}${rb ? ' has-pn' : ''}" data-user="${esc(r.username)}" title="${tr('Ver el perfil de {username}', { username: esc(r.username) })}">${rb}<span class="wr-pos">#${r.pos}</span>${this.framed(`<span class="wr-mini">${p ? this.asPlayer(r.username, () => this.mug(p.id, 40)) : ''}</span>`, this.frameOf(r.username))}
           <span class="wr-who"><b class="${this.goldName(r.username).trim()}">${esc(r.username)}</b>${this.clanBadge(r.username)}${this.champTag(r.username, r.captain_id)}<small>${p ? esc(p.name) : ''}</small></span>${crest(r.crest)}
           <span class="rank-btn r-${r.rank}">${rankMark(r.rank)}</span><span class="wr-num"><b>${tr('{x1} pts', { x1: pts(r).toLocaleString(locale()) })}</b><small>${tr('{time_sec} · {x1} daño', { time_sec: fmtTime(r.time_sec), x1: Number(r.damage).toLocaleString(locale()) })}</small></span></div>`;
       };
@@ -5262,6 +5319,7 @@ export class App {
         const [info, friends] = await Promise.all([
           lobbyInfo(names).catch(() => [] as LobbyInfo[]),
           signedIn() ? friendList().catch(() => [] as FriendRow[]) : Promise.resolve([] as FriendRow[]),
+          this.loadSkins(names), // 4.01
         ]);
         const pals = new Set(friends.filter((f) => f.status === 'amigo').map((f) => f.username.toLowerCase()));
         for (const i of info) {
@@ -5295,7 +5353,7 @@ export class App {
         // 2.3: the same look as the profile and the ranking (banner, frame, clan, side), plus friend and podium tags
         const kitName = r.kit && this.m.kits?.[r.kit] ? teamLabel(r.kit) : '';
         const tags = `${r.me ? `<em>${tr('TÚ')}</em>` : ''}${r.friend ? `<em class="fr">${tr('♥ AMIGO')}</em>` : ''}${r.pos !== null && r.pos <= 3 ? `<em class="top t${r.pos}">♛ TOP ${r.pos}</em>` : ''}`;
-        card.innerHTML = `<span class="lb-mug r-${rar}">${this.framed(this.mug(c.id, 64), this.frameOf(r.name), true)}</span><div class="lb-txt">${this.namePlate('lb-name', r.name)}
+        card.innerHTML = `<span class="lb-mug r-${rar}">${this.framed(r.me ? this.mug(c.id, 64) : this.asPlayer(r.name, () => this.mug(c.id, 64)), this.frameOf(r.name), true)}</span><div class="lb-txt">${this.namePlate('lb-name', r.name)}
           ${tags ? `<span class="lb-tags">${tags}</span>` : ''}<small>${tr('Capitán: {cName}', { cName: esc(c.name) })}${kitName ? ` · ${tr('Equipación: {x1}', { x1: esc(kitName) })}` : ''}</small>
           ${this.clanBadge(r.name) || this.sideBadge(r.name) ? `<span class="lb-badges">${this.clanBadge(r.name)}${this.sideBadge(r.name)}</span>` : ''}
           ${r.pos !== null && r.rank ? `<span class="lb-rank"><span class="lb-pos">#${r.pos}</span><span class="rank-btn r-${r.rank}">${rankMark(r.rank)}</span><span class="lb-pts"><b>${r.pts!.toLocaleString(locale())}</b> ${tr('pts')}</span></span>` : `<span class="lb-rank none">${tr('Sin marca en el ranking')}</span>`}
@@ -5319,7 +5377,7 @@ export class App {
       const sideId = r.me && signedIn() ? sectorOf(this.save).side : this.sideCache.get(r.name.toLowerCase());
       return [c ? this.emblemOf(c) : '', sideId ? this.m.sector?.[sideId] ?? '' : ''].filter(Boolean);
     };
-    const players: LobbyPlayer[] = [...rows].map(([k, r]) => ({ key: k, name: r.name, captain: r.captain, me: r.me, kit: r.kit ? this.m.kits?.[r.kit] ?? null : null,
+    const players: LobbyPlayer[] = [...rows].map(([k, r]) => ({ key: k, name: r.name, captain: r.me ? r.captain : this.dressedAs(r.name, r.captain), me: r.me, kit: r.kit ? this.m.kits?.[r.kit] ?? null : null,
       friend: r.friend, top: r.pos !== null && r.pos <= 3 ? r.pos : undefined, icons: icons(r),
       clanmate: !r.me && !!this.save.clanSeen && this.clanCache.get(r.name.toLowerCase())?.name === this.save.clanSeen.name }));
     const onPick = (k: string) => { const r = rows.get(k); if (r && !r.me) void this.otherProfile(r.name); };

@@ -40,7 +40,7 @@ export const ROGUE_EVENT = {
   /** el vínculo de cuentas con Inazuma Rogue: el id del evento en el servidor (private.ir_events) y, solo para los textos, los
    *  premios (autor): Shaxel allí por terminar este evento; aquí, por ganar la Cadena de InaZurvivors, Rugares, el Mixi Max
    *  de Ryugel y Gandares (900950, tools/rugares_player.py) */
-  link: { id: 'rogue-2027', prizeThere: 'Shaxel', prizeHere: 'Rugares' },
+  link: { id: 'rogue-2027', prizeThere: 'Shaxel', prizeHere: 'Rugares', prizeId: 900950 },
 };
 
 /** el logo completo de InaZurvivors (balón y rayos), el de las colaboraciones (app.ts collabLogo) */

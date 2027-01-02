@@ -42,6 +42,8 @@ export interface Technique {
 }
 
 export interface RosterEntry {
+  /** 4.01: the key of its head sheet when it is not the own one (someone else's footballer, with their skin) */
+  headTex?: string;
   skin?: Skin | null;
   /** 'M' / 'F' from the ROM's catalog (special players: data/special_players.json); for the passives of boys and girls */
   gender?: 'M' | 'F' | null;

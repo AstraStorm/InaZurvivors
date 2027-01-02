@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-import { SKINS, SKIN_PRICE, TICKET_PRICE, buySkin, buyTickets, hasSkin, sanitizeSkins, skinBlock, skinSaleEnd, skinTickets, wearSkin, wornSkin } from '../src/systems/skins';
+import { SKINS, SKIN_PRICE, TICKET_PRICE, buySkin, buyTickets, hasSkin, sanitizeSkins, skinBlock, skinSaleEnd, skinIn, skinTickets, wearSkin, wornSkin } from '../src/systems/skins';
 import { newSave, type SaveData } from '../src/systems/save';
 import { redeemLocal } from '../src/systems/promo';
 import { xPostOpen, xPostUrl } from '../src/systems/xPost';
@@ -80,5 +80,18 @@ describe('the post on X with a code', () => {
     expect(xPostOpen(p, Date.parse(p.until))).toBe(false);
     expect(xPostOpen({ ...p, id: '1/../evil' }, now)).toBe(false);
     expect(xPostOpen(null, now)).toBe(false);
+  });
+});
+
+describe('4.01: the skins of the other players', () => {
+  it('takes a skin from the server only for its own footballer', () => {
+    const d = SKINS[0], other = SKINS.find((s) => s.player !== d.player)!;
+    expect(skinIn({ [d.player]: d.id }, d.player)?.id).toBe(d.id);
+    expect(skinIn({ [d.player]: other.id }, d.player)).toBeNull();
+    expect(skinIn({ [d.player]: 'no-existe' }, d.player)).toBeNull();
+    expect(skinIn(undefined, d.player)).toBeNull();
+  });
+  it('every skin id passes the filter of profile_skins.sql', () => {
+    for (const s of SKINS) expect(s.id).toMatch(/^[a-z0-9-]{1,48}$/);
   });
 });

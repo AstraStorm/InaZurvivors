@@ -6037,4 +6037,6 @@ export const DE: Record<string, string> = {
   "La primera partida dura 1 minuto. Las demás, entre 1:30 y 2 minutos, o hasta cumplir un objetivo que ahora pide menos.": "Die erste Partie dauert 1 Minute. Die anderen dauern zwischen 1:30 und 2 Minuten oder bis du ein Ziel erfüllst, das jetzt weniger verlangt.",
   "Los jefes, igual que antes": "Bosse wie bisher",
   "Las cinco partidas de jefe siguen durando 3 minutos más el combate.": "Die fünf Bosspartien dauern weiterhin 3 Minuten plus den Kampf.",
+  "¡FUTBOLISTA CONSEGUIDO!": "NEUER FUSSBALLER!",
+  "Has ganado la Cadena de InaZurvivors en Inazuma Rogue y se une a tu club. Ya está en tu colección: mételo en tu equipo cuando quieras.": "Du hast die InaZurvivors-Kette in Inazuma Rogue gewonnen, und er kommt in deinen Klub. Er ist schon in deiner Sammlung: Stell ihn auf, wann du willst.",
 };

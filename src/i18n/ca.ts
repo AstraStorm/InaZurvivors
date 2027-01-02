@@ -6037,4 +6037,6 @@ export const CA: Record<string, string> = {
   "La primera partida dura 1 minuto. Las demás, entre 1:30 y 2 minutos, o hasta cumplir un objetivo que ahora pide menos.": "La primera partida dura 1 minut. Les altres, entre 1:30 i 2 minuts, o fins a complir un objectiu que ara demana menys.",
   "Los jefes, igual que antes": "Els caps, igual que abans",
   "Las cinco partidas de jefe siguen durando 3 minutos más el combate.": "Les cinc partides de cap continuen durant 3 minuts més el combat.",
+  "¡FUTBOLISTA CONSEGUIDO!": "FUTBOLISTA ACONSEGUIT!",
+  "Has ganado la Cadena de InaZurvivors en Inazuma Rogue y se une a tu club. Ya está en tu colección: mételo en tu equipo cuando quieras.": "Has guanyat la Cadena d'InaZurvivors a Inazuma Rogue i s'uneix al teu club. Ja és a la teva col·lecció: posa'l al teu equip quan vulguis.",
 };

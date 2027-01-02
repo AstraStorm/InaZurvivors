@@ -89,3 +89,14 @@ body.reduced-motion .pc-box, body.reduced-motion .pc-box * { animation: none; } 
 .iz-rcode { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 8px 0 4px; padding: 9px 12px; background: #1a0808d8; border: 2px dashed #ffb04a; }
 .iz-rcode > div { flex: 1 1 180px; min-width: 0; } .iz-rcode small, .iz-rcode b, .iz-rcode span { display: block; } .iz-rcode small { color: #ffb04a; font-size: 8px; } .iz-rcode b { margin: 4px 0; color: #fff; font-size: 18px; letter-spacing: 2px; } .iz-rcode span { color: #ffe0c0; font-size: 9px; line-height: 1.5; }
 .iz-rcode em { color: #8fff8a; font-style: normal; font-size: 10px; } .iz-rcode.used { border-style: solid; border-color: #4a8a4a; }
+/* 4.01: the prize of the link with Inazuma Rogue (app.ts linkPrizeModal) */
+.lp-panel { max-width: 460px; text-align: center; }
+.lp-panel h2 { color: #ffd84a; }
+.lp-art { position: relative; width: 160px; height: 160px; margin: 14px auto; display: grid; place-items: center; overflow: hidden; border-radius: 16px; border: 3px solid var(--rc); background: #10183c; }
+.lp-art > i { position: absolute; inset: -60%; background: repeating-conic-gradient(var(--rc) 0 12deg, transparent 12deg 24deg); opacity: .35; animation: lp-spin 18s linear infinite; }
+.lp-art > .mug { position: relative; animation: lp-in .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.lp-name { display: block; font-size: 1.4em; }
+.lp-rar { color: var(--rc); }
+@keyframes lp-spin { to { transform: rotate(360deg); } }
+@keyframes lp-in { from { transform: scale(.3); opacity: 0; } }
+.reduced-motion .lp-art > * { animation: none; }

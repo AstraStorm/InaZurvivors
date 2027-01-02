@@ -122,6 +122,8 @@ export interface SkinSave { tickets: number; owned: string[]; on: Record<string,
 const state = (s: SaveData): SkinSave => (s.skins ??= { tickets: 0, owned: [], on: {} });
 export const skinTickets = (s: SaveData) => s.skins?.tickets ?? 0;
 export const hasSkin = (s: SaveData, id: string) => !!s.skins?.owned.includes(id);
+/** 4.01: the skin of this footballer in somebody else's list (from the server): only a real skin of that same footballer */
+export const skinIn = (on: Record<string, string> | null | undefined, player: number): SkinDef | null => { const d = SKIN_BY_ID.get(on?.[String(player)] ?? ''); return d?.player === player ? d : null; };
 export const wornSkin = (s: SaveData, player: number): SkinDef | null => SKIN_BY_ID.get(s.skins?.on[String(player)] ?? '') ?? null;
 
 /** tickets given (codes) */

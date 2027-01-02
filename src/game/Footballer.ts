@@ -32,7 +32,7 @@ export class Footballer {
     this.anims = new Map(bodyInfo.rig.animations.map((a) => [a.index, entry.ownRun ? ownRunAnim(a) : a]));
     this.body = scene.add.sprite(0, 0, bodyTexture, 0)
       .setOrigin(bodyInfo.originX / bodyInfo.frameW, bodyInfo.originY / bodyInfo.frameH);
-    this.head = scene.add.sprite(0, 0, headKey(entry.id), 0)
+    this.head = scene.add.sprite(0, 0, entry.headTex ?? headKey(entry.id), 0)
       .setOrigin(entry.head.originX / entry.head.frameW, entry.head.originY / entry.head.frameH);
     // special footballers carry their own body inside the head sheet: the composed body stays hidden (frames still advance)
     if (entry.fullBody) this.body.setVisible(false);
