@@ -23,6 +23,10 @@ skin-live > canvas { display: block; width: 100%; height: 100%; image-rendering:
 .fd-badge.sm { padding: 2px 7px; gap: 4px; box-shadow: 0 0 0 1px #120a04, 0 0 0 2px #d09a34; } .fd-badge.sm i { width: 7px; height: 7px; } .fd-badge.sm b { font-size: 7px; }
 @keyframes fd-text { to { background-position: -240% 0; } }
 
+/* a redrawn screen (.still) freezes the entrances, not the frame nor the medal */
+.still .fd-frame.fd-frame::after { animation-name: fd-run !important; } .still .fd-frame .fd-star { animation-name: fd-star !important; } .still .fd-badge.fd-badge b { animation-name: fd-text !important; }
+body.reduced-motion .still :is(.fd-frame.fd-frame::after, .fd-frame .fd-star, .fd-badge.fd-badge b) { animation-name: none !important; } body.reduced-motion .still .fd-frame.fd-frame::after { animation-name: none !important; }
+
 /* ---- the shop and the sheet */
 .sk-card.fd { background: linear-gradient(180deg, #26305e, #080c20); box-shadow: inset 0 0 0 1px #d09a34; } .sk-card.fd b { color: var(--fd-ivory); } .sk-card.fd .fd-badge b { color: transparent; }
 .sk-card.fd .sk-frame { display: grid; place-items: center; } .sk-card.fd.sel { box-shadow: inset 0 0 0 2px var(--fd-gold), 0 0 18px #ffd56866; }

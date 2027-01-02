@@ -64,6 +64,9 @@ describe('rarity FUNDADOR', () => {
 });
 
 describe('animated portraits', () => {
+  it('keep moving when the screen is redrawn (.still freezes the rest)', () => {
+    expect(fs.readFileSync('src/styleSkins.css', 'utf8')).toMatch(/\.still \.mug\.sk-live \{ animation-name: sk-live !important/);
+  });
   for (const id of IDS) it(`${id}: the author's pixels, the face never covered, nothing lost`, async () => {
     const px = await png(`public/generated/skins/${id}_mug.png`), def = SKIN_ANIMS[id], pad = 8, p = new SkinPixels(px, def, pad), at = (x: number, y: number) => ((y + pad) * (64 + pad * 2) + x + pad) * 4;
     const still = p.still().slice();
