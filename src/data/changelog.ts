@@ -15,6 +15,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.46', date: '2027-01-02', title: '4.1: nueva entrada al juego',
+    features: ['(autor) Pantalla de carga, inicio y registro nuevos; el tutorial pasa a ser un primer partido guiado (ui/firstMatch.ts) con premio una sola vez.', '(autor) La entrada se viste del evento activo (systems/entryTheme.ts).'],
+    fixes: [], visuals: [], balance: [],
+  },
+  {
     version: '17.45', date: '2027-01-02', title: '4.02: Camino semanal del clan y clanes de 30',
     features: ['(autor) Camino semanal: premios propios por jugar 1, 3 y 5 partidas del clan en la semana (función clan_path). El menú avisa de la partida de hoy y de los premios por cobrar.', '(autor) Clanes de hasta 30 miembros (antes 20).'],
     fixes: [], visuals: [], balance: [],

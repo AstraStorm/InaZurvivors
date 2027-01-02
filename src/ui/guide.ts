@@ -244,7 +244,7 @@ export function runTour(all: TourStep[], onEnd: () => void) {
 }
 
 // ------------------------------------------------------------------- «¿Cómo se juega?»
-export function guideHub(opts: { tipsOn: boolean; onTutorial: () => void; onTour: () => void; onTips: (on: boolean) => void }) {
+export function guideHub(opts: { tipsOn: boolean; onTutorial: () => void; onMatch: () => void; onTour: () => void; onTips: (on: boolean) => void }) {
   document.getElementById('gdhub')?.remove();
   const groups: GuideGroup[] = ['campo', 'club', 'fichajes', 'comp'];
   const entries = guideEntries();
@@ -253,6 +253,7 @@ export function guideHub(opts: { tipsOn: boolean; onTutorial: () => void; onTour
   box.className = 'tut-modal gd-layer';
   box.innerHTML = `<div class="panel gd-hub"><h2>${tr('{x1}¿Cómo se juega?', { x1: uiIcon('help') })}</h2>
     <div class="gd-hub-top">
+      <button class="gd-big" id="gdmatch"><span class="gd-big-ic">${uiIcon('play')}</span><b>${tr('Partido guiado')}</b><small>${tr('Aprende jugando, en poco más de un minuto')}</small></button>
       <button class="gd-big" id="gdtut"><span class="gd-big-ic">${uiIcon('play')}</span><b>${tr('Tutorial')}</b><small>${tr('Lo básico del campo, paso a paso')}</small></button>
       <button class="gd-big" id="gdtourbtn"><span class="gd-big-ic">${uiIcon('target')}</span><b>${tr('Recorrido por el menú')}</b><small>${tr('Te señalamos cada sección del menú')}</small></button>
     </div>
@@ -268,6 +269,7 @@ export function guideHub(opts: { tipsOn: boolean; onTutorial: () => void; onTour
   window.addEventListener('keydown', keys, true);
   box.addEventListener('click', (e) => { if (e.target === box) close(); });
   box.querySelector('#gdclose')!.addEventListener('click', close);
+  box.querySelector('#gdmatch')!.addEventListener('click', () => { close(); opts.onMatch(); });
   box.querySelector('#gdtut')!.addEventListener('click', () => { close(); opts.onTutorial(); });
   box.querySelector('#gdtourbtn')!.addEventListener('click', () => { close(); opts.onTour(); });
   box.querySelector<HTMLInputElement>('#gdtips')!.addEventListener('change', (e) => opts.onTips((e.target as HTMLInputElement).checked));

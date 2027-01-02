@@ -121,7 +121,9 @@ import { backup, isOwnUpload, linkPlan, markPush, progressOf, summarize, type Sa
 import { epochOf, freshProgress, resetSummary } from '../systems/resetProgress';
 import { scoreOf, localBoard, mapMult, recordBest } from '../systems/leaderboard';
 import { coachRequirement, emblemUnlocked, iconAllowed, machineCoachIcon, machineCoachIcons, DEFAULT_EMBLEM } from '../systems/profileUnlocks';
-import { INTRO } from './cinematics';
+import { entryTheme } from '../systems/entryTheme';
+import { ICONIC, INTRO } from './cinematics';
+import { FIRST_MATCH_PRIZE, FIRST_MATCH_SEC, FirstMatchCoach } from './firstMatch';
 import { SIGNATURE } from '../data/signatures';
 import { bindStick, initGamepad } from './gamepad';
 import { confetti, countUp, flyTo } from './rewardFx';
@@ -678,7 +680,7 @@ export class App {
   }
 
   private afterIntro() {
-    if (!this.save.onboardingDone) this.createProfile(onlineConfigured() && !signedIn() ? 0 : 1);
+    if (!this.save.onboardingDone) { if (signedIn()) this.createProfile(1); else this.startScreen(); }
     else this.mainMenu();
   }
 
@@ -698,16 +700,46 @@ export class App {
     return `<div class="cine-stage"><i class="cs-pitch"></i><i class="cs-light l1"></i><i class="cs-light l2"></i><i class="cs-light l3"></i><i class="cs-lines"></i>${Array.from({ length: 16 }, (_, k) => `<i class="cs-dust" style="--x:${(k * 37) % 100}%;--d:${(k % 8) * -0.9}s;--s:${1 + (k % 3)}px"></i>`).join('')}</div>`;
   }
 
+  /** the event that is on dresses the entry (systems/entryTheme.ts): class, falling bits and its line */
+  private entryCls() { const t = entryTheme(serverNow()); return t ? ` th-${t.id}` : ''; }
+  private entryBits() { const t = entryTheme(serverNow()); return t?.bits ? `<div class="th-bits" aria-hidden="true">${Array.from({ length: 18 }, (_, k) => `<i style="--x:${(k * 41) % 100}%;--d:${(k % 9) * -1.1}s;--s:${k % 3}">${t.bits}</i>`).join('')}</div>` : ''; }
+  private entryLine() { const t = entryTheme(serverNow()); return t ? `<div class="start-event">${t.label}</div>` : ''; }
+  private entryCast() { const ids = (entryTheme(serverNow())?.cast ?? []).filter((id) => this.byId.has(id)); return ids.length ? [...ids, ...ICONIC].slice(0, 6) : ICONIC.filter((id) => this.byId.has(id)); }
+  /** the footballers running in place under the logo of the start screens */
+  private startLine(ids: number[]) {
+    return `<div class="start-line" aria-hidden="true">${ids.slice(0, 7).map((id, i) => `<span style="--i:${i}">${charCanvas(id, 2.5, 10)}</span>`).join('')}</div>`;
+  }
+  /** A new player's first screen: what the game is and one big button. Nothing to fill in yet. */
+  private startScreen() {
+    const google = onlineConfigured() && !signedIn();
+    this.stopScenes();
+    setMusicContext('menu');
+    this.show(`<div class="cine cine4 title-screen start-screen${this.entryCls()}">${this.cineStage()}${this.entryBits()}<div class="cine-shot in"><div class="logo cine-logo ib-logo4 lg-host idle">${this.artLogo(true)}
+      <div class="sub">${tr('ROGUELITE DE FÚTBOL · FANGAME')}</div></div>${this.startLine(this.entryCast())}${this.entryLine()}
+      <p class="start-hook">${tr('Forma tu equipo, aguanta las oleadas y vence al jefe. Gratis y en el navegador.')}</p>
+      <div class="start-go"><button class="btn big" id="stplay">${tr('▶ Jugar ahora')}</button>
+      ${google ? `<button class="btn google-btn" id="stgoogle"><span class="g-logo">G</span> ${tr('Entrar con Google')}</button><p class="note">${tr('Con Google guardas tu club en la nube y recuperas el que ya tengas. También puedes hacerlo más tarde.')} <a href="privacidad.html" target="_blank" rel="noopener">${tr('Privacidad y condiciones')}</a></p>` : ''}</div>
+      </div></div>`, 'start');
+    mountPreviews();
+    document.getElementById('stplay')!.addEventListener('click', () => { sfx('whoosh'); this.createProfile(1); });
+    document.getElementById('stgoogle')?.addEventListener('click', () => { void signInWithGoogle(); });
+  }
+
   /** Returning player: their club is already here, one click (or key) carries on. A guest can still link Google. */
   private titleScreen(next: () => void) {
     const name = this.save.onlineName ?? this.save.profile.name;
     const guest = onlineConfigured() && !signedIn();
-    this.show(`<div class="cine cine4 title-screen">${this.cineStage()}<div class="cine-shot in"><div class="logo cine-logo ib-logo4 lg-host idle">${this.artLogo(true)}
-      <div class="sub">${tr('ROGUELITE DE FÚTBOL · FANGAME')}</div></div>
-      <p class="cine-text">${tr('¡Hola de nuevo, {name}!', { name: esc(name) })}</p>
-      <p class="wiz-next"><button class="btn big" id="tscont">${tr('Continuar ▶')}</button></p>
-      ${guest ? `<p class="wiz-next"><button class="btn google-btn" id="tsgoogle"><span class="g-logo">G</span> ${tr('Entrar con Google')}</button></p><p class="note">${tr('Ahora juegas como invitado: tu progreso está en este navegador.')}</p>` : ''}
+    const squad = squadOf(this.save, this.byId), cap = squad[0];
+    const crest = this.m.profile?.emblems.find((e) => this.save.profile.icon.kind === 'emblem' && e.teamId === this.save.profile.icon.id)?.texture;
+    this.show(`<div class="cine cine4 title-screen start-screen${this.entryCls()}">${this.cineStage()}${this.entryBits()}<div class="cine-shot in"><div class="logo cine-logo ib-logo4 lg-host idle">${this.artLogo(true)}</div>
+      ${this.startLine((squad.length > 1 ? squad : [...squad, ...this.unlockedRoster().filter((p) => p.id !== cap?.id)]).map((p) => p.id))}
+      <div class="club-strip">${crest ? `<img src="${crest}" alt="">` : ''}<div><b>${tr('¡Hola de nuevo, {name}!', { name: esc(name) })}</b>
+        <small>${cap ? `${tr('Capitán: {x1}', { x1: esc(cap.name) })} · ` : ''}${tr('{n} futbolistas', { n: Object.keys(this.save.owned).length })} · ${tr('{n} victorias', { n: this.save.stats.wins })}</small></div></div>
+      ${this.entryLine()}
+      <div class="start-go"><button class="btn big" id="tscont">${tr('Continuar ▶')}</button>
+      ${guest ? `<button class="btn google-btn" id="tsgoogle"><span class="g-logo">G</span> ${tr('Entrar con Google')}</button><p class="note">${tr('Ahora juegas como invitado: tu progreso está en este navegador.')}</p>` : ''}</div>
       </div></div>`, 'title');
+    mountPreviews();
     let gone = false;
     // v1.5 (author): a real exit instead of a cut — the logo charges at the camera, the rest drops away, a flash of light
     // covers the change and the menu comes in under it (only transform/opacity: no repaint-heavy animation)
@@ -1371,7 +1403,7 @@ export class App {
   }
   /** 2.7: «¿Cómo se juega?»: the tutorial, the menu tour and the guide of every screen */
   private howToPlay() {
-    guideHub({ tipsOn: !this.save.tipsOff, onTutorial: () => this.tutorial(), onTour: () => this.menuTour(),
+    guideHub({ tipsOn: !this.save.tipsOff, onTutorial: () => this.tutorial(), onMatch: () => this.firstMatch(), onTour: () => this.menuTour(),
       onTips: (on) => { this.save.tipsOff = !on; if (on) this.save.helpSeen = []; this.persist(); } });
   }
   /** 2.7: the spotlight tour of the main menu (it opens the menu first when called from elsewhere) */
@@ -1541,10 +1573,10 @@ export class App {
   private intro(short = false): Promise<void> {
     this.stopScenes();
     setMusicContext('menu');
-    const cast = [...this.m.roster].sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity)).slice(0, 5);
+    const cast = this.entryCast().map((id) => this.byId.get(id)).filter((p): p is RosterEntry => !!p).slice(0, 5); // the faces everybody knows (sorting by rarity showed the event's zombies)
     return new Promise((resolve) => {
       // its own screen key: with an empty key show() took it for a repeat of the empty start screen and froze its animations
-      this.show(`<div class="cine cine4">${this.cineStage()}<div class="cine-shot" id="shot"></div><i class="cine-bar top"></i><i class="cine-bar bot"></i><button class="btn small blue cine-skip" id="skip">${tr('Saltar ▶▶')}</button></div>`, 'intro');
+      this.show(`<div class="cine cine4${this.entryCls()}">${this.cineStage()}${this.entryBits()}<div class="cine-shot" id="shot"></div><i class="cine-bar top"></i><i class="cine-bar bot"></i><button class="btn small blue cine-skip" id="skip">${tr('Saltar ▶▶')}</button></div>`, 'intro');
       let i = 0, timer = 0, done = false;
       const finish = () => {
         if (done) return;
@@ -1584,64 +1616,39 @@ export class App {
   }
 
   // ------------------------------------------------------------- profile creation (once per profile)
-  private createProfile(step = 1, draft = { name: this.save.profile.name, emblem: this.save.profile.icon.id, team: '' }) {
+  private createProfile(step = 1, draft = { name: this.save.profile.name === 'Entrenador' ? '' : this.save.profile.name, team: 'Raimon' }) {
     this.stopScenes();
     setMusicContext('menu');
     // story teams only, those with both crest and kit first; a team without kit art is labelled, not offered as complete
     const mainTeams = new Set(this.m.mainTeams ?? []);
     const teams = eligibleTeams(this.m.roster).filter((t) => mainTeams.has(t) && !!this.emblemOf(t));
     const fullKit = (t: string) => !!this.m.kits?.[t];
-    const emblems = (this.m.profile?.emblems ?? []).filter((e, i, a) => e.name !== '???' && a.findIndex((x) => x.name === e.name) === i).slice(0, 36);
-    const steps = [tr('Nombre'), tr('Avatar'), tr('Equipo favorito'), tr('Confirmar')];
-    const dots = step === 0 ? '' : steps.map((t, i) => `<span class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}">${i + 1}. ${t}</span>`).join('');
+    const steps = [tr('Tu nombre'), tr('Tu equipo')];
+    const teamCard = (t: string) => `<button class="team-card${t === draft.team ? ' on' : ''}" data-t="${esc(t)}">${this.emblemOf(t) ? `<img src="${this.emblemOf(t)}" alt="">` : '<span class="noemblem">⚽</span>'}<span>${esc(teamLabel(t))}</span><small class="fav-tag ${fullKit(t) ? 'full' : ''}">${fullKit(t) ? tr('Escudo y equipación') : tr('Solo escudo')}</small></button>`;
+    const dots = steps.map((t, i) => `<span class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}">${i + 1}. ${t}</span>`).join('');
     let body = '';
     const nameOk = validateUsername(draft.name).ok;
     const fixedName = this.save.onlineName; // a Google account that already reserved its name keeps it
     if (fixedName) draft.name = fixedName;
-    if (step === 0) {
-      body = `<h3>${tr('¡Bienvenido, entrenador!')}</h3>
-        <p>${tr('Entra con Google para reservar tu nombre en todo el mundo, aparecer en el ranking mundial y guardar tu progreso en la nube. Si ya jugaste en otro dispositivo, recuperas tu club.')}</p>
-        <p class="wiz-next"><button class="btn big google-btn" id="google"><span class="g-logo">G</span> ${tr('Continuar con Google')}</button></p>
-        <p class="wiz-next"><button class="btn blue" id="guest">${tr('Jugar como invitado')}</button></p>
-        <p class="note">${tr('Como invitado tu progreso se guarda solo en este navegador; puedes entrar con Google más tarde desde Perfil sin perderlo.')}
-          <a href="privacidad.html" target="_blank" rel="noopener">${tr('Privacidad y condiciones')}</a></p>`;
-    } else if (step === 1 && fixedName) {
+    if (step === 1 && fixedName) {
       body = `<h3>${tr('¡Hola de nuevo! Tu nombre global ya está reservado')}</h3>
         <div class="name-field"><b class="fixed-name">${esc(fixedName)}</b></div>
         <p class="note">${tr('Es permanente y es el que aparece en el ranking.')}</p>
         <p class="wiz-next"><button class="btn big" id="next">${tr('Siguiente ▶')}</button></p>`;
     } else if (step === 1) {
-      body = `<h3>${tr('¡Bienvenido, entrenador! ¿Cómo se llama el capitán de este club?')}</h3>
-        <div class="name-field"><input id="pname" maxlength="${USERNAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(draft.name)}" placeholder="${tr('Tu nombre de usuario')}"><span id="pcheck" class="pcheck"></span></div>
+      body = `<h3>${tr('¿Cómo te llamas, entrenador?')}</h3>
+        <div class="name-field"><input id="pname" maxlength="${USERNAME_MAX}" autocomplete="off" spellcheck="false" value="${esc(draft.name)}" placeholder="${tr('Tu nombre de usuario')}"><button class="btn small blue" id="pdice" type="button">${tr('🎲 Al azar')}</button><span id="pcheck" class="pcheck"></span></div>
         <p class="note">${tr('{x1} <b>{x2}</b>: no se podrá cambiar después. {x3}', { x1: tr('3-20 caracteres: letras sin tildes, números y _.'), x2: tr('El nombre es permanente'), x3: !onlineConfigured() ? tr('Ranking online sin conectar: el nombre es solo de este navegador.') : signedIn() ? tr('Se reserva en todo el mundo para tu cuenta de Google al crear el perfil.') : tr('Como invitado es solo de este navegador; al entrar con Google se reserva en todo el mundo si está libre.') })}</p>
         <p class="wiz-next"><button class="btn big" id="next" ${nameOk ? '' : 'disabled'}>${tr('Siguiente ▶')}</button></p>`;
-    } else if (step === 2) {
-      body = `<h3>${tr('Elige el escudo de tu avatar')}</h3>
-        <div class="crest-pick">${emblems.map((e) => `<button class="crest-btn${e.teamId === draft.emblem ? ' on' : ''}" data-e="${e.teamId}" title="${esc(e.name)}"><img src="${e.texture}" alt=""><small>${esc(e.name)}</small></button>`).join('')}</div>
-        <p class="wiz-next"><button class="btn blue" id="prev">${tr('◀ Atrás')}</button> <button class="btn big" id="next">${tr('Siguiente ▶')}</button></p>`;
-    } else if (step === 3) {
-      body = `<h3>${tr('¿Cuál es tu equipo favorito?')}</h3><p class="note">${tr('Empiezas con su escudo y, si está disponible, su equipación ya puesta. Uno de tus 5 primeros fichajes será de este equipo, con rareza Épica o superior.')}</p>
-        <div class="team-picks">${SAGAS.map((sg) => { const list = teams.filter((t) => sagaOf(t) === sg); return list.length ? `<h4>${tr(sg)}</h4><div class="team-grid">${list.map((t) => `<button class="team-card${t === draft.team ? ' on' : ''}" data-t="${esc(t)}">${this.emblemOf(t) ? `<img src="${this.emblemOf(t)}" alt="">` : '<span class="noemblem">⚽</span>'}<span>${esc(teamLabel(t))}</span><small class="fav-tag ${fullKit(t) ? 'full' : ''}">${fullKit(t) ? tr('Escudo y equipación') : tr('Solo escudo')}</small></button>`).join('')}</div>` : ''; }).join('')}</div>
-        <p class="wiz-next"><button class="btn blue" id="prev">${tr('◀ Atrás')}</button> <button class="btn big" id="next" ${draft.team ? '' : 'disabled'}>${tr('Siguiente ▶')}</button></p>`;
     } else {
-      const em = this.m.profile?.emblems.find((e) => e.teamId === draft.emblem);
-      body = `<h3>${tr('Confirma tu club')}</h3>
-        <div class="club-card">${em ? `<img src="${em.texture}" alt="">` : ''}<div><b>${esc(draft.name)}</b><small>${tr('Entrenador · nombre permanente')}</small>
-          <span>${tr('Equipo favorito: {x1}{x2}', { x1: this.emblemOf(draft.team) ? `<img class="mini-crest" src="${this.emblemOf(draft.team)}" alt="">` : '', x2: esc(teamLabel(draft.team)) })}</span></div></div>
-        <p>${tr('{x1} La máquina te dará <b>{x2}</b>, y al menos uno será de {x3} con rareza Épica o superior. Este regalo solo ocurre una vez.', { x1: this.m.kits?.[draft.team] ? tr('Empiezas con la equipación y el escudo de {x1}.', { x1: esc(teamLabel(draft.team)) }) : tr('Empiezas con el escudo de {x1}; este equipo aún no tiene equipación de combate disponible.', { x1: esc(teamLabel(draft.team)) }), x2: tr('5 futbolistas distintos'), x3: esc(teamLabel(draft.team)) })}</p>
-        <p class="wiz-next"><button class="btn blue" id="prev">${tr('◀ Atrás')}</button> <button class="btn big" id="go">${tr('Crear perfil y abrir mis 5 cápsulas ▶')}</button></p>`;
+      body = `<h3>${tr('¿Cuál es tu equipo favorito?')}</h3><p class="note">${tr('Te da su escudo, su equipación si la tiene y uno de tus 5 primeros fichajes: Épico o superior. El escudo se puede cambiar en Perfil.')}</p>
+        <div class="team-picks">${(() => { const top = ['Raimon', 'Royal_Academy', 'Zeus', 'Alpino', 'Inazuma_Japan_A', 'Génesis'].filter((t) => teams.includes(t)); return `<h4>${tr('Los más conocidos')}</h4><div class="team-grid">${top.map(teamCard).join('')}</div>`; })()}${SAGAS.map((sg) => { const list = teams.filter((t) => sagaOf(t) === sg); return list.length ? `<h4>${tr(sg)}</h4><div class="team-grid">${list.map(teamCard).join('')}</div>` : ''; }).join('')}</div>
+        <p class="wiz-next sticky"><button class="btn blue" id="prev">${tr('◀ Atrás')}</button> <button class="btn big" id="go" ${draft.team ? '' : 'disabled'}>${tr('Abrir mis 5 cápsulas ▶')}</button></p>`;
     }
     this.show(`<div class="screen center"><div class="logo lg-host">${this.artLogo()}<div class="sub">${tr('ROGUELITE DE FÚTBOL · FANGAME')}</div></div>
       <div class="panel welcome"><div class="wiz-steps">${dots}</div>${body}</div></div>`);
     const keepName = () => { const n = (document.getElementById('pname') as HTMLInputElement | null)?.value.trim(); if (n) draft.name = n; };
-    this.on('[data-e]', 'click', (_e, el) => {
-      draft.emblem = Number(el.dataset.e);
-      this.root.querySelectorAll('.crest-btn').forEach((b) => b.classList.toggle('on', b === el));
-      sfx('powerup');
-    });
-    document.getElementById('google')?.addEventListener('click', () => { void signInWithGoogle(); });
-    document.getElementById('guest')?.addEventListener('click', () => this.createProfile(1, draft));
-    this.on('[data-t]', 'click', (_e, el) => { const top = this.root.querySelector('.team-picks')?.scrollTop ?? 0; draft.team = el.dataset.t!; this.createProfile(3, draft); this.root.querySelector('.team-picks')!.scrollTop = top; });
+    this.on('[data-t]', 'click', (_e, el) => { draft.team = el.dataset.t!; sfx('powerup'); this.root.querySelectorAll<HTMLElement>('.team-card').forEach((x) => x.classList.toggle('on', x.dataset.t === draft.team)); (document.getElementById('go') as HTMLButtonElement).disabled = false; });
     // live name check: rules at once; global availability (only when the online service exists) after a short pause
     const input = document.getElementById('pname') as HTMLInputElement | null;
     if (input) {
@@ -1663,17 +1670,26 @@ export class App {
         }, 450);
       };
       input.addEventListener('input', check);
-      check();
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('next')?.click(); });
+      document.getElementById('pdice')!.addEventListener('click', () => {
+        const a = ['Rayo', 'Trueno', 'Fuego', 'Viento', 'Cometa', 'Tigre', 'Dragon', 'Halcon'], z = ['Veloz', 'Azul', 'Feroz', 'Dorado', 'Salvaje', 'Real'];
+        const any = (l: string[]) => l[Math.floor(Math.random() * l.length)];
+        input.value = `${any(a)}${any(z)}${100 + Math.floor(Math.random() * 900)}`;
+        check();
+      });
+      if (draft.name) check(); else input.focus({ preventScroll: true });
     }
     document.getElementById('next')?.addEventListener('click', () => { keepName(); this.createProfile(step + 1, draft); });
-    document.getElementById('prev')?.addEventListener('click', () => this.createProfile(step - 1, draft));
+    document.getElementById('prev')?.addEventListener('click', () => { if (step > 1) this.createProfile(step - 1, draft); });
     document.getElementById('go')?.addEventListener('click', async (e) => {
       if (this.save.onboardingDone) return;
       const btn = e.currentTarget as HTMLButtonElement;
       btn.disabled = true;
+      // the avatar is the crest of the favourite team (it can be changed in Perfil): one step less before playing
+      const emblem = this.m.profile?.emblems.find((e) => teamNames(draft.team).includes(e.name))?.teamId ?? this.save.profile.icon.id;
       // first Google connection: the name is reserved now; if someone took it meanwhile, back to step 1
       if (onlineConfigured() && signedIn() && !this.save.onlineName) {
-        try { this.save.onlineName = await reserveUsername(draft.name.trim(), String(draft.emblem), ''); } catch (err) {
+        try { this.save.onlineName = await reserveUsername(draft.name.trim(), String(emblem), ''); } catch (err) {
           const m = (err as Error).message;
           this.toast(/taken/.test(m) ? tr('Alguien acaba de reservar ese nombre: elige otro') : m, 4000);
           if (/taken|invalid_username/.test(m)) this.createProfile(1, draft); else btn.disabled = false;
@@ -1682,9 +1698,9 @@ export class App {
       }
       this.save.profile.name = validateUsername(draft.name).ok ? draft.name.trim() : 'Entrenador';
       this.save.nameLocked = true; // permanent from here on
-      this.save.profile.icon = { kind: 'emblem', id: draft.emblem };
+      this.save.profile.icon = { kind: 'emblem', id: emblem };
       // the crest picked as the first avatar is the player's from the start (so it stays valid after a reload)
-      const picked = this.m.profile?.emblems.find((e) => e.teamId === draft.emblem);
+      const picked = this.m.profile?.emblems.find((e) => e.teamId === emblem);
       const pickedTeam = picked ? [...new Set(this.m.roster.flatMap((p) => p.teams))].find((t) => teamNames(t).includes(picked.name)) : undefined;
       if (pickedTeam) (this.save.teamRewards[pickedTeam] ??= {}).crest = true;
       this.save.favoriteTeam = draft.team;
@@ -1693,6 +1709,8 @@ export class App {
       const got = onboardingPull(this.m.roster, this.save, Math.random, draft.team);
       this.save.captainId = got[0]?.id ?? null;
       this.captainId = this.save.captainId;
+      this.freshClub = true;
+      this.save.squad = got.map((p) => p.id); // Mi Equipo comes made, so the first normal match can start right away
       this.persist();
       if (onlineConfigured() && signedIn() && this.save.onlineName) void this.linkCloud(); // the new club goes up to the cloud
       await this.capsuleShow(got.map((p) => ({ player: p, isNew: true, stars: 0, refund: 0 })), tr('Tus primeros fichajes'));
@@ -1702,10 +1720,53 @@ export class App {
 
   private onboardingSummary(got: RosterEntry[]) {
     this.show(`<div class="screen">${this.titlebar(tr('¡Tu equipo inicial!'))}
-      <div class="panel" style="margin-bottom:12px"><p>${tr('Estos {gotLength} futbolistas ya forman parte de tu colección. En cada partida empiezas con tu capitán y fichas compañeros al subir de nivel (máximo {MAX_TEAM}). Consigue más en la máquina de fichajes.', { gotLength: got.length, MAX_TEAM })}</p></div>
+      <div class="panel" style="margin-bottom:12px"><p>${tr('Estos {gotLength} futbolistas ya forman parte de tu colección. El primero es tu capitán. ¡Vamos a verlos en el campo!', { gotLength: got.length })}</p></div>
       <div class="grid">${got.map((p, i) => this.pcard(p, { captain: i === 0, anim: 12, big: true })).join('')}</div>
-      <p style="text-align:center;margin-top:16px"><button class="btn big" id="menu">${tr('Ir al menú ▶')}</button></p></div>`);
-    document.getElementById('menu')!.addEventListener('click', () => this.mainMenu());
+      <p class="fm-go" style="text-align:center;margin-top:16px"><button class="btn big" id="fmgo">${tr('Jugar mi primer partido ▶')}</button></p>
+      <p style="text-align:center"><button class="btn small blue" id="menu">${tr('Ya sé jugar: ir al menú')}</button></p></div>`);
+    document.getElementById('fmgo')!.addEventListener('click', () => this.firstMatch());
+    document.getElementById('menu')!.addEventListener('click', () => { this.save.tutorial = 'omitido'; this.persist(); this.mainMenu(); });
+  }
+
+  // ------------------------------------------------------------- the guided first match (ui/firstMatch.ts)
+  /** the club was made in this visit: its first menus come without news or gifts on top */
+  private freshClub = false;
+  private guided = false;
+  private coach: FirstMatchCoach | null = null;
+  firstMatch() {
+    const squad = squadOf(this.save, this.byId), all = this.unlockedRoster();
+    const cap = squad[0] ?? all[0];
+    if (!cap) { this.mainMenu(); return; }
+    this.guided = true;
+    this.startRun(this.m.maps[0].id, [cap], squad.length > 1 ? squad : [cap, ...all.filter((p) => p.id !== cap.id)].slice(0, 7));
+  }
+  private firstMatchEnd(r: RunResult & { level: number }) {
+    this.guided = false;
+    this.coach?.remove(); this.coach = null;
+    setMusicContext('menu');
+    const pay = r.victory && this.save.tutorial === 'pendiente'; // once per club: played again from the help it pays nothing
+    if (pay) { this.save.tokens += FIRST_MATCH_PRIZE.tokens; this.save.coins += FIRST_MATCH_PRIZE.coins; }
+    if (r.victory) this.save.tutorial = 'hecho';
+    this.persist();
+    if (r.victory) sfx('legend');
+    this.show(`<div class="screen center"><div class="panel fm-end"><div class="result-banner ${r.victory ? 'win' : ''}">${r.victory ? tr('¡PRIMER PARTIDO GANADO!') : tr('Partido a medias')}</div>
+      <div class="fm-stats"><span><b>${r.kills}</b>${tr('rivales vencidos')}</span><span><b>${r.level}</b>${tr('nivel alcanzado')}</span><span><b>${fmtTime(r.timeSec)}</b>${tr('en el campo')}</span></div>
+      ${pay ? `<div class="fm-prize">${tr('🎁 Premio: <b>{x1} fichas</b> y <b>{x2} monedas</b>', { x1: FIRST_MATCH_PRIZE.tokens, x2: FIRST_MATCH_PRIZE.coins.toLocaleString(locale()) })}</div>` : ''}
+      ${r.victory ? `<ul class="fm-next"><li>${tr('<b>Ficha:</b> con 100 fichas abres 10 cápsulas en la Máquina de fichajes.')}</li><li>${tr('<b>Juega:</b> en los partidos normales, al acabar el tiempo sale el jefe. Véncelo y abres la siguiente arena.')}</li><li>${tr('<b>Mejora:</b> en Mi Equipo eliges al capitán y a los compañeros que pueden salir.')}</li></ul>` : `<p>${tr('Puedes repetirlo cuando quieras desde «¿Cómo se juega?».')}</p>`}
+      <p><button class="btn big" id="fmmenu">${tr('Ir al menú ▶')}</button>${r.victory ? '' : ` <button class="btn blue" id="fmagain">${tr('Volver a intentarlo')}</button>`}</p></div></div>`);
+    document.getElementById('fmmenu')!.addEventListener('click', () => { if (this.save.tutorial === 'pendiente') { this.save.tutorial = 'omitido'; this.persist(); } this.mainMenu(); });
+    document.getElementById('fmagain')?.addEventListener('click', () => this.firstMatch());
+  }
+  /** the menu opened with the first match still to play (the page was closed halfway) */
+  private firstMatchOffer() {
+    if (document.querySelector('.fm-offer')) return;
+    const box = document.createElement('div');
+    box.className = 'tut-modal fm-offer';
+    box.innerHTML = `<div class="panel fm-end"><h2>${tr('Tu primer partido')}</h2><p>${tr('Poco más de un minuto para aprender a jugar en el campo, sin perder. Al terminar te llevas {x1} fichas.', { x1: FIRST_MATCH_PRIZE.tokens })}</p>
+      <p><button class="btn big" id="fogo">${tr('Jugar mi primer partido ▶')}</button></p><p><button class="btn small blue" id="fono">${tr('Ya sé jugar')}</button></p></div>`;
+    document.body.appendChild(box);
+    box.querySelector('#fogo')!.addEventListener('click', () => { box.remove(); this.firstMatch(); });
+    box.querySelector('#fono')!.addEventListener('click', () => { box.remove(); this.save.tutorial = 'omitido'; this.persist(); });
   }
 
   // ------------------------------------------------------------- main menu
@@ -2000,7 +2061,8 @@ export class App {
     { const rc = this.rewardCoach(); if (rc) { this.persist(); window.setTimeout(() => this.coachReveal(rc), 900); } } // 2.9: Tampo, when the five arrived some other way (GTS)
     if (onlineConfigured() && signedIn()) void this.gtsSync().catch(() => undefined); // 1.8: a trade that happened while away arrives here
     document.getElementById('wpclaim')?.addEventListener('click', (e) => { (e.target as HTMLButtonElement).disabled = true; this.claimPassNow(() => this.mainMenu()); });
-    if (this.save.tutorial === 'pendiente' && this.save.onboardingDone) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.tutorial(); }, 400);
+    if (this.save.tutorial === 'pendiente' && this.save.onboardingDone) window.setTimeout(() => { if (this.screenKey === 'menu-mode') this.firstMatchOffer(); }, 400);
+    else if (this.freshClub) { /* a club made in this visit: no news or gifts on top of its first menu */ }
     // 3.2 (author: «cambia la forma de anunciar noticias, los pop-ups del principio»): a big news item comes as a special edition, once
     else if (this.save.onboardingDone && this.newsToAnnounce()) this.afterIntros(() => { const n = this.newsToAnnounce(); if (n) this.newsAnnounce(n); });
     // 2.9 (author: «que avise, próximamente nuevo banner, a la gente que entra»): once per visit while it is still a secret
@@ -4150,6 +4212,7 @@ export class App {
   }
 
   private launchPending() {
+    if (this.freshClub) return false; // a club made just now has no «new version» to be told about
     try { return localStorage.getItem(`iz-launch-${PUBLIC_VERSION}`) !== '1'; } catch { return false; }
   }
   /** the launch intro of a version (the current one by default): its number, its tagline and its features. 2.0 is the
@@ -9919,7 +9982,7 @@ export class App {
     // 2.2 Sector Quinto: in a plain solo match of the event, a member of a side meets Zabel's decree first (accept or
     // rebel); every plain match of the event gets the weekly decree and SEED rivals
     if (mapId !== this.nyMap?.id || training || coop) this.nyMatch = false; // 3.3: only nyPlay() starts a New Year match
-    const plain = !training && !coop && !this.roadMatch && !this.clanMatch && !this.rogueMatch && !this.nyMatch;
+    const plain = !training && !coop && !this.roadMatch && !this.clanMatch && !this.rogueMatch && !this.nyMatch && !this.guided;
     const side = this.save.sector?.side;
     if (plain && side && sectorOpen(serverNow()) && !this.sectorChoice) {
       const decree = matchDecree(Date.now());
@@ -9935,7 +9998,7 @@ export class App {
     // evento Inazuma Rogue: su versión de la arena (3 minutos, su jefe, su dificultad), sin tocar la original
     const found = (this.rogueMatch && rogueMap(this.m, this.rogueMatch.n, this.rogueMatch.help)) || (this.m.maps.find((x) => x.id === mapId) ?? (this.clanMap?.id === mapId ? this.clanMap : this.nyMap?.id === mapId ? this.nyMap : undefined)!);
     const kitKey = this.clanMatch ? (this.clanData?.kit ?? '') : this.save.kit; // 1.93: the Juegos del Clan are played in the clan's kit
-    const map = this.roadMatch ? { ...found, durationSec: roadMatchSec(this.roadMatch.level) } : found; // 1.91: road matches of 1 to 5 minutes
+    const map = this.guided ? { ...found, durationSec: FIRST_MATCH_SEC, boss: null, minibosses: [] } : this.roadMatch ? { ...found, durationSec: roadMatchSec(this.roadMatch.level) } : found; // 1.91: road matches of 1 to 5 minutes
     this.coopRunActive = !!coop; // pre-2.0: co-op runs never go to the ranking
     const heroed = (p: RosterEntry) => this.runEntry(p);
     this.inTraining = !!training;
@@ -9979,11 +10042,13 @@ export class App {
       if (b) { e.preventDefault(); e.stopPropagation(); this.arena()?.requestUlt(Number(b.dataset.ult)); }
     });
     const init: ArenaInit = {
-      rank: coop?.rank ?? (this.rogueMatch ? ROGUE_RANK[this.rogueMatch.hard ? 'hard' : 'story'] : this.roadMatch ? ROAD_BY_ID.get(this.roadMatch.diff)!.rank : this.save.difficulty === 'O' && !rankOOpen(serverNow()) ? 'Z' : this.save.difficulty), // 3.3: Ω from 31-12
+      guided: this.guided || undefined,
+      rank: coop?.rank ?? (this.guided ? 'C' : this.rogueMatch ? ROGUE_RANK[this.rogueMatch.hard ? 'hard' : 'story'] : this.roadMatch ? ROAD_BY_ID.get(this.roadMatch.diff)!.rank : this.save.difficulty === 'O' && !rankOOpen(serverNow()) ? 'Z' : this.save.difficulty), // 3.3: Ω from 31-12
       road: !!this.roadMatch,
       coop: coop ? { role: coop.role, link: coop.link, partner: coop.partner } : undefined,
       onPickup: (id, label, info) => {
         if (this.save.seenItems.includes(id)) return;
+        if (this.guided) return; // the coach is already talking: the items are presented in the next match
         this.save.seenItems.push(id);
         this.persist();
         this.toast(tr('Nuevo: {label}. {info}', { label, info }), 4500);
@@ -9995,15 +10060,15 @@ export class App {
       // 3.0: the Piedra Alius passives of the squad (pitch at 100 %, Auras through their carriers) and Lina from the bench
       alius: aliusRun(this.save, [...new Set([...team, ...candidates].map((p) => p.id))], this.save.auras ?? {}, this.save.coaches?.bench),
       // 2.1: the season pass's Llave dorada (×2 in co-op), only while a season is open and the key isn't owned
-      goldKey: training ? undefined : { chance: goldKeyChance(this.save, serverNow(), !!coop), texture: this.m.pase?.dorada ?? null },
+      goldKey: training || this.guided ? undefined : { chance: goldKeyChance(this.save, serverNow(), !!coop), texture: this.m.pase?.dorada ?? null },
       sector: this.runSector, // 2.2
       newYear: this.nyMatch ? { ...NY_DROPS, max: NY_PICK_MAX, coin: 'art/anonuevo/moneda-s.png' } : undefined, // 3.3
       // 2.02: recorded for the author (Ajustes > «Compartir mis partidas»); the upload happens in results()
       rogue: this.rogueMatch ? rogueArena(this.rogueMatch.n, this.rogueMatch.help) : undefined,
-      record: !training && !coop && !this.rogueMatch && this.save.settings.shareReplays !== false && onlineConfigured() && signedIn() ? { kit: kitKey || null, version: PUBLIC_VERSION } : undefined,
+      record: !training && !coop && !this.rogueMatch && !this.guided && this.save.settings.shareReplays !== false && onlineConfigured() && signedIn() ? { kit: kitKey || null, version: PUBLIC_VERSION } : undefined,
       kitTeam: kitKey || 'Raimon', shop: this.save.shop, mastery: this.save.mastery, loadout: this.validLoadout(), training, kit: this.m.kits?.[kitKey] ?? null, formation: (this.save.formation as FormationId) in FORMATIONS ? this.save.formation as FormationId : 'equilibrada',
       hooks: {
-        hud: (s) => this.renderHud(s),
+        hud: (s) => { this.renderHud(s); this.coach?.update(s, this.arena()?.captainAt() ?? null); },
         markers: (m) => this.renderMarkers(m),
         coopPicking: (name) => this.coopPickingPill(name),
         event: (r) => this.eventCard(r),
@@ -10015,12 +10080,13 @@ export class App {
         levelUp: (cards, rerolls, reroll, level) => this.levelUpModal(cards, rerolls, reroll, level),
         end: (r) => {
           clearRunCheckpoint();
+          if (this.guided) { this.firstMatchEnd(r); return; }
           // evento Inazuma Rogue: el resultado vuelve al evento (sin pase, ranking ni premios del juego normal)
           if (this.rogueMatch) { const rm = this.rogueMatch; this.rogueMatch = null; const out = { victory: r.victory, timeSec: r.timeSec, kills: r.kills, runId: r.runId ?? `rogue-${rm.n}-${Date.now()}`, bossDefeated: r.bossDefeated, cause: r.death ? { by: r.death.by, attack: r.death.attack } : undefined }; window.setTimeout(() => { this.game.scene.stop('Arena'); setMusicContext('menu'); this.mainMenu(); rm.end(out); }, 0); return; }
           this.seasonRunXp(r); if (this.roadMatch) this.roadEnd(r); else if (this.clanMatch) this.clanEnd(r); else if (this.nyMatch) this.nyEnd(r); else this.results(r);
         },
         // BUG-1BDD9F9B: the rewards so far, paid by recoverRun() if the page dies before the run ends (not road/clan/co-op)
-        checkpoint: (r) => { if (!training && !coop && !this.roadMatch && !this.clanMatch && !this.rogueMatch && !this.nyMatch) saveRunCheckpoint(r); },
+        checkpoint: (r) => { if (!training && !coop && !this.roadMatch && !this.clanMatch && !this.rogueMatch && !this.nyMatch && !this.guided) saveRunCheckpoint(r); },
         goldKey: () => this.goldKeyDropped(), // 2.1
         pause: () => this.pauseModal(),
         bossDown: () => this.bossDownModal(),
@@ -10037,7 +10103,8 @@ export class App {
     const loader = showRunLoader(this.m, runTeam, map.name, kitInfo?.field ?? null);
     init.hooks.loading = (p: number) => loader.progress(p);
     init.hooks.ready = () => loader.done();
-    this.passRunStart(init, training ? null : !!coop);
+    this.passRunStart(init, training || this.guided ? null : !!coop);
+    this.coach = this.guided ? new FirstMatchCoach(document.getElementById('hud')!) : null;
     if (training) document.getElementById('hud')?.insertAdjacentHTML('beforeend', `<div class="train-tag">${tr('ENTRENAMIENTO · sin daño ni recompensas · Pausa para salir')}</div>`);
     this.game.scene.start('Arena', init);
   }

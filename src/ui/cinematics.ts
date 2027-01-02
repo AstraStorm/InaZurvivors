@@ -9,9 +9,11 @@ export type Shot =
   | { kind: 'logo'; ms: number }
   | { kind: 'video'; src: string; ms: number };
 
+/** the faces of the presentation and of the start screen: the ones everybody knows (Mark, Axel, Jude, Nathan, Jack, Shawn) */
+export const ICONIC = [1, 10, 29, 2, 3, 1513];
+
 export const INTRO: Shot[] = [
-  { kind: 'text', text: tr('Un balón. Un campo de tierra. Un equipo que se niega a rendirse.'), ms: 2600 },
-  { kind: 'text', text: tr('Los rivales llegan en oleadas. Cada supertécnica puede cambiar el partido.'), ms: 2600 },
-  { kind: 'cast', text: tr('Reúne a tus cinco. Sobrevive hasta el pitido final.'), ms: 2800 },
+  { kind: 'text', text: tr('Los rivales llegan en oleadas. Cada supertécnica puede cambiar el partido.'), ms: 2200 },
+  { kind: 'cast', text: tr('Reúne a tus cinco. Sobrevive hasta el pitido final.'), ms: 2600 },
   { kind: 'logo', ms: 3400 },
 ];

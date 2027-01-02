@@ -23,30 +23,22 @@
     #boot { position: fixed; inset: 0; z-index: 50; touch-action: none; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #e8f2ff; font: 12px/1.5 'Press Start 2P', ui-monospace, monospace; transition: opacity .45s, transform .45s;
       background: radial-gradient(ellipse at 50% 38%, #1a4aa8 0%, #0c2463 38%, #050c22 78%); }
-    /* speed lines sweeping across, like an Inazuma special move */
-    #boot::before { content: ''; position: absolute; inset: -50%; opacity: .16; animation: bootRush 1.4s linear infinite;
-      background: repeating-linear-gradient(115deg, transparent 0 46px, #7fd3ff 46px 48px, transparent 48px 110px, #ffe24a 110px 111px, transparent 111px 170px); }
-    /* the pitch: halfway line and centre circle */
-    #boot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 380px; height: 380px; translate: -50% -50%; border-radius: 50%;
-      border: 3px solid rgba(127, 211, 255, .09); box-shadow: 0 0 0 9999px transparent; pointer-events: none;
-      background: linear-gradient(90deg, transparent calc(50% - 1.5px), rgba(127, 211, 255, .09) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)); }
-    #boot .core { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 0 16px; }
-    /* the Raimon crest (icon-192.png), floating over a glow and a spinning dashed ring */
-    #boot .logo { position: relative; width: 170px; height: 170px; display: grid; place-items: center; }
-    #boot .logo::before { content: ''; position: absolute; inset: -24px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 176, 32, .55), transparent 65%);
-      animation: bootGlow 1.6s ease-in-out infinite; }
-    #boot .ring { position: absolute; inset: 0; border-radius: 50%; border: 4px dashed rgba(127, 211, 255, .7); animation: bootSpin 8s linear infinite; }
-    #boot .logo img { position: relative; width: 136px; height: 136px; image-rendering: pixelated; animation: bootBob 1.6s ease-in-out infinite;
-      filter: drop-shadow(0 7px 0 rgba(0, 0, 0, .5)); }
-    #boot h1 { margin: 0; font-size: clamp(20px, 6vw, 34px); letter-spacing: 4px; color: #ffe24a; text-transform: uppercase; text-align: center;
-      text-shadow: 3px 3px 0 #c45a00, 6px 6px 0 #000; transform: skewX(-8deg); }
-    #boot .tag { margin: -10px 0 0; font-size: 9px; letter-spacing: 2px; color: #7fd3ff; text-transform: uppercase; }
-    #boot .bar { position: relative; width: min(380px, 78vw); height: 18px; margin-top: 6px; transform: skewX(-20deg); background: #071636;
-      border: 3px solid #ffe24a; box-shadow: 4px 4px 0 #000, inset 0 0 0 2px #0b2a66; overflow: hidden; }
-    #boot .bar i { display: block; height: 100%; width: 0; transition: width .25s;
-      background: repeating-linear-gradient(90deg, #ffb020 0 12px, #ffd21f 12px 24px); background-size: 48px 100%; animation: bootStripe .5s linear infinite;
-      box-shadow: 0 0 12px #ffd21f; }
-    #boot .row { display: flex; justify-content: space-between; gap: 16px; width: min(380px, 78vw); font-size: 10px; }
+    /* a night stadium: two beams of light from above and the pitch in perspective */
+    #boot::before { content: ''; position: absolute; left: -10%; right: -10%; top: -12%; height: 92%; opacity: .5; -webkit-mask: linear-gradient(#000 45%, transparent 92%); mask: linear-gradient(#000 45%, transparent 92%); transform-origin: 50% 0; animation: bootBeam 5s ease-in-out infinite alternate;
+      background: conic-gradient(from 152deg at 14% 0, transparent 0 4deg, rgba(190, 228, 255, .34) 10deg 15deg, transparent 23deg), conic-gradient(from 184deg at 86% 0, transparent 0 4deg, rgba(190, 228, 255, .34) 11deg 17deg, transparent 24deg); }
+    #boot::after { content: ''; position: absolute; left: -30%; right: -30%; bottom: 0; height: 30%; pointer-events: none; transform: perspective(420px) rotateX(48deg); transform-origin: 50% 100%;
+      background: linear-gradient(#050c22, transparent 55%), repeating-linear-gradient(90deg, #17603a 0 70px, #135232 70px 140px); }
+    #boot .core { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 0 16px; }
+    #boot h1 { margin: 0; line-height: 0; }
+    #boot h1 img { width: min(560px, 88vw); height: auto; aspect-ratio: 720 / 254; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .45)); animation: bootBob 2.4s ease-in-out infinite; }
+    #boot .bt-tag { margin: -8px 0 0; font-size: 9px; letter-spacing: 2px; color: #7fd3ff; text-transform: uppercase; text-align: center; }
+    /* the loading bar is a shot at goal: the ball rolls with the load and the net waits at the end */
+    #boot .bt-bar { position: relative; width: min(420px, 74vw); height: 12px; margin: 22px 30px 4px 0; background: #071636; border: 3px solid #e8f2ff; border-right: 0; }
+    #boot .bt-bar i { position: relative; display: block; height: 100%; width: 0; transition: width .25s; background: linear-gradient(90deg, #f07a12, #ffd21f); }
+    #boot .bt-ball { position: absolute; right: -15px; top: 50%; width: 30px; height: 30px; margin-top: -19px; animation: bootSpin .7s linear infinite; }
+    #boot .bt-net { position: absolute; left: 100%; bottom: -3px; width: 34px; height: 48px; border: 4px solid #fff; border-bottom: 0; box-sizing: border-box;
+      background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .5) 0 1px, transparent 1px 7px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, .5) 0 1px, transparent 1px 7px); }
+    #boot .row { display: flex; justify-content: space-between; gap: 16px; width: min(454px, 84vw); font-size: 10px; }
     #boot-msg { color: #e8f2ff; } #boot-pct { color: #ffe24a; }
     #boot-tip { max-width: min(420px, 86vw); min-height: 3em; margin: 8px 0 0; font-size: 9px; line-height: 1.7; color: #a9bde6; text-align: center; transition: opacity .3s; }
     #boot footer { position: absolute; z-index: 1; bottom: 14px; left: 16px; right: 16px; text-align: center; font: 11px/1.5 system-ui, sans-serif; color: #6f86b8; }
@@ -55,22 +47,26 @@
     @media (max-height: 540px) { #boot .core { zoom: .75; } }
     @media (max-height: 420px) { #boot .core { zoom: .58; } }
     @media (max-height: 340px) { #boot .core { zoom: .45; } }
+    #boot.th-rogue { background: linear-gradient(rgba(5, 11, 8, .72), rgba(5, 11, 8, .35) 45%, rgba(5, 11, 8, .85)), url(art/rogue/menu-bg.webp) center 70% / cover #0a140c; }
+    #boot.th-rogue::before, #boot.th-rogue::after { display: none; }
+    #boot.th-rogue .bt-bar i { background: linear-gradient(90deg, #2f8a1e, #a8ff5a); } #boot.th-rogue .bt-tag { color: #a8ff6a; }
+    #boot.th-reyes { background: radial-gradient(circle at 50% 12%, rgba(255, 233, 168, .35), transparent 32%), linear-gradient(#160b3d, #3a1d63 62%, #7a4a2a); }
+    #boot.th-valentin { background: linear-gradient(#3a0a2c, #8a2050 70%, #4a1030); } #boot.th-valentin .bt-bar i { background: linear-gradient(90deg, #d8326e, #ff9cc6); }
+    #boot.th-navidad { background: linear-gradient(#071a3c, #1b4b7a 80%, #6fa0c0); }
+    #boot.th-anonuevo { background: radial-gradient(circle at 25% 25%, rgba(255, 215, 106, .28), transparent 26%), linear-gradient(#0a0828, #2a1a5e 75%, #120b34); }
     #boot.gone { opacity: 0; transform: scale(1.04); pointer-events: none; }
-    @keyframes bootRush { to { transform: translateX(170px); } }
-    @keyframes bootGlow { 50% { opacity: .5; transform: scale(.9); } }
+    @keyframes bootBeam { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
     @keyframes bootBob { 50% { transform: translateY(-6px); } }
     @keyframes bootSpin { to { transform: rotate(360deg); } }
-    @keyframes bootStripe { to { background-position: 48px 0; } }
-    @media (prefers-reduced-motion: reduce) { #boot::before, #boot .logo::before, #boot .ring, #boot .logo img, #boot .bar i { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { #boot::before, #boot h1 img, #boot .bt-ball { animation: none; } }
   </style>
 </head>
 <body>
   <div id="boot">
     <div class="core">
-      <div class="logo"><div class="ring"></div><img src="icon-192.png" alt="Escudo del Raimon" /></div>
-      <h1>InaZurvivors</h1>
-      <p class="tag">Fangame roguelite de fútbol</p>
-      <div class="bar"><i id="boot-bar"></i></div>
+      <h1><img src="art/logo/logo.webp" width="720" height="254" alt="InaZurvivors" /></h1>
+      <p class="bt-tag">Fangame roguelite de fútbol</p>
+      <div class="bt-bar"><i id="boot-bar"><svg class="bt-ball" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#0a1022" d="M3 0h4v1h1v1h1v1h1v4H9v1H8v1H7v1H3V9H2V8H1V7H0V3h1V2h1V1h1z"/><path fill="#fff" d="M3 1h4v1h1v1h1v4H8v1H7v1H3V8H2V7H1V3h1V2h1z"/><path fill="#0a1022" d="M4 4h2v2H4zM4 1h2v1H4zM1 4h1v2H1zM8 4h1v2H8zM3 8h1v1H3zM6 8h1v1H6z"/></svg></i><span class="bt-net"></span></div>
       <div class="row"><span id="boot-msg">Cargando…</span><span id="boot-pct">0%</span></div>
       <p id="boot-tip"></p>
     </div>
@@ -78,7 +74,7 @@
   </div>
   <script>
     (function () {
-      var tips = ['Consejo: el capitán da un bonus a todo el equipo.', 'Consejo: prueba las técnicas en Entrenamiento antes de jugar.',
+      var tips = ['Consejo: el capitán da un bonus a todo el equipo.', 'Consejo: las técnicas se lanzan solas, tú solo te mueves.',
         'Consejo: tras vencer al jefe, la supervivencia sigue sin fin.', 'Consejo: mejora a tus futbolistas con copias repetidas.',
         'Consejo: entra con Google para guardar tu club en la nube.'];
       // 2.3: the same language choice as src/i18n/i18n.ts (the saved one, else the browser's first language)
@@ -88,54 +84,58 @@
         var first = (navigator.languages && navigator.languages[0]) || navigator.language || '';
         lang = /^en/i.test(first) ? 'en' : /^fr/i.test(first) ? 'fr' : /^it/i.test(first) ? 'it' : /^de/i.test(first) ? 'de' : /^ca/i.test(first) ? 'ca' : /^pt/i.test(first) ? 'pt' : 'es'; // 2.4: French, Italian and German too; 2.5: Catalan and Portuguese
       }
+      // the event that is on dresses the loading screen: same dates as src/systems/entryTheme.ts
+      var themes = [['reyes', '2027-01-05T00:00:00+01:00', '2027-01-08T00:00:00+01:00'], ['rogue', '2027-01-01T12:00:00+01:00', '2027-01-16T00:00:00+01:00'], ['valentin', '2027-02-12T00:00:00+01:00', '2027-02-16T00:00:00+01:00'], ['navidad', '2027-12-01T00:00:00+01:00', '2027-12-30T00:00:00+01:00'], ['anonuevo', '2027-12-31T12:00:00+01:00', '2028-01-05T00:00:00+01:00']];
+      var now = Date.now(), th = themes.filter(function (x) { return now >= Date.parse(x[1]) && now < Date.parse(x[2]); })[0];
+      if (th) document.getElementById('boot').className = 'th-' + th[0];
       var set = function (sel, text) { var e = document.querySelector(sel); if (e) e.textContent = text; };
       var foot = function (html) { var f = document.querySelector('#boot footer'); if (f) f.innerHTML = html; };
       if (lang === 'en') {
         document.documentElement.lang = 'en';
-        tips = ['Tip: the captain gives a bonus to the whole team.', 'Tip: try techniques in Training before playing.',
+        tips = ['Tip: the captain gives a bonus to the whole team.', 'Tip: techniques fire on their own, you just move.',
           'Tip: after beating the boss, survival goes on forever.', 'Tip: improve your players with duplicate copies.',
           'Tip: sign in with Google to save your club in the cloud.'];
-        set('#boot .tag', 'Football roguelite fangame');
+        set('#boot .bt-tag', 'Football roguelite fangame');
         set('#boot-msg', 'Loading…');
         foot('Free, unofficial fangame inspired by Inazuma Eleven (LEVEL-5).<br /><a href="privacidad.html">Privacy</a><a href="terminos.html">Terms</a><a href="https://github.com/AstraStorm/InaZurvivors">GitHub</a>');
       } else if (lang === 'fr') {
         document.documentElement.lang = 'fr';
-        tips = ['Astuce : le capitaine donne un bonus à toute l\'équipe.', 'Astuce : essaie les techniques à l\'Entraînement avant de jouer.',
+        tips = ['Astuce : le capitaine donne un bonus à toute l\'équipe.', 'Astuce : les techniques partent toutes seules, tu ne fais que bouger.',
           'Astuce : après avoir battu le boss, la survie continue sans fin.', 'Astuce : améliore tes joueurs avec des copies en double.',
           'Astuce : connecte-toi avec Google pour sauvegarder ton club dans le cloud.'];
-        set('#boot .tag', 'Fangame roguelite de foot');
+        set('#boot .bt-tag', 'Fangame roguelite de foot');
         set('#boot-msg', 'Chargement…');
         foot('Fangame gratuit et non officiel, inspiré d\'Inazuma Eleven (LEVEL-5).<br /><a href="privacidad.html">Confidentialité</a><a href="terminos.html">Conditions</a><a href="https://github.com/AstraStorm/InaZurvivors">GitHub</a>');
       } else if (lang === 'it') {
         document.documentElement.lang = 'it';
-        tips = ['Consiglio: il capitano dà un bonus a tutta la squadra.', 'Consiglio: prova le tecniche in Allenamento prima di giocare.',
+        tips = ['Consiglio: il capitano dà un bonus a tutta la squadra.', 'Consiglio: le tecniche partono da sole, tu devi solo muoverti.',
           'Consiglio: dopo aver sconfitto il boss, la sopravvivenza continua senza fine.', 'Consiglio: migliora i tuoi giocatori con le copie doppie.',
           'Consiglio: accedi con Google per salvare il tuo club nel cloud.'];
-        set('#boot .tag', 'Fangame roguelite di calcio');
+        set('#boot .bt-tag', 'Fangame roguelite di calcio');
         set('#boot-msg', 'Caricamento…');
         foot('Fangame gratuito e non ufficiale, ispirato a Inazuma Eleven (LEVEL-5).<br /><a href="privacidad.html">Privacy</a><a href="terminos.html">Condizioni</a><a href="https://github.com/AstraStorm/InaZurvivors">GitHub</a>');
       } else if (lang === 'de') {
         document.documentElement.lang = 'de';
-        tips = ['Tipp: Der Kapitän gibt dem ganzen Team einen Bonus.', 'Tipp: Probier Techniken im Training aus, bevor du spielst.',
+        tips = ['Tipp: Der Kapitän gibt dem ganzen Team einen Bonus.', 'Tipp: Techniken lösen sich von selbst aus, du bewegst dich nur.',
           'Tipp: Nach dem Sieg über den Boss geht das Überleben endlos weiter.', 'Tipp: Verbessere deine Spieler mit doppelten Kopien.',
           'Tipp: Melde dich mit Google an, um deinen Club in der Cloud zu speichern.'];
-        set('#boot .tag', 'Fußball-Roguelite-Fangame');
+        set('#boot .bt-tag', 'Fußball-Roguelite-Fangame');
         set('#boot-msg', 'Lädt…');
         foot('Kostenloses, inoffizielles Fangame, inspiriert von Inazuma Eleven (LEVEL-5).<br /><a href="privacidad.html">Datenschutz</a><a href="terminos.html">Bedingungen</a><a href="https://github.com/AstraStorm/InaZurvivors">GitHub</a>');
       } else if (lang === 'ca') {
         document.documentElement.lang = 'ca';
-        tips = ['Consell: el capità dona un bonus a tot l\'equip.', 'Consell: prova les tècniques a Entrenament abans de jugar.',
+        tips = ['Consell: el capità dona un bonus a tot l\'equip.', 'Consell: les tècniques es llancen soles, tu només et mous.',
           'Consell: després de vèncer el cap, la supervivència continua sense fi.', 'Consell: millora els teus futbolistes amb còpies repetides.',
           'Consell: entra amb Google per desar el teu club al núvol.'];
-        set('#boot .tag', 'Fangame roguelite de futbol');
+        set('#boot .bt-tag', 'Fangame roguelite de futbol');
         set('#boot-msg', 'Carregant…');
         foot('Fangame gratuït i no oficial, inspirat en Inazuma Eleven (LEVEL-5).<br /><a href="privacidad.html">Privacitat</a><a href="terminos.html">Condicions</a><a href="https://github.com/AstraStorm/InaZurvivors">GitHub</a>');
       } else if (lang === 'pt') {
         document.documentElement.lang = 'pt-BR';
-        tips = ['Dica: o capitão dá um bônus a todo o time.', 'Dica: teste as técnicas no Treino antes de jogar.',
+        tips = ['Dica: o capitão dá um bônus a todo o time.', 'Dica: as técnicas saem sozinhas, você só se move.',
           'Dica: depois de vencer o chefe, a sobrevivência continua sem fim.', 'Dica: melhore seus jogadores com cópias repetidas.',
           'Dica: entre com o Google para salvar seu clube na nuvem.'];
-        set('#boot .tag', 'Fangame roguelite de futebol');
+        set('#boot .bt-tag', 'Fangame roguelite de futebol');
         set('#boot-msg', 'Carregando…');
         foot('Fangame gratuito e não oficial, inspirado em Inazuma Eleven (LEVEL-5).<br /><a href="privacidad.html">Privacidade</a><a href="terminos.html">Termos</a><a href="https://github.com/AstraStorm/InaZurvivors">GitHub</a>');
       }

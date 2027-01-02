@@ -76,6 +76,20 @@ const SCHEDULED: PublicRelease[] = [
 ];
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const PAST_RELEASES: PublicRelease[] = [
+  // 4.1 (author): the new way in (ui/firstMatch.ts, systems/entryTheme.ts)
+  {
+    version: '4.1', date: '2027-01-02',
+    title: tr("InaZurvivors 4.1 — Nueva entrada al juego"),
+    tagline: tr("Del logo al campo en un momento"),
+    intro: tr("Pantalla de carga, inicio y registro nuevos, y un primer partido que enseña a jugar jugando."),
+    features: [
+      { icon: '⚽', title: tr("Carga e inicio nuevos"), text: tr("El balón rueda hasta la portería mientras carga el juego, y al volver te recibe tu equipo corriendo con tu escudo y tus victorias.") },
+      { icon: '🎓', title: tr("Primer partido guiado"), text: tr("Los clubes nuevos aprenden en un partido de poco más de un minuto en el que no se puede perder, y ganan 80 fichas y 2.000 monedas. Si ya juegas, lo tienes en «¿Cómo se juega?», sin premio.") },
+      { icon: '🛡️', title: tr("Crear tu club, en 2 pasos"), text: tr("Nombre y equipo favorito, y a abrir tus 5 primeras cápsulas.") },
+      { icon: '🎉', title: tr("La entrada se viste de evento"), text: tr("Ahora, de Inazuma Rogue; del 5 al 7 de enero, de Reyes. Cambia sola con cada evento.") },
+    ],
+    start: [],
+  },
   // 4.02 (author): the clan's Camino semanal (systems/clans.ts CLAN_PATH), clans of 30 and the fixes of the day
   {
     version: '4.02', date: '2027-01-02',
@@ -1250,7 +1264,7 @@ const PAST_RELEASES: PublicRelease[] = [
 ];
 // 4.0 goes right after 4.02 and 4.01 and stays out of PAST_RELEASES: it had its own post on Discord, and Destin_Bot (still at 3.95) would
 // announce it again. Once the bot has posted 4.01, 4.0 can move there and this goes back to SCHEDULED.concat(PAST_RELEASES).
-const ALL_RELEASES = [...PAST_RELEASES.slice(0, 2), ...SCHEDULED, ...PAST_RELEASES.slice(2)];
+const ALL_RELEASES = [...PAST_RELEASES.slice(0, 3), ...SCHEDULED, ...PAST_RELEASES.slice(3)];
 /** the versions already out (read once when the game loads: whoever is in at 12:00 sees the 3.0 when they reload) */
 export const PUBLIC_RELEASES = ALL_RELEASES.filter((r) => !r.from || Date.now() >= Date.parse(r.from));
 /** a version announced but not out yet (the 3.0 presentation, in its «Próximamente» form) */

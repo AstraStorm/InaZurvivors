@@ -207,6 +207,8 @@ export interface ArenaInit {
   /** evento Inazuma Rogue (data/rogue.ts): los rivales son zombis por tipos, la densidad sigue sus oleadas y el jefe tiene
    *  su vida propia; ausente en el resto de partidas */
   rogue?: RogueArena;
+  /** «Tu primer partido» (ui/firstMatch.ts): the captain never falls, the first levels come sooner and the first cards are signings */
+  guided?: boolean;
   /** shop state: repertoire indexes bought per player, permanent boost levels per technique id */
   shop?: { techUnlocks: Record<string, number[]>; techBoosts: Record<string, number> };
   mastery?: Record<string, number>;
@@ -1300,6 +1302,7 @@ export class ArenaScene extends Phaser.Scene {
     const dt = Math.min(dtRaw, 50) * (nowMs < this.hitstopUntil ? 0.08 : nowMs < this.slowmoUntil ? 0.2 : 1);
     this.runTime += dt / 1000;
     if (this.cfg.training) { this.hp = this.maxHp; this.invulnUntil = this.runTime + 1; } // v1.6: nobody gets hurt in training
+    if (this.cfg.guided && this.hp < this.maxHp * 0.4) { this.hp = this.maxHp * 0.4; this.invulnUntil = this.runTime + 1.5; }
     this.fireworks(); // 3.3
     if (!this.down) { // pre-2.0: a downed captain and his team stand still until the partner lifts them
       this.moveTeam(dt);
@@ -3487,7 +3490,7 @@ export class ArenaScene extends Phaser.Scene {
       if (this.boss) this.bossEntrance(this.boss, false);
       // no free spot this frame: try again next one instead of ending the run
       if (this.boss || !u) this.bossSpawned = true;
-      if (!u && (this.rgObj?.timerWins() ?? true)) { if (this.cfg.rogue) this.rogueWin('¡HABÉIS AGUANTADO!', 1300); else this.finish(true); } // evento Inazuma Rogue: despejar, mantener y escapar ganan por su objetivo
+      if (!u && (this.rgObj?.timerWins() ?? true)) { if (this.cfg.rogue) this.rogueWin('¡HABÉIS AGUANTADO!', 1300); else if (this.cfg.guided) this.rogueWin(tr('¡PITIDO FINAL!'), 1500); else this.finish(true); } // evento Inazuma Rogue: despejar, mantener y escapar ganan por su objetivo
     }
     const wave = waveIntensity(this.runTime);
     if (frac >= FINAL_STRETCH_FROM && !this.stretchAnnounced) { this.stretchAnnounced = true; this.banner(tr('¡RECTA FINAL!'), '#ff5a5a'); }
@@ -3610,6 +3613,7 @@ export class ArenaScene extends Phaser.Scene {
     if (this.xmas) dmg = Math.round(this.xmas.absorb(dmg)); // Temporada 2: Manto de Nochebuena's shield on the shared health
     if (this.reyes) dmg = Math.round(this.reyes.absorb(dmg)); // Navidad y Reyes: Paso de rey's golden shield
     this.hp -= dmg;
+    if (this.cfg.guided) this.hp = Math.max(1, this.hp);
     this.hurtAt = this.runTime;
     this.lastHit = { ...src, dmg, at: this.runTime };
     this.rec?.event(this.runTime, { k: 'hurt', by: src.by, atk: src.attack, dmg });
@@ -4521,7 +4525,7 @@ export class ArenaScene extends Phaser.Scene {
   private gainXp(v: number) {
     if (this.cfg.training) return; // v1.6: levels are chosen, not earned
     if (this.coop?.role === 'guest') { this.coop.addXp(v); return; } // pre-2.0: the shared bar is the host's
-    this.xp += v * capXp(this.mods.xp * this.cfg.perks.xpMult * (1 + this.talents().xp)) * (this.buffOn('xp') ? 2 : 1);
+    this.xp += v * capXp(this.mods.xp * this.cfg.perks.xpMult * (1 + this.talents().xp)) * (this.buffOn('xp') ? 2 : 1) * (this.cfg.guided ? this.level < 2 ? 4 : this.level < 4 ? 2 : 1 : 1);
     if (this.xp >= this.xpNext() && !this.levelingUp) this.levelUp();
     this.coop?.xp(this.xp, this.level, this.kills);
   }
@@ -4544,8 +4548,10 @@ export class ArenaScene extends Phaser.Scene {
     // 350 ms of slow motion so the level-up registers, then the cards (never longer: the run must keep its pace)
     this.slowmoUntil = performance.now() + 350;
     this.levelingUp = true;
-    this.time.delayedCall(300, () => { this.levelingUp = false; this.offerCards(false, this.level); });
+    this.time.delayedCall(300, () => { this.levelingUp = false; this.offerCards(!!this.cfg.guided && this.level <= 3, this.level); });
   }
+  /** where the captain is (the coach of the first match) */
+  captainAt() { const f = this.members[0]?.f; return f ? { x: f.x, y: f.y } : null; }
 
   /** Card screen, from a level-up or a reward. `recruitOnly` keeps just recruit cards when any can be offered. */
   private offerCards(recruitOnly = false, level = 0) {
