@@ -107,7 +107,7 @@ export function guideEntries(): GuideEntry[] {
         tr('Completarla en dificultad máxima trae a Jaden Evans.')] },
     { id: 'clan', titles: ['Clanes', 'Mi clan'], icon: 'team', group: 'comp', name: tr('Clanes'),
       what: tr('Únete a un clan o crea el tuyo y competid juntos cada semana.'),
-      how: [tr('Los Juegos del Clan son 3 partidas al día que suman para la semana del clan.'),
+      how: [tr('Los Juegos del Clan son 1 partida al día que suma para la semana del clan; con 1, 3 y 5 a la semana ganas premios.'),
         tr('Al cerrar la semana hay premios según el puesto del clan, y el clan tiene su propia tienda.')] },
     { id: 'tierlist', titles: ['Tierlists'], icon: 'cards', group: 'comp', name: tr('Tierlists'),
       what: tr('Ordena futbolistas de S a D sobre un tema y compártelo con la comunidad.'),

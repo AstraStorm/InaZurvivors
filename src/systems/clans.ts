@@ -8,7 +8,7 @@ import type { SaveData } from './save';
 import { tr } from '../i18n/i18n';
 
 export const CLAN_COST = 15000;
-export const CLAN_MAX = 20;
+export const CLAN_MAX = 30; // (author) 4.02: was 20; the server too (20270102000200_clan_30.sql)
 export const CLAN_RUNS_PER_DAY = 1; // (author) was 3; the server limits it too (20261110000000_rank_z.sql)
 export const CLAN_ROLE_LABEL = { lider: 'Líder', oficial: 'Oficial', miembro: 'Miembro' } as const;
 export const CLAN_MAP = 'clan';
@@ -35,6 +35,19 @@ export const CLAN_MISSION_TEXT: Record<string, string> = {
   constancia: tr('Jugad en 5 días distintos de la semana'),
   ganadores: tr('Que 3 miembros distintos ganen su partida'),
 };
+
+/** 4.01 (author: «un aliciente para jugar al modo del clan»): the Camino semanal: a prize for the player's OWN clan matches of the
+ *  week (1 a day, any days, back to zero on Mondays). Coins and fichas: same numbers as clan_path_def in the server */
+export const CLAN_PATH: { step: number; coins: number; tokens: number; eg: number; player?: { odds: Partial<Record<Rarity, number>>; label: string } }[] = [
+  { step: 1, coins: 10000, tokens: 100, eg: 0 },
+  { step: 3, coins: 30000, tokens: 200, eg: 2 },
+  { step: 5, coins: 60000, tokens: 300, eg: 3, player: { odds: { legendario: 85, mitico: 13, leyenda: 2 }, label: tr('Legendario o más') } },
+];
+export interface ClanPathState { runs: number; claimed: number[] }
+/** the steps ready to collect */
+export const clanPathDue = (s: ClanPathState | null) => (s ? CLAN_PATH.filter((x) => s.runs >= x.step && !s.claimed.includes(x.step)) : []);
+/** the next step still to reach (null = all of them done) */
+export const clanPathNext = (s: ClanPathState | null) => (s ? CLAN_PATH.find((x) => s.runs < x.step) ?? null : null);
 
 // ---- clan items: ROM objects (icon codes of the items atlas) that drop only in the Juegos del Clan
 export type ClanItemId = 'pinchito' | 'galletas' | 'nectar' | 'chapa' | 'artefacto';
@@ -200,7 +213,7 @@ export const CLAN_ERRORS: Record<string, string> = {
   banned_clan_name: tr('Ese nombre no está permitido. Elige otro.'),
   clan_name_taken: tr('Ya hay un clan con ese nombre.'),
   already_in_clan: tr('Ya estás en un clan.'),
-  clan_full: tr('Ese clan está lleno (20 miembros).'),
+  clan_full: tr('Ese clan está lleno (30 miembros).'),
   clan_not_found: tr('Ese clan ya no existe.'),
   not_leader: tr('Tu rango en el clan no permite hacer eso.'),
   no_username: tr('Reserva tu nombre en Perfil antes de entrar en un clan.'),

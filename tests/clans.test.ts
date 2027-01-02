@@ -50,3 +50,20 @@ describe('clans (1.93)', () => {
     expect(clanNameProblem('Hola<script>')).not.toBeNull();
   });
 });
+
+describe('4.01: Camino semanal', () => {
+  it('the server pays the same coins and fichas as the screen shows', async () => {
+    const { readFileSync } = await import('node:fs'); const { CLAN_PATH } = await import('../src/systems/clans');
+    const sql = readFileSync('supabase/migrations/20270102000100_clan_path.sql', 'utf8');
+    const rows = [...sql.matchAll(/\((\d+), (\d+), (\d+)\)/g)].map((m) => m.slice(1).map(Number));
+    expect(rows).toEqual(CLAN_PATH.map((x) => [x.step, x.coins, x.tokens]));
+  });
+  it('a step is due once its matches are played, until it is collected', async () => {
+    const { clanPathDue, clanPathNext } = await import('../src/systems/clans');
+    expect(clanPathDue({ runs: 0, claimed: [] })).toHaveLength(0);
+    expect(clanPathDue({ runs: 3, claimed: [1] }).map((x) => x.step)).toEqual([3]);
+    expect(clanPathNext({ runs: 3, claimed: [] })!.step).toBe(5);
+    expect(clanPathNext({ runs: 5, claimed: [] })).toBeNull();
+    expect(clanPathDue(null)).toHaveLength(0);
+  });
+});

@@ -76,6 +76,20 @@ const SCHEDULED: PublicRelease[] = [
 ];
 /** Public news, newest first. Starts at v1.0: the internal versions before it are not part of the public history. */
 const PAST_RELEASES: PublicRelease[] = [
+  // 4.02 (author): the clan's Camino semanal (systems/clans.ts CLAN_PATH), clans of 30 and the fixes of the day
+  {
+    version: '4.02', date: '2027-01-02',
+    title: tr("InaZurvivors 4.02 — Los Juegos del Clan, con premio"),
+    tagline: tr("Juega por tu clan y cobra cada semana"),
+    intro: tr("Un camino de premios para ti, sitio para más gente en cada clan y varios ajustes."),
+    features: [
+      { icon: '🏆', title: tr("Camino semanal del clan"), text: tr("Juega partidas de los Juegos del Clan, una al día, y cobra por las tuyas: con 1, 10.000 monedas y 100 fichas; con 3, 30.000 monedas, 200 fichas y 2 Fichas EG; con 5, 60.000 monedas, 300 fichas, 3 Fichas EG y un Legendario o más. Se reinicia los lunes y las de esta semana ya cuentan.") },
+      { icon: '👥', title: tr("Clanes de hasta 30"), text: tr("El máximo sube de 20 a 30 miembros: hay sitio otra vez en los clanes abiertos.") },
+      { icon: '🎨', title: tr("Las skins de los demás"), text: tr("El ranking, los perfiles y la Sala de jugadores enseñan la skin que lleva cada uno.") },
+      { icon: '💪', title: tr("Personajes del evento, más fuertes"), text: tr("Julia, Dash, Reef, Bobby, Nakata, Hatch y Blasi suben mucho y quedan a la altura de Axel, Jude y Erik, que también mejoran un poco.") },
+    ],
+    start: [],
+  },
   // 4.01 (author): the Inazuma Rogue event goes from 25 matches to 15, and shorter (data/rogue.ts ROGUE_MATCHES, rogueMatchSec)
   {
     version: '4.01', date: '2027-01-01',
@@ -1234,9 +1248,9 @@ const PAST_RELEASES: PublicRelease[] = [
     start: [tr('Entra con Google o juega como invitado'), tr('Crea tu perfil'), tr('Elige tu club favorito'), tr('Consigue tus 5 primeros futbolistas'), tr('Prepara tu plantilla'), tr('Sobrevive, recluta y mejora tus técnicas')],
   },
 ];
-// 4.0 goes right after 4.01 and stays out of PAST_RELEASES: it had its own post on Discord, and Destin_Bot (still at 3.95) would
+// 4.0 goes right after 4.02 and 4.01 and stays out of PAST_RELEASES: it had its own post on Discord, and Destin_Bot (still at 3.95) would
 // announce it again. Once the bot has posted 4.01, 4.0 can move there and this goes back to SCHEDULED.concat(PAST_RELEASES).
-const ALL_RELEASES = [...PAST_RELEASES.slice(0, 1), ...SCHEDULED, ...PAST_RELEASES.slice(1)];
+const ALL_RELEASES = [...PAST_RELEASES.slice(0, 2), ...SCHEDULED, ...PAST_RELEASES.slice(2)];
 /** the versions already out (read once when the game loads: whoever is in at 12:00 sees the 3.0 when they reload) */
 export const PUBLIC_RELEASES = ALL_RELEASES.filter((r) => !r.from || Date.now() >= Date.parse(r.from));
 /** a version announced but not out yet (the 3.0 presentation, in its «Próximamente» form) */

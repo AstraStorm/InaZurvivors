@@ -427,6 +427,9 @@ export const clanLastWeek = () => rpc<{ pos: number; name: string; points: numbe
 export const myClan = () => rpc<MyClan | null>('my_clan', {});
 export const clanSubmitRun = (runId: string, kills: number, timeSec: number, damage: number, rank: string, victory: boolean) =>
   rpc<{ points: number; left: number; weekPoints: number }>('clan_submit_run', { p_run_id: runId, p_kills: Math.floor(kills), p_time_sec: Math.floor(timeSec), p_damage: Math.floor(damage), p_rank: rank, p_victory: victory });
+/** 4.01: the Camino semanal (20270102000100_clan_path.sql): one's own clan matches this week and the steps collected */
+export const clanPath = () => rpc<{ runs: number; claimed: number[] }>('clan_path', {});
+export const clanPathClaim = (step: number) => rpc<{ coins: number; tokens: number }>('clan_path_claim', { p_step: step });
 export const clanClaimPrizes = () => rpc<ClanPrize[]>('clan_claim_prizes', {});
 /** the clan of each of these players (left out: those without a clan) */
 /** 2.0: the Camino del Campeón level of each ranking row's captain in that player's save (champion_of.sql) */

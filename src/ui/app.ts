@@ -96,8 +96,8 @@ import { GTA_EVENT, GTA_HEIST, GTA_WINS_FOR_BANNER, gtaActive, gtaDaysToStart, g
 import { BLUELOCK_EVENT, BLUELOCK_WINS_FOR_BANNER, SENDOKAI_EVENT, bluelockActive, bluelockDaysToStart, bluelockLeftMs, bluelockUpcoming, recordBluelockWin, sendokaiActive, sendokaiDaysToStart, sendokaiLeftMs, sendokaiLineup, sendokaiOwned, sendokaiUpcoming, recordSendokaiWin, SENDOKAI_WINS_FOR_BANNER } from '../systems/collabEvent';
 import { gtsDeposit, gtsFeed, gtsMine, gtsSearch, gtsTake, gtsWithdraw, type GtsOffer } from '../online/client';
 import { submitTierlist, tierlistFeed, type TierlistRow } from '../online/client';
-import { championOfRows, clanInfo, clanOf, clanAnswer, clanCancelRequest, clanClaimMission, clanClaimPrizes, clanCreate, clanKick, clanLastWeek, clanLeave, clanRanking, clanRequest, clanRequests, clanSearch, clanSetRole, clanSubmitRun, clanUpdate, myClan, myClanRequests, type ClanMember, type ClanMission, type ClanPrize, type ClanRole, type MyClan } from '../online/client';
-import { addBag, buyClanUpg, CLAN_UPGRADES, clanUpg, type ClanUpgId, boughtThisWeek, canPay, CLAN_COST, CLAN_ERRORS, CLAN_ITEMS, CLAN_MAX, CLAN_MISSION_TEXT, CLAN_PRIZES, CLAN_REWARD_MULT, CLAN_ROLE_LABEL, CLAN_RUNS_PER_DAY, clanDrops, clanError, clanNameProblem, clanPlayer, clanShop, clanWeekKey, clanWeekLeftMs, payBag, recordBuy, tierOfPos, type ClanBag, type ClanOffer, type ClanTier } from '../systems/clans';
+import { championOfRows, clanInfo, clanOf, clanAnswer, clanCancelRequest, clanClaimMission, clanPath, clanPathClaim, clanClaimPrizes, clanCreate, clanKick, clanLastWeek, clanLeave, clanRanking, clanRequest, clanRequests, clanSearch, clanSetRole, clanSubmitRun, clanUpdate, myClan, myClanRequests, type ClanMember, type ClanMission, type ClanPrize, type ClanRole, type MyClan } from '../online/client';
+import { addBag, buyClanUpg, CLAN_UPGRADES, clanUpg, type ClanUpgId, boughtThisWeek, canPay, CLAN_COST, CLAN_ERRORS, CLAN_ITEMS, CLAN_MAX, CLAN_MISSION_TEXT, CLAN_PRIZES, CLAN_REWARD_MULT, CLAN_ROLE_LABEL, CLAN_PATH, clanPathDue, clanPathNext, type ClanPathState, CLAN_RUNS_PER_DAY, clanDrops, clanError, clanNameProblem, clanPlayer, clanShop, clanWeekKey, clanWeekLeftMs, payBag, recordBuy, tierOfPos, type ClanBag, type ClanOffer, type ClanTier } from '../systems/clans';
 import { cleanTiers, placeIn, tierCount, topicLabel, TIER_COLOR, TIER_MAX, TIER_MIN, TIER_TOPICS, TIERS, type Tier, type Tiers } from '../systems/tierlist';
 import { CoopLink, type CoopMsg } from '../online/coop';
 import { coopInvite, coopInvitesClaim, coopStatus, type CoopStatus, referralStatus, referralUse, friendHeartbeat, friendList, friendRemove, friendRequest, friendRespond, lobbyInfo, type FriendRow, type LobbyInfo } from '../online/client';
@@ -2286,6 +2286,8 @@ export class App {
   private nyMap: MapInfo | null = null;
   private nyMatch = false;
   private clanData: MyClan | null | undefined;
+  /** 4.01: the Camino semanal; null = not known (signed out, or the server does not have it) */
+  private clanPathState: ClanPathState | null = null;
   private clanTab: 'clan' | 'juegos' | 'ranking' | 'tienda' | 'mejoras' | 'admin' = 'clan';
   private clanQuery = '';
 
@@ -2300,7 +2302,9 @@ export class App {
   }
   private clanChipHtml() {
     const c = this.save.clanSeen;
-    return c ? `${this.clanCrest(c.crest, 26)}<span><small>${tr('MI CLAN')}</small><b>${esc(c.name)}</b><em>${tr('{x1}{x2} pts', { x1: c.pos ? `#${c.pos} · ` : '', x2: c.points.toLocaleString(locale()) })}</em></span>`
+    // 4.01: a prize of the Camino to collect, or today's match still to play, comes before the points
+    const due = clanPathDue(this.clanPathState).length, todo = !!this.clanData && this.clanData.runsToday < CLAN_RUNS_PER_DAY;
+    return c ? `${this.clanCrest(c.crest, 26)}<span><small>${tr('MI CLAN')}</small><b>${esc(c.name)}</b>${due ? `<em class="cl-call">${tr('¡Premio por cobrar!')}</em>` : todo ? `<em class="cl-call">${tr('¡Te falta tu partida de hoy!')}</em>` : `<em>${tr('{x1}{x2} pts', { x1: c.pos ? `#${c.pos} · ` : '', x2: c.points.toLocaleString(locale()) })}</em>`}</span>`
       : `<span class="cl-crest" style="width:26px;height:26px">${uiIcon('team')}</span><span><small>${tr('CLANES')}</small><b>${tr('Únete a un clan')}</b><em>${tr('Juegos del Clan')}</em></span>`;
   }
   private clanCrestChoices() { return [...new Set(this.m.mainTeams ?? [])].filter((t) => this.emblemOf(t)); }
@@ -2319,7 +2323,7 @@ export class App {
       return;
     }
     if (this.clanData === undefined) this.show(`<div class="screen clan-screen">${this.titlebar(tr('Clanes'), tr('Menú'))}<div class="panel"><div class="note">${tr('Cargando tu clan…')}</div></div></div>`);
-    try { this.clanData = await myClan(); } catch { if (this.clanData === undefined) { this.toast(tr('Los clanes no responden ahora')); this.mainMenu(); return; } }
+    try { [this.clanData] = await Promise.all([myClan(), this.loadClanPath()]); } catch { if (this.clanData === undefined) { this.toast(tr('Los clanes no responden ahora')); this.mainMenu(); return; } }
     this.rememberClan();
     if (this.clanData) this.clanHome(); else void this.clanJoinScreen();
   }
@@ -2403,7 +2407,7 @@ export class App {
     const manager = c.me === 'lider' || c.me === 'oficial';
     if (this.clanTab === 'admin' && !manager) this.clanTab = 'clan';
     const left = Math.max(0, CLAN_RUNS_PER_DAY - c.runsToday);
-    const tabs: [App['clanTab'], string, number][] = [['clan', 'Clan', 0], ['juegos', tr('Juegos del Clan'), left], ['ranking', 'Ranking', 0], ['tienda', 'Tienda', 0], ['mejoras', tr('Mejoras'), 0], ...(manager ? [['admin', 'Administrar', c.requests] as [App['clanTab'], string, number]] : [])];
+    const tabs: [App['clanTab'], string, number][] = [['clan', 'Clan', 0], ['juegos', tr('Juegos del Clan'), left + clanPathDue(this.clanPathState).length], ['ranking', 'Ranking', 0], ['tienda', 'Tienda', 0], ['mejoras', tr('Mejoras'), 0], ...(manager ? [['admin', 'Administrar', c.requests] as [App['clanTab'], string, number]] : [])];
     const sample = this.unlockedRoster()[0];
     this.show(`<div class="screen clan-screen">${this.titlebar(tr('Mi clan'), 'Menú')}
       <div class="cl-head"><div class="cl-head-art">${this.clanCrest(c.crest, 84)}${sample ? `<span class="cl-head-kit">${charCanvas(sample.id, 3, 12, '', c.kit)}</span>` : ''}</div>
@@ -2451,12 +2455,42 @@ export class App {
     }));
   }
 
+  private async loadClanPath() { try { this.clanPathState = await clanPath(); } catch { this.clanPathState = null; } }
+  /** 4.01: the Camino semanal: the three prizes, with their button when they are ready */
+  private clanPathHtml() {
+    const s = this.clanPathState;
+    if (!s) return '';
+    const next = clanPathNext(s), top = CLAN_PATH[CLAN_PATH.length - 1].step;
+    return `<div class="panel cl-path"><h3>${tr('{x1}Camino semanal', { x1: uiIcon('gift') })} <small>${tr('{n} de {m} partidas', { n: Math.min(s.runs, top), m: top })}</small></h3>
+      <div class="cl-path-row">${CLAN_PATH.map((x) => { const got = s.claimed.includes(x.step), ready = !got && s.runs >= x.step;
+        return `<div class="cl-step${got ? ' got' : ready ? ' ready' : ''}"><b>${x.step === 1 ? tr('1 partida') : tr('{n} partidas', { n: x.step })}</b><i class="cl-bar"><i style="width:${Math.min(100, Math.round(s.runs / x.step * 100))}%"></i></i>
+          <span>${x.coins.toLocaleString(locale())} ◉</span><span>${tr('{tokens} fichas', { tokens: x.tokens })}</span>${x.eg ? `<span>${this.egIcon(14)} ${tr('{egTokens} Fichas EG', { egTokens: x.eg })}</span>` : ''}${x.player ? `<span class="cl-step-pl">1 ${esc(x.player.label)}</span>` : ''}
+          ${got ? `<em>${tr('Cobrado ✔')}</em>` : `<button class="btn small" data-clpath="${x.step}"${ready ? '' : ' disabled'}>${tr('Cobrar')}</button>`}</div>`; }).join('')}</div>
+      <p class="note">${next ? tr('Cuentan tus partidas del clan de esta semana, en los días que quieras (1 al día). El lunes vuelve a empezar: cobra antes.') : tr('¡Camino completo! El lunes empieza otro.')}</p></div>`;
+  }
+  private async clanPathTake(step: number) {
+    const x = CLAN_PATH.find((c) => c.step === step);
+    if (!x) return;
+    try {
+      const r = await clanPathClaim(step);
+      this.save.coins += r.coins; this.save.tokens += r.tokens;
+      if (x.eg) this.save.egTokens = (this.save.egTokens ?? 0) + x.eg;
+      const p = x.player ? clanPlayer(this.m.roster, x.player.odds, Math.random) : null;
+      const won = p ? { player: p, ...addCopy(this.save, p) } : null;
+      this.clanPathState?.claimed.push(step);
+      this.persist();
+      sfx('powerup');
+      this.toast(`${tr('+{x1} ◉ · +{tokens} fichas', { x1: r.coins.toLocaleString(locale()), tokens: r.tokens })}${x.eg ? ` · ${tr('{egTokens} Fichas EG', { egTokens: x.eg })}` : ''}`);
+      if (won) await this.capsuleShow([won], tr('Camino semanal del clan'));
+    } catch (err) { this.toast(clanError(String((err as Error)?.message ?? err))); }
+    void this.clanScreen('juegos');
+  }
   private clanTabGames(body: HTMLElement) {
     const c = this.clanData!;
     const left = Math.max(0, CLAN_RUNS_PER_DAY - c.runsToday);
     const squad = squadOf(this.save, this.byId);
     const mp = this.clanMap;
-    body.innerHTML = `<div class="cl-grid">
+    body.innerHTML = `${this.clanPathHtml()}<div class="cl-grid">
       <div class="panel cl-games"><div class="cl-games-art">${mp?.minimapTexture ? `<img src="${mp.minimapTexture}" alt="">` : ''}<span><small>${tr('ARENA EXCLUSIVA DE CLANES')}</small><b>${esc(mp?.name ?? tr('Juegos del Clan'))}</b></span></div>
         <p>${tr('{x1} Juegas con <b>{x2}</b> ({x3}) y tu Rango actual (<b>{difficulty}</b>{x4}', { x1: esc(mp?.blurb ?? ''), x2: tr('la equipación del clan'), x3: esc(c.kit ? teamLabel(c.kit) : 'Raimon'), difficulty: rankLetter(this.save.difficulty), x4: tr('): cuanto más alto, más puntos.') })}</p>
         <div class="cl-left"><span class="cl-dots big">${Array.from({ length: CLAN_RUNS_PER_DAY }, (_x, i) => `<i class="${i < c.runsToday ? 'on' : ''}"></i>`).join('')}</span><b>${left ? tr('Te queda tu partida de hoy') : tr('Ya has jugado tu partida de hoy: vuelve mañana')}</b></div>
@@ -2465,6 +2499,7 @@ export class App {
       <div class="panel"><h3>${tr('{x1}Objetos del clan', { x1: uiIcon('gift') })}</h3><div class="cl-bag">${CLAN_ITEMS.map((it) => `<span class="cl-item big r-${it.rarity}" title="${esc(it.name)}">${this.icon(it.icon, 2.5)}<b>${this.save.clanItems?.[it.id] ?? 0}</b><small>${esc(it.name)}</small></span>`).join('')}</div>
         <p class="note">${tr('Caen en los Juegos del Clan: 3 cada 60 rivales, 9 más si ganas y más cuanto más alto el Rango. Se gastan en la Tienda del clan.')}</p>
         <button class="btn blue" id="clshop">${tr('Ir a la tienda')}</button></div></div>`;
+    this.on('[data-clpath]', 'click', (_e, el) => { (el as HTMLButtonElement).disabled = true; void this.clanPathTake(Number(el.dataset.clpath)); }, body);
     document.getElementById('clplay')?.addEventListener('click', () => this.clanPlay());
     document.getElementById('clshop')!.addEventListener('click', () => { this.clanTab = 'tienda'; this.clanHome(); });
   }
@@ -2735,10 +2770,13 @@ export class App {
     (document.body.querySelector('#ui') ?? this.root).appendChild(box);
     clanSubmitRun(r.runId, r.kills, r.timeSec, r.damage ?? 0, r.rank ?? 'C', r.victory)
       .then((res) => {
+        if (this.clanPathState) this.clanPathState.runs += 1;
+        const due = clanPathDue(this.clanPathState).length, next = clanPathNext(this.clanPathState);
+        const path = due ? `<p class="cl-call">${tr('¡Camino semanal: tienes un premio por cobrar!')}</p>` : next ? `<p>${tr('Camino semanal: {n} de {m} partidas para el próximo premio', { n: this.clanPathState!.runs, m: next.step })}</p>` : '';
         if (this.clanData) { this.clanData.runsToday += 1; this.clanData.weekPoints = Number(res.weekPoints); }
         this.save.clanSeen = this.save.clanSeen ? { ...this.save.clanSeen, points: Number(res.weekPoints) } : this.save.clanSeen; this.persist();
         sfx('powerup');
-        draw(`<b class="cl-pts">${tr('+{x1} pts', { x1: res.points.toLocaleString(locale()) })}</b><span>${tr('El clan suma')} <b>${Number(res.weekPoints).toLocaleString(locale())}</b> ${tr('esta semana · te quedan')} <b>${res.left}</b> ${tr('partidas hoy')}</span>`);
+        draw(`<b class="cl-pts">${tr('+{x1} pts', { x1: res.points.toLocaleString(locale()) })}</b><span>${tr('El clan suma')} <b>${Number(res.weekPoints).toLocaleString(locale())}</b> ${tr('esta semana · te quedan')} <b>${res.left}</b> ${tr('partidas hoy')}</span>${path}`);
       })
       .catch((err) => draw(`<div class="note">${esc(clanError(String((err as Error)?.message ?? err)))}</div>`));
   }
@@ -2747,7 +2785,7 @@ export class App {
   private async fillMenuClan() {
     if (!onlineConfigured() || !signedIn()) return;
     try {
-      this.clanData = await myClan();
+      [this.clanData] = await Promise.all([myClan(), this.loadClanPath()]);
       this.rememberClan();
       const chip = document.getElementById('m4clan');
       if (chip) chip.innerHTML = this.clanChipHtml();

@@ -15,6 +15,11 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '17.45', date: '2027-01-02', title: '4.02: Camino semanal del clan y clanes de 30',
+    features: ['(autor) Camino semanal: premios propios por jugar 1, 3 y 5 partidas del clan en la semana (función clan_path). El menú avisa de la partida de hoy y de los premios por cobrar.', '(autor) Clanes de hasta 30 miembros (antes 20).'],
+    fixes: [], visuals: [], balance: [],
+  },
+  {
     version: '17.44', date: '2027-01-02', title: '4.01: los diez del evento de Inazuma Rogue, a la altura de Axel, Jude y Erik',
     features: [], fixes: [], visuals: [],
     balance: ['(autor) Los diez personajes del evento se construyen como Legendarios y con +2 en cada estadística (Julia, Dash y Reef eran de nivel Raro; Bobby, Nakata, Hatch y Blasi, Épico). Julia, algo más de velocidad.'],

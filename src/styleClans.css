@@ -158,3 +158,12 @@ body.reduced-motion .frame .fr-petal { animation: none; }
   .cl-info-stats { grid-template-columns: repeat(2, 1fr); }
   .cl-info-foot { flex-direction: column; align-items: stretch; }
 }
+/* 4.01: the Camino semanal (app.ts clanPathHtml) */
+.cl-path { margin-bottom: 12px; }
+.cl-path-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.cl-step { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-radius: 10px; background: #0a1d48; box-shadow: inset 0 0 0 1px #2a4a8a; font-size: 9px; color: #ffd23f; text-align: center; }
+.cl-step > b { font-weight: normal; font-size: 11px; color: #fff; } .cl-step > .cl-bar { width: 100%; } .cl-step > .btn, .cl-step > em { margin-top: auto; font-style: normal; }
+.cl-step-pl { color: #ffb05a; }
+.cl-step.ready { box-shadow: inset 0 0 0 2px #3fd07a, 0 0 12px #3fd07a66; } .cl-step.got { opacity: .6; }
+.cl-call { color: #7dffa8 !important; }
+@media (max-width: 560px) { .cl-path-row { gap: 6px; } .cl-step { padding: 8px 4px; font-size: 8px; } }

@@ -710,7 +710,7 @@ describe('clans (1.93)', () => {
     await expect(api('cira', 'select * from public.clans')).rejects.toThrow();
   });
 
-  it('requests: by request until a leader or officer accepts; open clans take you at once; 20 at most', async () => {
+  it('requests: by request until a leader or officer accepts; open clans take you at once; 30 at most', async () => {
     const id = ((await api('cleo', `select id from public.clan_search('círculo')`)).rows[0] as { id: number }).id;
     expect((await api('cleo', 'select public.clan_request($1) as r', [id])).rows[0]).toEqual({ r: 'requested' });
     expect((await api('coco', 'select public.clan_request($1) as r', [id])).rows[0]).toEqual({ r: 'requested' });
@@ -728,7 +728,7 @@ describe('clans (1.93)', () => {
     await api('cira', `select public.clan_update(null, null, null, 'abierto')`);
     expect((await api('coco', 'select public.clan_request($1) as r', [id])).rows[0]).toEqual({ r: 'joined' });
     expect((await mine('coco'))?.members).toBe(3);
-    await db.query('update public.clans set members = 20 where id = $1', [id]);
+    await db.query('update public.clans set members = 30 where id = $1', [id]);
     await expect(api('cris', 'select public.clan_request($1)', [id])).rejects.toThrow(/clan_full/);
     await db.query('update public.clans set members = 3 where id = $1', [id]);
     await api('cira', `select public.clan_update(null, null, null, 'solicitud')`);
@@ -795,6 +795,23 @@ describe('clans (1.93)', () => {
     await api('cata', `select public.clan_request(id) from public.clan_search('Rayos Del')`);
     await api('cira', `select public.clan_answer('CATA_C', true)`);
     await expect(api('cata', `select public.clan_claim_mission('rivales')`)).rejects.toThrow(/play_first/);
+  });
+
+  it('4.02 camino semanal: one\'s own matches pay at 1, 3 and 5, each step once; signed-out players get nothing', async () => {
+    const path = async (who: string) => ((await api(who, 'select public.clan_path() as r')).rows[0] as { r: { runs: number; claimed: number[] } }).r;
+    const claim = async (who: string, n: number) => ((await api(who, 'select public.clan_path_claim($1) as r', [n])).rows[0] as { r: unknown }).r;
+    expect(await path('cira')).toEqual({ runs: 3, claimed: [] });
+    expect(await path('cleo')).toEqual({ runs: 1, claimed: [] });
+    expect(await claim('cira', 1)).toEqual({ coins: 10000, tokens: 100 });
+    expect(await claim('cira', 3)).toEqual({ coins: 30000, tokens: 200 });
+    expect(await path('cira')).toEqual({ runs: 3, claimed: [1, 3] });
+    await expect(claim('cira', 3)).rejects.toThrow(/already_claimed/);
+    await expect(claim('cira', 5)).rejects.toThrow(/mission_not_done/);
+    await expect(claim('cleo', 3)).rejects.toThrow(/mission_not_done/);
+    await expect(claim('cira', 2)).rejects.toThrow(/mission_not_found/);
+    expect(await path('coco')).toEqual({ runs: 0, claimed: [] });
+    await expect(api('', 'select public.clan_path()')).rejects.toThrow(/permission denied/);
+    await expect(api('', 'select public.clan_path_claim(1)')).rejects.toThrow(/permission denied/);
   });
 
   it('weekly prizes: the closed week ranks the clans, each player takes his tier once; the economy cap counts it', async () => {
