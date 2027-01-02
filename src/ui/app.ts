@@ -122,6 +122,7 @@ import { epochOf, freshProgress, resetSummary } from '../systems/resetProgress';
 import { scoreOf, localBoard, mapMult, recordBest } from '../systems/leaderboard';
 import { coachRequirement, emblemUnlocked, iconAllowed, machineCoachIcon, machineCoachIcons, DEFAULT_EMBLEM } from '../systems/profileUnlocks';
 import { entryTheme } from '../systems/entryTheme';
+import { dressThemedMenu } from './menuTheme';
 import { ICONIC, INTRO } from './cinematics';
 import { FIRST_MATCH_PRIZE, FIRST_MATCH_SEC, FirstMatchCoach } from './firstMatch';
 import { SIGNATURE } from '../data/signatures';
@@ -454,7 +455,7 @@ export class App {
       if (!returning) { this.afterIntro(); after?.(); return; }
       this.titleScreen(() => {
         // evento Inazuma Rogue (autor): el tráiler al abrir el juego, la primera vez; el menú espera debajo
-        if (this.rogueThemed() && !trailerSeen()) { playTrailer(this.save.settings, open); return; }
+        if (this.rogueThemed() && !this.theme()?.menu && !trailerSeen()) { playTrailer(this.save.settings, open); return; }
         open();
       });
       const open = () => {
@@ -701,10 +702,14 @@ export class App {
   }
 
   /** the event that is on dresses the entry (systems/entryTheme.ts): class, falling bits and its line */
-  private entryCls() { const t = entryTheme(serverNow()); return t ? ` th-${t.id}` : ''; }
-  private entryBits() { const t = entryTheme(serverNow()); return t?.bits ? `<div class="th-bits" aria-hidden="true">${Array.from({ length: 18 }, (_, k) => `<i style="--x:${(k * 41) % 100}%;--d:${(k % 9) * -1.1}s;--s:${k % 3}">${t.bits}</i>`).join('')}</div>` : ''; }
-  private entryLine() { const t = entryTheme(serverNow()); return t ? `<div class="start-event">${t.label}</div>` : ''; }
-  private entryCast() { const ids = (entryTheme(serverNow())?.cast ?? []).filter((id) => this.byId.has(id)); return ids.length ? [...ids, ...ICONIC].slice(0, 6) : ICONIC.filter((id) => this.byId.has(id)); }
+  /** the entry's theme now; a collaboration's only once its footballers are in this version */
+  private theme() { return entryTheme(serverNow(), (id) => this.byId.has(id)); }
+  private collabMark(c: { id: string; name: string }) { const logo = this.m.collab?.[c.id]; return `<i>×</i>${logo ? `<img src="${logo}" alt="${esc(c.name)}">` : `<b>${esc(c.name)}</b>`}`; }
+  private entryCls() { const t = this.theme(); return t ? ` th-${t.id}${t.collab ? ' th-art' : ''}` : ''; }
+  private entryLogo() { const t = this.theme(); return t?.collab ? `<div class="start-collab">${this.collabMark(t.collab)}</div>` : ''; }
+  private entryBits() { const t = this.theme(); return t?.bits ? `<div class="th-bits" aria-hidden="true">${Array.from({ length: 18 }, (_, k) => `<i style="--x:${(k * 41) % 100}%;--d:${(k % 9) * -1.1}s;--s:${k % 3}">${t.bits}</i>`).join('')}</div>` : ''; }
+  private entryLine() { const t = this.theme(); return t ? `<div class="start-event">${t.label}</div>` : ''; }
+  private entryCast() { const ids = (this.theme()?.cast ?? []).filter((id) => this.byId.has(id)); return ids.length ? [...ids, ...ICONIC].slice(0, 6) : ICONIC.filter((id) => this.byId.has(id)); }
   /** the footballers running in place under the logo of the start screens */
   private startLine(ids: number[]) {
     return `<div class="start-line" aria-hidden="true">${ids.slice(0, 7).map((id, i) => `<span style="--i:${i}">${charCanvas(id, 2.5, 10)}</span>`).join('')}</div>`;
@@ -715,7 +720,7 @@ export class App {
     this.stopScenes();
     setMusicContext('menu');
     this.show(`<div class="cine cine4 title-screen start-screen${this.entryCls()}">${this.cineStage()}${this.entryBits()}<div class="cine-shot in"><div class="logo cine-logo ib-logo4 lg-host idle">${this.artLogo(true)}
-      <div class="sub">${tr('ROGUELITE DE FÚTBOL · FANGAME')}</div></div>${this.startLine(this.entryCast())}${this.entryLine()}
+      <div class="sub">${tr('ROGUELITE DE FÚTBOL · FANGAME')}</div></div>${this.entryLogo()}${this.startLine(this.entryCast())}${this.entryLine()}
       <p class="start-hook">${tr('Forma tu equipo, aguanta las oleadas y vence al jefe. Gratis y en el navegador.')}</p>
       <div class="start-go"><button class="btn big" id="stplay">${tr('▶ Jugar ahora')}</button>
       ${google ? `<button class="btn google-btn" id="stgoogle"><span class="g-logo">G</span> ${tr('Entrar con Google')}</button><p class="note">${tr('Con Google guardas tu club en la nube y recuperas el que ya tengas. También puedes hacerlo más tarde.')} <a href="privacidad.html" target="_blank" rel="noopener">${tr('Privacidad y condiciones')}</a></p>` : ''}</div>
@@ -731,7 +736,7 @@ export class App {
     const guest = onlineConfigured() && !signedIn();
     const squad = squadOf(this.save, this.byId), cap = squad[0];
     const crest = this.m.profile?.emblems.find((e) => this.save.profile.icon.kind === 'emblem' && e.teamId === this.save.profile.icon.id)?.texture;
-    this.show(`<div class="cine cine4 title-screen start-screen${this.entryCls()}">${this.cineStage()}${this.entryBits()}<div class="cine-shot in"><div class="logo cine-logo ib-logo4 lg-host idle">${this.artLogo(true)}</div>
+    this.show(`<div class="cine cine4 title-screen start-screen${this.entryCls()}">${this.cineStage()}${this.entryBits()}<div class="cine-shot in"><div class="logo cine-logo ib-logo4 lg-host idle">${this.artLogo(true)}</div>${this.entryLogo()}
       ${this.startLine((squad.length > 1 ? squad : [...squad, ...this.unlockedRoster().filter((p) => p.id !== cap?.id)]).map((p) => p.id))}
       <div class="club-strip">${crest ? `<img src="${crest}" alt="">` : ''}<div><b>${tr('¡Hola de nuevo, {name}!', { name: esc(name) })}</b>
         <small>${cap ? `${tr('Capitán: {x1}', { x1: esc(cap.name) })} · ` : ''}${tr('{n} futbolistas', { n: Object.keys(this.save.owned).length })} · ${tr('{n} victorias', { n: this.save.stats.wins })}</small></div></div>
@@ -1941,9 +1946,11 @@ export class App {
       </section>
       <footer class="menu-foot legal-foot"><span>${tr('Fangame gratuito, sin ánimo de lucro y no oficial, creado por AstraStorm17. Inazuma Eleven y todos sus derechos pertenecen a LEVEL-5 y sus respectivos titulares. Este proyecto no está afiliado, patrocinado ni aprobado por LEVEL-5. ·')} <button id="credits" class="legal-link">${tr('Aviso legal')}</button> · ${esc(VERSION_LABEL)}</span></footer>
       ${musicUnlocked() ? '' : `<div class="audio-hint">${tr('Haz clic en cualquier parte para activar la música')}</div>`}</div>`, 'menu-mode');
-    const themed = this.rogueThemed(); // evento Inazuma Rogue: el Raimon destruido de noche (sin los fuegos de Año Nuevo encima)
+    const dress = this.theme();
+    if (dress?.menu) dressThemedMenu(this.root, dress, this.save.settings, dress.collab ? this.collabMark(dress.collab) : '');
+    const themed = !dress?.menu && this.rogueThemed(); // evento Inazuma Rogue: el Raimon destruido de noche (sin los fuegos de Año Nuevo encima)
     if (themed) dressRogueMenu(this.root, this.m, this.save.settings, () => playTrailer(this.save.settings, () => undefined));
-    if (fireworksOn() && !themed) menuFireworks(this.root, this.save.settings); // 3.9: 31 December and 1 January
+    if (fireworksOn() && !themed && !dress?.menu) menuFireworks(this.root, this.save.settings); // 3.9: 31 December and 1 January
     if (winterOn()) dressMenu(this.root, this.save.settings); // snow and Santa hats, 1 to 29 December
     this.on('[data-sheet]', 'click', (e, el) => { e.stopPropagation(); this.collection(Number(el.dataset.sheet)); });
     // Fix 1.31: notice when the Colección has something new to collect (once per new reward, not on every visit)

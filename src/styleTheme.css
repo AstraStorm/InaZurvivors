@@ -1,0 +1,39 @@
+/* Menus and entries dressed for a collaboration (ui/menuTheme.ts, systems/entryTheme.ts). Only transform and opacity move. */
+.menu-root > .mth-bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.mth-bg > .mth-img, .mth-bg > .mth-fx, .mth-bg > .mth-vig { position: absolute; inset: 0; }
+.mth .menu-lights { display: none; }
+.mth-collab { display: inline-flex; align-items: center; gap: 10px; margin-top: 8px; } .mth-collab i { font-style: normal; font-size: 18px; color: #fff; text-shadow: 2px 2px 0 #000; } .mth-collab img { height: clamp(44px, 7vh, 74px); width: auto; }
+.mth .menu-logo { display: flex; flex-direction: column; align-items: center; }
+/* the entry with the collaboration's picture at one side (above, on a phone) and the words and buttons on the other */
+.start-collab { display: flex; align-items: center; gap: 12px; } .start-collab i { font-style: normal; font-size: 20px; color: #fff; text-shadow: 2px 2px 0 #000; } .start-collab img { height: clamp(46px, 9vh, 84px); width: auto; }
+.start-screen.th-art .cs-pitch, .cine4.th-art .cs-light, .cine4.th-art .cs-lines { display: none; }
+.start-screen.th-art .cine-stage::after { content: ''; position: absolute; }
+@media (min-aspect-ratio: 1/1) { .start-screen.th-art .cine-shot { width: 54vw; margin-right: 42vw; } .start-screen.th-art .ib-logo4 h1 { font-size: clamp(30px, 4.6vw, 62px) !important; } .start-screen.th-art .start-line { gap: 0; } }
+@media (max-aspect-ratio: 1/1) { .start-screen.th-art .cine-shot { justify-content: flex-end; height: 100%; padding-bottom: 22px; box-sizing: border-box; } }
+
+/* ------------------------------------------------------------ InaZurvivors × My Hero Academia: a comic page by day */
+.th-bnh { --th1: #ffd21f; --th2: #c8161d; }
+.cine4.th-bnh .cine-stage { background: radial-gradient(#ffffff2b 22%, transparent 24%) 0 0 / 14px 14px, linear-gradient(115deg, #1c6fd6 0 46%, #0d3f95 46% 100%); }
+.cine4.th-bnh .cs-dust { background: #ffe24a; }
+.start-screen.th-bnh .cine-stage::before { content: ''; position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg at 74% 46%, #ffffff1c 0 3deg, transparent 3deg 9deg); }
+.start-screen.th-bnh .cine-stage::after { right: 0; top: 0; bottom: 0; width: 46vw; background: url(/art/tema/bnh-equipo.webp) 50% 60% / cover; clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%); }
+.start-screen.th-bnh .cine-shot { filter: none; }
+.start-screen.th-bnh .btn.big { border: 4px solid #0a0a14 !important; border-image: none !important; border-radius: 4px; background: #ffd21f !important; color: #14101c !important; text-shadow: none !important; box-shadow: 6px 6px 0 #c8161d, 6px 6px 0 3px #0a0a14; }
+.start-screen.th-bnh .start-event { border: 3px solid #0a0a14; border-radius: 3px; background: #c8161d; box-shadow: 4px 4px 0 #0a0a14; transform: rotate(-1.5deg); }
+@media (max-aspect-ratio: 1/1) { .start-screen.th-bnh .cine-stage::after { left: 0; right: 0; width: auto; bottom: 30%; background-position: 50% 78%; clip-path: polygon(0 0, 100% 0, 100% 90%, 0 100%); } .start-screen.th-bnh .cine-logo { margin-bottom: auto; margin-top: 30px; } }
+.mth-bnh > .mth-bg { background: #0d3f95; }
+.mth-bnh .mth-img { background: url(/art/tema/bnh-bg.webp) center / cover; }
+.mth-bnh .mth-fx { background: radial-gradient(#0a2a6a66 24%, transparent 26%) 0 0 / 12px 12px; -webkit-mask: linear-gradient(115deg, #000, transparent 34%, transparent 68%, #000); mask: linear-gradient(115deg, #000, transparent 34%, transparent 68%, #000); }
+.menu-root.m4.mth-bnh::before { background: linear-gradient(90deg, #071f52d9 0, #071f5299 34%, transparent 52%, transparent 70%, #071f52a8 86%, #071f52d9 100%); z-index: 0; }
+.mth-bnh { --g-glass: linear-gradient(180deg, #14366ff2, #0a1d45f2); --g-line: #0a0a14; }
+.mth-bnh .m4-top { border: 3px solid #0a0a14; border-radius: 4px; box-shadow: 5px 5px 0 #c8161d; }
+.mth-bnh .m4-profile, .mth-bnh .m4-profile:hover { background: linear-gradient(90deg, #c8161d, #c8161d00); }
+.menu-root.m4.mth-bnh .m4-play { border: 4px solid #0a0a14 !important; border-image: none !important; border-radius: 5px !important; color: #14101c; background: radial-gradient(#ff8a1f66 28%, transparent 30%) 0 0 / 12px 12px, #ffd21f !important; box-shadow: 7px 7px 0 #c8161d, 7px 7px 0 3px #0a0a14 !important; }
+.menu-root.m4.mth-bnh .m4-play b { color: #fff; -webkit-text-stroke: 0; text-shadow: 3px 3px 0 #c8161d, -2px -2px 0 #0a0a14, 2px -2px 0 #0a0a14, -2px 2px 0 #0a0a14, 5px 5px 0 #0a0a14 !important; } .mth-bnh .m4-play small { color: #14101c !important; text-shadow: none !important; } .mth-bnh .m4-play-ic { color: #c8161d; }
+.menu-root.m4.mth-bnh .m4-team { border: 4px solid #0a0a14 !important; border-image: none !important; border-radius: 5px !important; background: radial-gradient(#0c7a4a66 28%, transparent 30%) 0 0 / 12px 12px, #1fa865 !important; box-shadow: 7px 7px 0 #0a3a7a, 7px 7px 0 3px #0a0a14 !important; }
+.menu-root.m4.mth-bnh .m4-right > .m4-card, .menu-root.m4.mth-bnh .m4-wide .m4-card { border: 3px solid #0a0a14 !important; border-image: none !important; border-radius: 4px !important; background: var(--g-glass) !important; box-shadow: 5px 5px 0 #0a0a14 !important; padding: 12px !important; }
+.menu-root.m4.mth-bnh .m4-group h4 { background: linear-gradient(90deg, #c8161d 0 62%, #c8161d00); color: #fff; clip-path: polygon(0 0, 100% 0, 97% 100%, 0 100%); }
+.mth-shout { position: absolute; font-size: clamp(22px, 3.6vw, 46px); font-weight: 400; color: #ffd21f; text-shadow: 3px 3px 0 #c8161d, -2px -2px 0 #0a0a14, 2px -2px 0 #0a0a14, -2px 2px 0 #0a0a14, 6px 6px 0 #0a0a14; animation: mthShout 1.9s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes mthShout { 0% { opacity: 0; transform: translate(-50%, 0) rotate(var(--r)) scale(.2); } 18%, 78% { opacity: 1; transform: translate(-50%, 0) rotate(var(--r)) scale(1); } 100% { opacity: 0; transform: translate(-50%, -14px) rotate(var(--r)) scale(1.1); } }
+.start-collab b, .mth-collab b { font-weight: 400; font-size: clamp(16px, 2.2vw, 28px); color: #ffd21f; text-shadow: 2px 2px 0 #c8161d, 4px 4px 0 #0a0a14; }
+.start-collab img, .mth-collab img { max-width: 78vw; object-fit: contain; }

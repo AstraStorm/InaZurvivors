@@ -6119,4 +6119,5 @@ export const CA: Record<string, string> = {
   "Nombre y equipo favorito, y a abrir tus 5 primeras cápsulas.": "Nom i equip preferit, i a obrir les teves 5 primeres càpsules.",
   "La entrada se viste de evento": "L'entrada es vesteix d'esdeveniment",
   "Ahora, de Inazuma Rogue; del 5 al 7 de enero, de Reyes. Cambia sola con cada evento.": "Ara, d'Inazuma Rogue; del 5 al 7 de gener, de Reis. Canvia sola amb cada esdeveniment.",
+  "Colaboración: InaZurvivors × My Hero Academia": "Col·laboració: InaZurvivors × My Hero Academia",
 };

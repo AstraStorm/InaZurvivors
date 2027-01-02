@@ -6119,4 +6119,5 @@ export const PT: Record<string, string> = {
   "Nombre y equipo favorito, y a abrir tus 5 primeras cápsulas.": "Nome e time favorito, e já abre suas 5 primeiras cápsulas.",
   "La entrada se viste de evento": "A entrada se veste de evento",
   "Ahora, de Inazuma Rogue; del 5 al 7 de enero, de Reyes. Cambia sola con cada evento.": "Agora, de Inazuma Rogue; de 5 a 7 de janeiro, de Reis. Muda sozinha a cada evento.",
+  "Colaboración: InaZurvivors × My Hero Academia": "Colaboração: InaZurvivors × My Hero Academia",
 };
