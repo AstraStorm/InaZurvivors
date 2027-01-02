@@ -5887,7 +5887,7 @@ export const DE: Record<string, string> = {
   "Más": "Mehr",
   "Cambiar": "Tauschen",
   "Puesta": "Angelegt",
-  "Ficha antes a {x1} para comprarla.": "Verpflichte zuerst {x1}, um sie zu kaufen.",
+  "Puedes comprarla ya: se guarda hasta que consigas a {x1}.": "Du kannst ihn jetzt schon kaufen: Er wird aufbewahrt, bis du {x1} hast.",
   "Te faltan {x1} tickets: cámbialos por monedas aquí al lado.": "Fehlende Tickets: {x1}. Tausche hier Münzen dagegen.",
   "Quitar skin": "Skin ablegen",
   "Poner skin": "Skin anlegen",

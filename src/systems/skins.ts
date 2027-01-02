@@ -150,23 +150,22 @@ export function buyTickets(s: SaveData, n: number): boolean {
   return true;
 }
 
-export type SkinBlock = 'tuya' | 'fuera' | 'futbolista' | 'tickets' | null;
+export type SkinBlock = 'tuya' | 'fuera' | 'tickets' | null;
 /** why a skin can't be bought now, or null */
 export function skinBlock(s: SaveData, id: string, now: number | Date = Date.now()): SkinBlock {
   const d = SKIN_BY_ID.get(id);
   if (!d || hasSkin(s, id)) return 'tuya';
   if (!skinSaleEnd(d, now)) return 'fuera';
-  if (!s.owned[String(d.player)]) return 'futbolista';
   return skinTickets(s) < SKIN_PRICE[d.rarity] ? 'tickets' : null;
 }
 
-/** buys it and puts it on */
+/** buys it and puts it on; without the footballer it waits in the wardrobe */
 export function buySkin(s: SaveData, id: string, now: number | Date = Date.now()): boolean {
   if (skinBlock(s, id, now)) return false;
   const d = SKIN_BY_ID.get(id)!, st = state(s);
   st.tickets -= SKIN_PRICE[d.rarity];
   st.owned.push(id);
-  st.on[String(d.player)] = id;
+  if (s.owned[String(d.player)]) st.on[String(d.player)] = id;
   return true;
 }
 

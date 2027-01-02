@@ -39,10 +39,19 @@ describe('3.9: Tienda de skins', () => {
     expect(wornSkin(s, 157)?.id).toBe('157-angel-caido');
     expect(buySkin(s, '157-angel-caido', OPEN)).toBe(false);
   });
-  it('needs the footballer; can be taken off and put back', () => {
+  it('can be bought without the footballer: it waits and is not worn', () => {
+    const s = save(TICKET_PRICE * 9, 2);
+    buyTickets(s, 9);
+    expect(buySkin(s, '1548-oceano', OPEN)).toBe(true);
+    expect(hasSkin(s, '1548-oceano')).toBe(true);
+    expect(wornSkin(s, 1548)).toBe(null);
+    expect(wearSkin(s, 1548, '1548-oceano')).toBe(false);
+    s.owned['1548'] = { stars: 0, copies: 1, obtainedAt: '' };
+    expect(wearSkin(s, 1548, '1548-oceano')).toBe(true);
+  });
+  it('can be taken off and put back', () => {
     const s = save(TICKET_PRICE, 2);
     buyTickets(s, 1);
-    expect(skinBlock(s, '1548-oceano', OPEN)).toBe('futbolista');
     expect(buySkin(s, '2-rubi', OPEN)).toBe(true);
     wearSkin(s, 2, null);
     expect(wornSkin(s, 2)).toBe(null);

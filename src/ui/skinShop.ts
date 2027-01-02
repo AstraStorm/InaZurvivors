@@ -71,7 +71,8 @@ export function skinShop(h: SkinShopHost): void {
       <span class="sk-tags">${founder(s) ? founderBadge(true) : `<em class="sk-rar">${skinRarityLabel(s.rarity)}</em>`}<span class="sk-price${mine ? ' got' : ''}">${mine ? (on ? tr('Puesta') : '✔') : `${TICKET}${SKIN_PRICE[s.rarity]}`}</span></span>
       <b>${esc(s.name)}</b><small>${esc(byId.get(s.player)!.name)}</small></button>`;
   };
-  const why = block === 'futbolista' ? tr('Ficha antes a {x1} para comprarla.', { x1: p.name }) : block === 'tickets' ? tr('Te faltan {x1} tickets: cámbialos por monedas aquí al lado.', { x1: price - have }) : '';
+  const mine = !!save.owned[String(cur.player)];
+  const why = block === 'tickets' ? tr('Te faltan {x1} tickets: cámbialos por monedas aquí al lado.', { x1: price - have }) : block === null && !mine ? tr('Puedes comprarla ya: se guarda hasta que consigas a {x1}.', { x1: p.name }) : '';
   const act = worn ? `<button class="btn big blue" id="skoff">${tr('Quitar skin')}</button>` : own ? `<button class="btn big" id="skon" ${save.owned[String(cur.player)] ? '' : 'disabled'}>${tr('Poner skin')}</button>`
     : `<button class="btn big sk-buy" id="skbuy" ${block ? 'disabled' : ''}><img src="art/tienda/skins-bolsa.webp" alt=""><span>${tr('Comprar')}</span>${TICKET}<b>${price}</b></button>`;
   const chips: (typeof filter)[] = ['todas', 'mias', ...RARITY_ORDER.filter((r) => list.some((s) => s.rarity === r))];
@@ -107,7 +108,7 @@ export function skinShop(h: SkinShopHost): void {
     redo();
   }));
   btn('skbuy', (el) => h.armed(el, () => {
-    if (buySkin(save, picked, serverNow())) { plain = false; h.persist(); sfx('legend'); confetti(50); h.toast(tr('¡{x1} estrena la skin {x2}!', { x1: p.name, x2: SKIN_BY_ID.get(picked)!.name }), 3500); } else sfx('error');
+    if (buySkin(save, picked, serverNow())) { plain = false; h.persist(); sfx('legend'); confetti(50); h.toast(mine ? tr('¡{x1} estrena la skin {x2}!', { x1: p.name, x2: SKIN_BY_ID.get(picked)!.name }) : tr('Ya es tuya: podrás ponérsela cuando consigas a {x1}.', { x1: p.name }), 3500); } else sfx('error');
     redo();
   }));
   btn('skon', () => { if (wearSkin(save, cur.player, cur.id)) { h.persist(); sfx('evolve'); } redo(); });
